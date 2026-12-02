@@ -10,6 +10,8 @@
    down the day after the vote. Nothing needs deleting: the list below is
    the archive.
 
+   A story is at most 12 days old on the day it's added as a pick.
+
    To add a pick, copy an entry and fill in:
      url        the story's address on the newsroom's own site
      title      the headline, as the newsroom wrote it
@@ -97,6 +99,21 @@ export const PICKS = [
     source: "National Observer",
     published: "2026-11-26T18:22:02Z",
     description: "Microsoft Teams messages sent within a key federal department are being permanently deleted after just seven days.",
+  },
+  {
+    url: "https://www.nationalobserver.com/2026/11/21/news/ai-data-centres-federal-memo",
+    title: "Internal federal memo warns AI data centres could bring higher power bills, contaminants and rising emissions",
+    source: "National Observer",
+    published: "2026-11-21T08:55:08Z",
+    description: "The memo was signed ten days before the federal government released its AI strategy, which claims that Canadian AI computing is “among the most sustainable on the planet.”",
+  },
+  {
+    url: "https://theijf.org/article/quebecor-launched-a-lobbying-spree-days-before-going-public-with-31b-telus-merger-offer",
+    title: "Quebecor launched a lobbying spree days before going public with $31B Telus merger offer",
+    source: "IJF",
+    published: "2026-11-20T13:50:00Z",
+    description: "Country’s fourth-biggest telecom hires help to lobby in B.C., Ontario and federally ahead of announcing plan to acquire its competitor",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/11/CP174524300.JPG",
   },
   // Added Nov 24 2026
   {
