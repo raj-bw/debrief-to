@@ -114,7 +114,7 @@ async function run({ name, width, height, phone }) {
     await save.click();
     await page.reload({ waitUntil: "load" });
     await page.locator(storySel).first().waitFor({ timeout: 20000 });
-    await page.getByRole("button", { name: "Open saved articles" }).click();
+    await page.getByRole("button", { name: /^Saved/ }).click();
     await page.waitForURL(/view=saved/, { timeout: 5000 });
     await page.getByText(title.slice(0, 30)).first().waitFor({ timeout: 5000 });
     await page.goBack();
@@ -164,6 +164,42 @@ async function run({ name, width, height, phone }) {
       await top.click();
       await page.waitForFunction(() => window.scrollY < 5, null, { timeout: 5000 });
       await page.evaluate((v) => { localStorage.setItem("cp_categories", "[]"); if (v === null) localStorage.removeItem("cp_showSources"); else localStorage.setItem("cp_showSources", v); }, sources);
+    });
+
+    await check("a dark-mode reader never sees the light page while it loads", async () => {
+      const keep = await page.evaluate(() => localStorage.getItem("cp_darkMode"));
+      await page.evaluate(() => localStorage.setItem("cp_darkMode", "true"));
+      // The page's code never arrives: what shows is what the reader sees first
+      const block = (r) => r.abort();
+      await page.route(/\/_next\/static\/.*\.js/, block);
+      await page.goto(BASE + "/newmarket", { waitUntil: "domcontentloaded" });
+      const first = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, shown: getComputedStyle([...document.body.children].find((x) => x.tagName === "DIV" && !x.hidden)).visibility }));
+      await page.unroute(/\/_next\/static\/.*\.js/, block);
+      await page.evaluate((v) => { if (v === null) localStorage.removeItem("cp_darkMode"); else localStorage.setItem("cp_darkMode", v); }, keep);
+      if (first.bg !== "rgb(30, 30, 30)") return `background before the code ran: ${first.bg}`;
+      if (first.shown !== "hidden") return "the light page showed before the code ran";
+    });
+
+    await check("on a phone the council box is one line, and opens on tap", async () => {
+      const meetings = (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ town: "Newmarket", available: true, portal: "https://pub-newmarket.escribemeetings.com", checkedAt: new Date().toISOString(), meetings: [
+        { name: "Committee of Adjustment", when: "Wednesday, November 25, 2026 @ 9:30 AM", start: "2026/11/25 09:30:00", agenda: "https://pub-newmarket.escribemeetings.com/a" },
+        { name: "Council", when: "Thursday, November 26, 2026 @ 1:00 PM", start: "2026/11/26 13:00:00", agenda: "https://pub-newmarket.escribemeetings.com/b" }] }) });
+      await page.route(/\/api\/council/, meetings);
+      await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", JSON.stringify(["Newmarket"])); });
+      await page.goto(BASE + "/", { waitUntil: "load" });
+      const toggle = page.locator(".council-toggle").first();
+      await toggle.waitFor({ timeout: 10000 });
+      await page.getByText("2 meetings").first().waitFor({ timeout: 10000 });
+      const closed = await page.locator(".council-box").first().evaluate((e) => e.getBoundingClientRect().height);
+      const agendaHidden = !(await page.getByRole("link", { name: "Agenda" }).first().isVisible());
+      await toggle.click();
+      const opened = await page.getByRole("link", { name: "Agenda" }).first().isVisible();
+      const expanded = await toggle.getAttribute("aria-expanded");
+      await page.unroute(/\/api\/council/, meetings);
+      await page.evaluate(() => localStorage.setItem("cp_categories", "[]"));
+      if (closed > 80) return `closed box is ${Math.round(closed)}px, more than one line`;
+      if (!agendaHidden) return "the meetings show before the box is opened";
+      if (!opened || expanded !== "true") return "tapping didn't open the box";
     });
 
     await check("no sideways scrolling on a 320px screen", async () => {

@@ -60,9 +60,31 @@ const STRUCTURED_DATA = {
   inLanguage: "en-CA",
 };
 
+/* Runs before the page is drawn, from the reader's saved settings:
+   - data-theme="dark": the page arrives light and only turns dark once its
+     code has run, so a dark-mode reader saw a white flash every time they
+     opened the site (and the Home Screen app). This paints the dark
+     background straight away, and globals.css keeps the light-coloured
+     content out of sight until the page is ready (data-ready).
+   - data-filters: a reader with a filter on (or on a town's page) gets a
+     row of filter pills once the page is ready. Knowing that now lets the
+     header hold the row's space, so the stories don't jump down.
+   Reads only this device's own storage; sends nothing anywhere. */
+const BEFORE_PAINT = `(function(){try{
+var d=document.documentElement,s=localStorage,p=location.pathname,q=new URLSearchParams(location.search);
+var dm=s.getItem("cp_darkMode");
+if(dm==="true"||(dm===null&&q.get("dark")==="1"))d.setAttribute("data-theme","dark");
+var c=[];try{c=JSON.parse(s.getItem("cp_categories")||"[]")||[]}catch(e){}
+var town=/^\\/[a-z0-9-]+$/.test(p)&&p!=="/privacy";
+if((c.length||town)&&!q.get("view"))d.setAttribute("data-filters","1");
+}catch(e){}})();`;
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
+      </head>
       <body className={dmSans.variable} style={{ fontFamily: "var(--font-dm-sans), -apple-system, BlinkMacSystemFont, sans-serif" }} suppressHydrationWarning>
         <script
           type="application/ld+json"
