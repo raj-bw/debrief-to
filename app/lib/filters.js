@@ -22,8 +22,9 @@ const WIRE_PATHS = [
   // already carry, not a story of its own.
   "/good-morning/",
   "/local-entertainment/", "/local-sports/",
-  // TorontoToday files the same sections under /local/ instead.
-  "/local/sports/", "/local/arts-culture/",
+  // TorontoToday files the same sections under /local/ instead, and its
+  // daily "Things to do in Toronto" lists under /event-update/.
+  "/local/sports/", "/local/arts-culture/", "/event-update/",
   // The daily cartoon runs across every Village Media site: a syndicated
   // column, which the About page says is left out.
   "/columns/cartoon-of-the-day/", "/cartoon-of-the-day/",
@@ -60,7 +61,26 @@ const UNIVERSAL_SKIP_PATHS = [
   "/press-releases/", "/press-release/", "/globenewswire/", "/globe-newswire/",
   "/pr-newswire/", "/prnewswire/", "/business-wire/", "/newsfile/", "/cision/",
   "/newswire/", "/sponsored/", "/sponsored-content/",
+  // Obituaries from any newsroom, not only the chains: independents such
+  // as Oakville News file them here too (December 2026)
+  "/obituaries/", "/obituary/", "/in-memoriam/", "/death-notices/",
 ];
+/* The daily "Good morning, Orillia! Here's today's weather!" post, which
+   each site files under its own name: /good-morning/,
+   /good-morning-orillia/, /good-morning-thunder-bay/... */
+const UNIVERSAL_SKIP_PATH_PATTERNS = [/^\/good-morning(?:-[a-z-]+)?\//];
+/* Notices a newsroom labels as such in its own feed: the classifieds pages
+   of a community paper (the Wellington Advertiser files each death notice,
+   "In Memoriam", "Card of Thanks" and birthday notice under one of these),
+   paid posts, and contests. Compared in lower case. */
+const NOTICE_CATEGORIES = new Set([
+  "obituaries", "obituary", "in memoriam", "death notices", "celebration of life",
+  "celebrations", "card of thanks", "sponsored", "sponsored content", "advertorial",
+  "paid content", "contests", "contest", "giveaways",
+]);
+export function isNoticeCategory(categories = []) {
+  return (categories || []).some((c) => NOTICE_CATEGORIES.has(String(typeof c === "string" ? c : c?._ ?? c?.name ?? "").trim().toLowerCase()));
+}
 
 /* Postmedia. Two things to keep out, both matching choices already made.
 
@@ -91,7 +111,16 @@ const COLUMN_TITLE = /^[A-Z][A-Z'’.\-]{2,}(?:\s+[A-Z][A-Z'’.\-]{2,})?\s*:/;
    worse than one that misses a notice. */
 const UNIVERSAL_SKIP_TITLES = [
   /^obituar(y|ies)\b/i, /^in memoriam\b/i, /^death notice/i,
+  /^in loving memory\b/i, /^celebration of life\b/i,
   /^sponsored\b/i, /^advertorial\b/i, /^paid content\b/i,
+  // The daily morning post and the daily events list ("Good morning,
+  // Thunder Bay!", "Things to do in Toronto on Dec. 1")
+  /^good morning[,!]/i, /^things (to do|happening) in\b/i,
+  // Contest entries ("Enter for a chance to win 4 tickets...",
+  // "TGIF: Win $100 Gift Card...", "...Ultimate $1000 Giftcard Giveaway!").
+  // A story about a contest ("Contest will decide name of subway tunnel")
+  // stays.
+  /^enter (for a chance )?to win\b/i, /^tgif:\s*win\b/i, /\bgiveaway!\s*$/i,
 ];
 
 /* Lottery jackpots and winners ("Lotto Max reaches historic $85-million
@@ -120,6 +149,8 @@ const SKIP_PATHS = {
   "The Trillium": ["/municipalities-newsletter/"],
   // Sponsored posts ("Publi-t", "Non classé"): all its RSS carried after 5 Sept
   "Seaway News": ["/publi-t/", "/non-classe/", "/advertorials/", "/sponsored-content/"],
+  // Its French-language reports; the site is in English
+  "APTN News": ["/reportages/"],
 };
 
 const SKIP_TITLES = {
@@ -127,16 +158,26 @@ const SKIP_TITLES = {
   // This rule stays as a pattern for any future tabloid-style source.
   // Postmedia-style columns: "WARMINGTON: ...", "MANDEL: ..."
   "Toronto Sun": [/^[A-Z][A-Z'’.\-]{2,}(?:\s+[A-Z][A-Z'’.\-]{2,})?\s*:/],
-  // The daily weather post
-  "Toronto Star": [/forecast:/i, /^weather:/i],
+  // The daily weather post, the daily list of highway closures, and the
+  // weekly crime maps posted one per neighbourhood ("Where auto thefts in
+  // Etobicoke were reported this week"): five in a day filled every place
+  // the Star gets on the page.
+  "Toronto Star": [/forecast:/i, /^weather:/i, /^toronto highway closures for planned roadwork\b/i, /^where .+ were reported this week\b/i],
+  // The daily video newscast
+  "TBNewsWatch": [/^tbt newshour\b/i],
+  // Its French-language daily newscast
+  "APTN News": [/^aptn nouvelles\b/i],
+  // Ads for its own subscriber events
+  "National Observer": [/\bjoin us for a live\b/i, /\bsubscriber-exclusive event\b/i],
   // The weekly e-edition is a link to the whole paper, not a story
   "NewsNow": [/^newsnow e-edition\b/i],
   // Event round-ups, and the county's paid "Local Advantage" series
   "kawarthaNOW": [/^(encore|nightlife)NOW\b/i, /^the local advantage\b/i],
-  // Daily price and listings posts, should either ever be filed as news
-  "Pembroke Today": [/^looking for the cheapest gas/i, /^things (to do|happening) in\b/i],
-  "Napanee Today": [/^looking for the cheapest gas/i, /^things (to do|happening) in\b/i],
-  "Strathroy Today": [/^looking for the cheapest gas/i, /^things (to do|happening) in\b/i],
+  // Daily gas price posts, should one ever be filed as news (their daily
+  // events lists are left out everywhere, above)
+  "Pembroke Today": [/^looking for the cheapest gas/i],
+  "Napanee Today": [/^looking for the cheapest gas/i],
+  "Strathroy Today": [/^looking for the cheapest gas/i],
 };
 
 /* Which individual articles actually need a subscription.
@@ -179,6 +220,12 @@ export function shouldSkip(src, article) {
   if (src.owner === "Postmedia" && POSTMEDIA_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (src.owner === "Postmedia" && COLUMN_TITLE.test(article.title || "")) return true;
   if (UNIVERSAL_SKIP_PATHS.some((p) => path.includes(p))) return true;
+  if (UNIVERSAL_SKIP_PATH_PATTERNS.some((re) => re.test(path))) return true;
+  /* A local CBC station keeps only its own desk's stories. Its feed also
+     carries other stations' and national stories (an mpox explainer on
+     CBC Hamilton), which would read as that town's news, and video clips
+     (/player/). Half of CBC Ottawa's was one or the other. */
+  if (src.desk && !path.startsWith(`/news/canada/${src.desk}/`)) return true;
   if (UNIVERSAL_SKIP_TITLES.some((re) => re.test(article.title))) return true;
   if (isLotteryWin(article.title)) return true;
   if ((SKIP_PATHS[src.name] || []).some((p) => path.includes(p))) return true;

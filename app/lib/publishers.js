@@ -40,6 +40,9 @@
                keep only the stories filed under one of these categories, or
                drop those filed under any of them (a sister paper's stories
                on a shared feed, a sports or obituaries section)
+     desk      a CBC station's own desk, as in /news/canada/<desk>/: its
+               feed also carries other desks' and national stories, and
+               video clips, which are left out (see filters.js)
 
    `owner` is shown on the About page. Left blank where we haven't confirmed
    it, rather than guessed.
@@ -213,12 +216,12 @@ export const PUBLISHERS = [
      newsroom was checked for who owns and funds it before going in. */
   // CBC's local stations: the public broadcaster, like CBC Toronto and CBC
   // Ottawa. Their regions otherwise rely on chain papers.
-  { name: "CBC Hamilton", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-hamiltonnews"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Hamilton"] },
-  { name: "CBC Kitchener-Waterloo", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-kitchenerwaterloo"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Kitchener", "Waterloo", "Cambridge"] },
-  { name: "CBC London", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-london"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["London"] },
-  { name: "CBC Windsor", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-windsor"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Windsor"] },
-  { name: "CBC Sudbury", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-sudbury"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Greater Sudbury"] },
-  { name: "CBC Thunder Bay", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Thunder Bay"] },
+  { name: "CBC Hamilton", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-hamiltonnews"], color: "#B8342B", owner: "CBC/Radio-Canada", desk: "hamilton", serves: ["Hamilton"] },
+  { name: "CBC Kitchener-Waterloo", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-kitchenerwaterloo"], color: "#B8342B", owner: "CBC/Radio-Canada", desk: "kitchener-waterloo", serves: ["Kitchener", "Waterloo", "Cambridge"] },
+  { name: "CBC London", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-london"], color: "#B8342B", owner: "CBC/Radio-Canada", desk: "london", serves: ["London"] },
+  { name: "CBC Windsor", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-windsor"], color: "#B8342B", owner: "CBC/Radio-Canada", desk: "windsor", serves: ["Windsor"] },
+  { name: "CBC Sudbury", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-sudbury"], color: "#B8342B", owner: "CBC/Radio-Canada", desk: "sudbury", serves: ["Greater Sudbury"] },
+  { name: "CBC Thunder Bay", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"], color: "#B8342B", owner: "CBC/Radio-Canada", desk: "thunder-bay", serves: ["Thunder Bay"] },
   // Owned since 2025 by the Peterborough Association for Local News, a
   // non-profit with a volunteer board; publishes a yearly financial report.
   { name: "Peterborough Currents", urls: ["https://peterboroughcurrents.ca/feed"], owner: "Peterborough Association for Local News", note: "non-profit, reader-funded", serves: ["Peterborough"] },

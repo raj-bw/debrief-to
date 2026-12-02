@@ -744,10 +744,13 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
           <P>To keep the feed focused on local reporting, Debrief.TO leaves out:</P>
           <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 15.5, lineHeight: 1.75, color: c.body }}>
             <li>news agency stories (such as The Canadian Press) that aren&apos;t about Ontario</li>
+            <li>stories a local CBC station carries from other CBC newsrooms</li>
             <li>sports, entertainment and weather</li>
-            <li>obituaries</li>
-            <li>press releases and sponsored content</li>
-            <li>event listings and round-ups</li>
+            <li>obituaries and other notices, such as cards of thanks</li>
+            <li>press releases, sponsored content and contests</li>
+            <li>event listings, round-ups and daily morning posts</li>
+            <li>automatic notices, such as highway closures and weekly crime maps</li>
+            <li>video clips and newscasts</li>
             <li>lottery results</li>
             <li>columns that run in many papers at once</li>
           </ul>
