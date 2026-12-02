@@ -116,6 +116,8 @@ export async function auditArchive({ examples = 3 } = {}) {
 
     for (const [name, list] of groups) {
       const feed = standing ? standingByName.get(name) || { name } : src;
+      // Taken off the standing list: on the shelf until it expires, never shown
+      const removed = standing && !standingByName.has(name);
       const cap = standing ? PER_SOURCE_PER_DAY : HOME_PER_DAY;
       // Newest first, as the page caps them
       list.sort((x, y) => new Date(y.pubDate) - new Date(x.pubDate));
@@ -127,7 +129,7 @@ export async function auditArchive({ examples = 3 } = {}) {
       for (const a of list) {
         const t = new Date(a.pubDate).getTime();
         let why = null;
-        if (shouldSkip(feed, a)) why = "filteredNow";
+        if (removed || shouldSkip(feed, a)) why = "filteredNow";
         else if (Number.isFinite(t) && t < monthStart) why = "olderThanMonth";
         else {
           const k = dayKey(a.pubDate);
@@ -149,7 +151,7 @@ export async function auditArchive({ examples = 3 } = {}) {
       reports.push({
         name,
         shelf: standing ? "Toronto, Ontario and Canada (shared)" : shelf.bucket,
-        kind: standing ? "standing" : towns.length ? "local" : "no longer collected",
+        kind: removed ? "no longer collected" : standing ? "standing" : towns.length ? "local" : "no longer collected",
         towns: standing ? "everyone" : towns,
         lastOpenedDaysAgo: standing ? 0 : lastOpened ? Math.floor((now - lastOpened) / DAY) : null,
         stories: list.length,

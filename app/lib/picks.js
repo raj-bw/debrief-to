@@ -54,14 +54,6 @@ export const PICKS = [
     image: "https://www.vmcdn.ca/f/files/trillium/nashapitzgrossman1.JPG;w=960",
   },
   {
-    url: "https://www.thestar.com/news/gta/the-making-of-a-paid-ontario-killer-age-16/article_583cbe16-7cd7-40eb-bcaa-44dadaf44c79.html",
-    title: "Inside the making of a teenaged contract killer",
-    source: "Toronto Star",
-    published: "2026-11-28T12:00:00Z",
-    description: "The 16-year-old Ontario boy was contracted to kill tow truck operator Sulakshan Selvasingam.",
-    paywall: true,
-  },
-  {
     url: "https://www.thestar.com/news/gta/the-head-of-the-ttc-awarded-millions-to-a-u-k-firm-prompting-external-review/article_dce082f3-435f-4abe-aee4-cc75b1238df0.html",
     title: "The head of the TTC awarded millions to a U.K. firm, prompting external review",
     source: "Toronto Star",
@@ -70,28 +62,12 @@ export const PICKS = [
     paywall: true,
   },
   {
-    url: "https://www.cbc.ca/news/canada/toronto/jamal-francique-inquest-homicide-9.7439961",
-    title: "Coroner's jury deems Jamal Francique's death a homicide, makes 21 recommendations",
-    source: "CBC Toronto",
-    published: "2026-11-28T00:17:06Z",
-    description: "A coroner's jury has deemed the death of Jamal Francique after an attempt to arrest him a homicide as it made more than 20 recommendations, most of them aimed at Peel regional police.",
-    image: "https://i.cbc.ca/ais/4f035da3-20ec-4502-af20-889a3be2982e,1795206778164/full/max/0/default.jpg?im=Crop%2Crect%3D%2868%2C0%2C864%2C486%29%3B",
-  },
-  {
     url: "https://theijf.org/brief/ai-minister-solomon-brother-lobbied-contract",
     title: "Company headed by AI minister’s brother lobbied feds nearly 50 times before getting $2.2M",
     source: "IJF",
     published: "2026-11-27T16:37:42Z",
     description: "Jordan Solomon is the president and CEO of Ecostrat and the brother of AI Minister Evan Solomon",
     image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/11/CP177309781.JPG",
-  },
-  {
-    url: "https://thenarwhal.ca/napanee-ontario-data-centre-energy/",
-    title: "Gas plants, battery storage and now a data centre: inside Napanee’s unknown energy boom",
-    source: "The Narwhal",
-    published: "2026-11-27T13:00:00Z",
-    description: "Ontario needs more energy and more places to store it. A buzz of activity in one rural area shows the gulf between those pushing projects — and those who have to live with them",
-    image: "https://thenarwhal.ca/wp-content/uploads/2026/11/ON-Napanee-Energy-Boom-Lisk-58-WEB-1400x933.jpg",
   },
   {
     url: "https://www.nationalobserver.com/2026/11/25/news/federal-department-deleting-its-teams-chats-after-seven-days-despite-staff",

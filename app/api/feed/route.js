@@ -247,7 +247,15 @@ export async function GET(request) {
   const homeBuckets = new Set(townBuckets);
   const regionSet = new Set(regionBuckets);
   const srcByName = new Map([...allSources, ...regionSources].map((s) => [s.name, s]));
-  const stillWanted = (a) => { const s = srcByName.get(a.source); return !s || !shouldSkip(s, a); };
+  /* A newsroom taken off the standing list (The Conversation Canada, in
+     December 2026) leaves the page at once, rather than as its stories
+     on the shared shelf expire over 33 days. */
+  const standingNames = new Set(SOURCES.map((s) => s.name));
+  const stillWanted = (a) => {
+    if (a.bucket === "shared" && !standingNames.has(a.source)) return false;
+    const s = srcByName.get(a.source);
+    return !s || !shouldSkip(s, a);
+  };
   const retag = (a) => {
     const r = rehydrate(a, colorBySource);
     if (homeBuckets.has(a.bucket) || regionSet.has(a.bucket)) r.sourcePlace = "home";

@@ -43,6 +43,7 @@ Last updated December 2, 2026.
 
 ## Later, not now
 
+- **Drop the stories no reader can see** (point 3 of the December 2 audit). Raj: on hold, maybe come back to it later. The page shows at most 5 stories a day from each Toronto, Ontario or Canada newsroom and 15 from each local one, in every tab, but the archive keeps everything a newsroom publishes: on December 2, 5,399 stories (22%) were past those limits. Once a day is over, those could be deleted, keeping each newsroom's newest 5 (or 15) from that day. Readers would see no difference; it only saves space (about 2.7 MB after December 4). The one thing lost: if the limits are ever raised, past days can't be filled back in. Related, and a separate decision: which stories a busy newsroom gets on the page (the newest 5, not the most important), raised by Raj as a worry about real news being buried.
 - **Store each story more compactly.** Raj: not now, keep in mind. Each story takes about 720 bytes, and a third of that is its web address, stored twice (once in the shelf's date index, once as the key to the story). Storing the address once and using shorter field names would give about 25% more room. Every stored story changes shape, so it needs a careful move of what's already there. Only worth it if space gets tight again after December 4.
 - **The same story on two shelves.** A Metroland town (Whitby, Oshawa...) is collected from both its own section and the whole region's feed, which repeat each other: about 3,400 stories stored twice on December 2.
 
