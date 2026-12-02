@@ -10,6 +10,8 @@
    down the day after the vote. Nothing needs deleting: the list below is
    the archive.
 
+   A story is at most 12 days old on the day it's added as a pick.
+
    To add a pick, copy an entry and fill in:
      url        the story's address on the newsroom's own site
      title      the headline, as the newsroom wrote it
@@ -26,6 +28,69 @@ export const PICKS_LABEL = "Editor's Picks";
 export const PICKS_DAYS = 90;
 
 export const PICKS = [
+  // Added Dec 2 2026
+  {
+    url: "https://www.thetrillium.ca/news/social-services-and-society/ontario-missed-its-deadline-to-make-province-accessible-and-failed-to-track-thousands-of-organizations-for-compliance-ag-finds-13078355",
+    title: "Ontario missed its deadline to make province accessible and failed to track thousands of organizations for compliance, AG finds",
+    source: "The Trillium",
+    published: "2026-12-01T16:01:00Z",
+    description: "Audit found significant gaps in province’s oversight, including thousands of missing compliance reports, no formal complaints process and limited enforcement",
+    image: "https://www.vmcdn.ca/f/files/sudbury/images/LocalImages/130421_nurses-wheelchair-health-pexels-rodnae-productions-6129583.jpg;w=960",
+  },
+  {
+    url: "https://thegreenline.to/stories/hockey-diversity-alliance-toronto/",
+    title: "How this grassroots league is diversifying hockey in Flemingdon Park",
+    source: "The Green Line",
+    published: "2026-11-30T15:00:00Z",
+    description: "The Hockey Diversity Alliance wants to make the game reflect Canada’s diversity by giving low-barrier access to the sport to racialized youth across Toronto.",
+    image: "https://thegreenline.to/wp-content/uploads/2026/11/HDA-3-1024x576.webp",
+  },
+  {
+    url: "https://www.torontotoday.ca/local/health/how-life-saving-cancer-drugs-are-held-hostage-in-ontarios-negotiations-with-pharma-firms-13072035",
+    title: "How life-saving cancer drugs are ‘held hostage’ in Ontario’s negotiations with pharma firms",
+    source: "TorontoToday",
+    published: "2026-11-29T19:45:00Z",
+    description: "Expensive, niche drugs offer new chances at life for some cancer patients in Ontario — but hardball negotiation tactics are keeping them out of reach",
+    image: "https://www.vmcdn.ca/f/files/trillium/nashapitzgrossman1.JPG;w=960",
+  },
+  {
+    url: "https://www.thestar.com/news/gta/the-head-of-the-ttc-awarded-millions-to-a-u-k-firm-prompting-external-review/article_dce082f3-435f-4abe-aee4-cc75b1238df0.html",
+    title: "The head of the TTC awarded millions to a U.K. firm, prompting external review",
+    source: "Toronto Star",
+    published: "2026-11-28T12:00:00Z",
+    description: "TTC CEO Mandeep Lali says he followed procurement rules after sources say he awarded a contract without the requisite TTC board approval.",
+    paywall: true,
+  },
+  {
+    url: "https://theijf.org/brief/ai-minister-solomon-brother-lobbied-contract",
+    title: "Company headed by AI minister’s brother lobbied feds nearly 50 times before getting $2.2M",
+    source: "IJF",
+    published: "2026-11-27T16:37:42Z",
+    description: "Jordan Solomon is the president and CEO of Ecostrat and the brother of AI Minister Evan Solomon",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/11/CP177309781.JPG",
+  },
+  {
+    url: "https://www.nationalobserver.com/2026/11/25/news/federal-department-deleting-its-teams-chats-after-seven-days-despite-staff",
+    title: "A federal department is deleting its Teams chats after seven days, despite staff transparency concerns",
+    source: "National Observer",
+    published: "2026-11-26T18:22:02Z",
+    description: "Microsoft Teams messages sent within a key federal department are being permanently deleted after just seven days.",
+  },
+  {
+    url: "https://www.nationalobserver.com/2026/11/21/news/ai-data-centres-federal-memo",
+    title: "Internal federal memo warns AI data centres could bring higher power bills, contaminants and rising emissions",
+    source: "National Observer",
+    published: "2026-11-21T08:55:08Z",
+    description: "The memo was signed ten days before the federal government released its AI strategy, which claims that Canadian AI computing is “among the most sustainable on the planet.”",
+  },
+  {
+    url: "https://theijf.org/article/quebecor-launched-a-lobbying-spree-days-before-going-public-with-31b-telus-merger-offer",
+    title: "Quebecor launched a lobbying spree days before going public with $31B Telus merger offer",
+    source: "IJF",
+    published: "2026-11-20T13:50:00Z",
+    description: "Country’s fourth-biggest telecom hires help to lobby in B.C., Ontario and federally ahead of announcing plan to acquire its competitor",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/11/CP174524300.JPG",
+  },
   // Added Nov 24 2026
   {
     url: "https://www.nationalobserver.com/2026/11/23/news/ford-smith-double-down-oil-pipeline-ontario",

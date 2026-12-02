@@ -11,6 +11,7 @@ import { isBlotter, shouldSkip } from "../../lib/filters";
 // RSS, WordPress API and the rest all come in through one door, shared with
 // /api/health so that page tests exactly what readers depend on.
 import { fetchItems } from "../../lib/fetch-feed";
+import { PER_SOURCE_PER_DAY, HOME_PER_DAY, BLOTTER_PER_DAY, RANGE_DAYS } from "../../lib/feed-caps";
 
 // Run this route on every request that reaches the server, and let Vercel's CDN
 // hold a short-lived copy instead. (It used to be "force-static" + revalidate,
@@ -60,12 +61,8 @@ async function fetchSource(src) {
    per newsroom, a limit on crime-blotter items, and an order that gives every
    newsroom a turn before anyone gets a second slot. ---- */
 
-const PER_SOURCE_PER_DAY = 5;
-/* The reader's own newsroom gets more room: it's what they came for. At 5 a
-   day, a busy local paper's morning stories dropped off the page as the
-   afternoon's arrived — which read as stories disappearing. */
-const HOME_PER_DAY = 15;
-const BLOTTER_PER_DAY = 2;
+// The daily limits themselves live in feed-caps.js, shared with the
+// archive audit, which counts what they leave out.
 
 // Day in Toronto time, so "today" means what a reader in Newmarket means by it.
 // One formatter, made once: building a new one for every story was a large
@@ -116,8 +113,6 @@ function spreadOutSources(list, maxRun = 2) {
   return list;
 }
 
-// How far back each view reaches. "This Month" is the last 31 days.
-const RANGE_DAYS = { today: 1, week: 7, month: 31 };
 
 // Search engines, link previews and other automated readers
 const CRAWLER = /bot|crawl|spider|slurp|facebookexternalhit/i;
@@ -252,7 +247,15 @@ export async function GET(request) {
   const homeBuckets = new Set(townBuckets);
   const regionSet = new Set(regionBuckets);
   const srcByName = new Map([...allSources, ...regionSources].map((s) => [s.name, s]));
-  const stillWanted = (a) => { const s = srcByName.get(a.source); return !s || !shouldSkip(s, a); };
+  /* A newsroom taken off the standing list (The Conversation Canada, in
+     December 2026) leaves the page at once, rather than as its stories
+     on the shared shelf expire over 33 days. */
+  const standingNames = new Set(SOURCES.map((s) => s.name));
+  const stillWanted = (a) => {
+    if (a.bucket === "shared" && !standingNames.has(a.source)) return false;
+    const s = srcByName.get(a.source);
+    return !s || !shouldSkip(s, a);
+  };
   const retag = (a) => {
     const r = rehydrate(a, colorBySource);
     if (homeBuckets.has(a.bucket) || regionSet.has(a.bucket)) r.sourcePlace = "home";

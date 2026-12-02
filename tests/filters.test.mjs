@@ -80,3 +80,54 @@ test("stories that only involve the lottery stay", () => {
     "Developers hit the jackpot with Greenbelt land swap, watchdog says",
   ]) assert.equal(isLotteryWin(title), false, title);
 });
+
+test("daily morning posts, events lists and contest entries are left out, from every newsroom (December 2026)", () => {
+  assert.equal(skip(plain, "https://www.orilliamatters.com/good-morning-orillia/good-morning-orillia-heres-todays-weather-13074913", "Good morning, Orillia! Here's today's weather!"), true);
+  assert.equal(skip(plain, "https://www.oakvillenews.org/good-morning/good-morning-oakville-heres-todays-weather-13074923"), true);
+  assert.equal(skip(plain, "https://www.mystratfordnow.com/161584/good-morning-december-1st-2026/", "Good Morning, December 1st 2026"), true);
+  assert.equal(skip(village, "https://www.torontotoday.ca/event-update/things-to-do-in-toronto-on-dec-1-12959670", "Things to do in Toronto on Dec. 1"), true);
+  assert.equal(skip(plain, "https://example.ca/2026/11/30/x/", "Things to do in Guelph this weekend"), true);
+  assert.equal(skip(plain, "https://www.guelphtoday.com/local-news/x-1", "Enter for a chance to win 4 Tickets to the Nutcracker"), true);
+  assert.equal(skip(plain, "https://example.ca/x/", "TGIF: Win $100 Gift Card from Molly Maid"), true);
+  assert.equal(skip(plain, "https://example.ca/x/", "Trombly’s Tackle Box Ultimate $1000 Giftcard Giveaway!"), true);
+  // A story about a contest, or a show called Good Morning America, stays
+  assert.equal(skip(plain, "https://example.ca/x/", "Boring McBoringface? Contest will decide name of subway tunnel"), false);
+  assert.equal(skip(plain, "https://example.ca/x/", "Good Morning America host visits Barrie"), false);
+});
+
+test("obituaries are left out from independents too, by address, headline or the paper's own category", async () => {
+  assert.equal(skip(plain, "https://www.oakvillenews.org/obituaries/newbold-christine-13073271", "NEWBOLD, Christine"), true);
+  assert.equal(skip(plain, "https://tworowtimes.com/obituaries/laura-joy-mcnaughton/", "Laura Joy McNaughton"), true);
+  assert.equal(skip(plain, "https://example.ca/x/", "In Loving Memory of Eleanor Staats"), true);
+  const { isNoticeCategory } = await import("../app/lib/filters.js");
+  assert.equal(isNoticeCategory(["Obituaries"]), true);
+  assert.equal(isNoticeCategory(["Card Of Thanks"]), true);
+  assert.equal(isNoticeCategory([{ _: "In Memoriam" }]), true);
+  assert.equal(isNoticeCategory(["Wellington County", "News"]), false);
+  // A news story about someone's death stays
+  assert.equal(skip(plain, "https://www.baytoday.ca/local-news/womens-and-education-advocate-eunice-saari-passes-at-96-13057101", "Women's and education advocate, Eunice Saari passes at 96"), false);
+});
+
+test("Toronto Star's highway closures and weekly crime maps, TBNewsWatch's newscast, APTN's French items, NO's event ads", () => {
+  const star = { name: "Toronto Star" };
+  assert.equal(skip(star, "https://www.thestar.com/news/gta/local-crime/where-auto-thefts-in-etobicoke-were-reported-this-week/article_1.html", "Where auto thefts in Etobicoke were reported this week"), true);
+  assert.equal(skip(star, "https://www.thestar.com/news/gta/x/article_2.html", "Toronto highway closures for planned roadwork on Nov. 24"), true);
+  assert.equal(skip(star, "https://www.thestar.com/news/gta/x/article_3.html", "Inside the making of a teenaged contract killer"), false);
+  assert.equal(skip({ name: "TBNewsWatch", kind: "village" }, "https://www.tbnewswatch.com/local-news/x-1", "TBT Newshour: December 1, 2026"), true);
+  const aptn = { name: "APTN News" };
+  assert.equal(skip(aptn, "https://www.aptnnews.ca/reportages/survivants-de-louvicourt-le-juge-a-tranche/"), true);
+  assert.equal(skip(aptn, "https://www.aptnnews.ca/featured/aptn-nouvelles-nationales-27-novembre-2026/", "APTN Nouvelles nationales – 27 novembre 2026"), true);
+  assert.equal(skip(aptn, "https://www.aptnnews.ca/national-news/federal-government-announces-overhaul-to-nutrition-north-canada/", "Federal government announces overhaul to Nutrition North Canada"), false);
+  const no = { name: "National Observer" };
+  assert.equal(skip(no, "https://www.nationalobserver.com/2026/11/27/news/mark-carney-climate-denier-join-us-live-debate", "Is Mark Carney a climate denier? Join us for a live debate"), true);
+});
+
+test("a local CBC station keeps only its own desk's stories", () => {
+  const hamilton = { name: "CBC Hamilton", desk: "hamilton" };
+  assert.equal(skip(hamilton, "https://www.cbc.ca/news/canada/hamilton/seaspan-ontario-shipyards-st-catharines-ontario-9.7443570?cmp=rss"), false);
+  assert.equal(skip(hamilton, "https://www.cbc.ca/news/health/mpox-cases-rising-canada-9.7441916?cmp=rss"), true);
+  assert.equal(skip(hamilton, "https://www.cbc.ca/news/canada/toronto/delivery-drivers-licensing-e-bikes-9.7442321?cmp=rss"), true);
+  assert.equal(skip(hamilton, "https://www.cbc.ca/player/play/9.7439287?cmp=rss"), true);
+  // CBC Toronto, a standing source, is unchanged
+  assert.equal(skip({ name: "CBC Toronto" }, "https://www.cbc.ca/news/canada/toronto/x-9.1"), false);
+});

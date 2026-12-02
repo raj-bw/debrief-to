@@ -170,7 +170,7 @@ const TOWN_FEEDS = {
   "Parry Sound": [metroland("ParrySound.com", "parrysound.com", "#3D5A80")],
   "Waterloo": [metroland("Waterloo Chronicle", "waterloochronicle.ca", "#6B4AA8")],
 
-  "Ottawa": [{ ...feed("CBC Ottawa", ["https://www.cbc.ca/cmlink/rss-canada-ottawa", "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa"], "#A63D40"), owner: "CBC/Radio-Canada" }],
+  "Ottawa": [{ ...feed("CBC Ottawa", ["https://www.cbc.ca/cmlink/rss-canada-ottawa", "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa"], "#A63D40"), owner: "CBC/Radio-Canada", desk: "ottawa" }],
 };
 
 /* Regions with a newsroom that covers the whole area. Keyed by census
@@ -200,7 +200,7 @@ const DIVISION_FEEDS = {
   "Parry Sound": { label: "Parry Sound District", feeds: [metroland("ParrySound.com", "parrysound.com", "#3D5A80")] },
   "Timiskaming": { label: "Timiskaming District", feeds: [feed("The Temiskaming Speaker", ["https://northernontario.ca/feed", "https://northernontario.ca/rss"], "#5C7A29")] },
   "Frontenac": { label: "Frontenac County", feeds: [{ ...feed("Kingstonist", ["https://www.kingstonist.com/feed", "https://www.kingstonist.com/rss"], "#A85A2B"), fallback: KINGSTONIST_API }] },
-  "Ottawa": { label: "Ottawa", feeds: [{ ...feed("CBC Ottawa", ["https://www.cbc.ca/cmlink/rss-canada-ottawa", "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa"], "#A63D40"), owner: "CBC/Radio-Canada" }] },
+  "Ottawa": { label: "Ottawa", feeds: [{ ...feed("CBC Ottawa", ["https://www.cbc.ca/cmlink/rss-canada-ottawa", "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa"], "#A63D40"), owner: "CBC/Radio-Canada", desk: "ottawa" }] },
 };
 
 export const DEFAULT_TOWN = "newmarket";
@@ -297,6 +297,7 @@ function toFeed(p) {
     ...(p.fallback ? { fallback: p.fallback } : {}),
     ...(p.pages ? { pages: p.pages } : {}),
     ...(p.slow ? { slow: true } : {}),
+    ...(p.desk ? { desk: p.desk } : {}),
   };
   if (p.village) return { ...villageMedia(p.name, p.village, base.color), ...base, kind: "village" };
   if (p.blox) return { ...metroland(p.name, p.blox, base.color, null, p.owner, p.paywall), ...base };

@@ -5,7 +5,7 @@
    same topics. Places are not decided here — they depend on which town the
    reader has chosen, so they are worked out when the feed is assembled. */
 
-import { isPaywalled, shouldSkip, isOpinion } from "./filters";
+import { isPaywalled, shouldSkip, isOpinion, isNoticeCategory } from "./filters";
 import { topicsFor } from "./topics";
 import { republishedFrom } from "./republished";
 
@@ -78,6 +78,8 @@ export function buildArticles(src, items, { limit = 40, undatedAs } = {}) {
     if (from) base.republishedFrom = from;
     if (!base.link || !base.title) continue;
     if (shouldSkip(src, base)) continue;
+    // Filed by the newsroom itself as a notice: obituaries, paid posts, contests
+    if (isNoticeCategory(item.categories)) continue;
     articles.push({
       ...base,
       opinion: isOpinion(base, item.categories),

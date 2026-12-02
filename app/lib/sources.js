@@ -34,7 +34,6 @@ const STANDING = [
   // LGBTQ2S+ news, from Pink Triangle Press, a non-profit with no owner.
   { name: "Xtra",            urls: ["https://xtramagazine.com/feed/"], color: "#7A2E8E", place: "Canada" },
   // Academics write, journalists edit; a not-for-profit.
-  { name: "The Conversation Canada", urls: ["https://theconversation.com/ca/articles.atom"], color: "#B22D3A", place: "Canada" },
   // Canadaland was removed in Oct 2026: no new story on its feed in 105 days.
   /* The Walrus serves its RSS to browsers and refuses servers (403 from
      Vercel on every attempt, though the same feed opens normally at home).

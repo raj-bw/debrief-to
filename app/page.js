@@ -39,7 +39,6 @@ const PUBLISHERS = [
   { name: "Be Giant", color: "#9C2F6B", url: "https://www.begiant.ca", place: "Canada", funding: "private", owner: "Weston family (Wittington Investments)", note: "non-profit, funded by the Weston family" },
   { name: "APTN News", color: "#8A3B12", url: "https://www.aptnnews.ca", place: "Canada", owner: "Aboriginal Peoples Television Network", note: "non-profit broadcaster, funded mainly by TV subscriber fees" },
   { name: "Xtra", color: "#7A2E8E", url: "https://xtramagazine.com", place: "Canada", owner: "Pink Triangle Press", note: "non-profit, published by Pink Triangle Press" },
-  { name: "The Conversation Canada", color: "#B22D3A", url: "https://theconversation.com/ca", place: "Canada", note: "non-profit, funded by universities, research councils and foundations" },
 ];
 
 const FUNDING_LABEL = { reader: "Reader-funded", public: "Publicly funded", commercial: "Commercially owned", private: "Funded by one private donor" };
@@ -744,10 +743,13 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
           <P>To keep the feed focused on local reporting, Debrief.TO leaves out:</P>
           <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 15.5, lineHeight: 1.75, color: c.body }}>
             <li>news agency stories (such as The Canadian Press) that aren&apos;t about Ontario</li>
+            <li>stories a local CBC station carries from other CBC newsrooms</li>
             <li>sports, entertainment and weather</li>
-            <li>obituaries</li>
-            <li>press releases and sponsored content</li>
-            <li>event listings and round-ups</li>
+            <li>obituaries and other notices, such as cards of thanks</li>
+            <li>press releases, sponsored content and contests</li>
+            <li>event listings, round-ups and daily morning posts</li>
+            <li>automatic notices, such as highway closures and weekly crime maps</li>
+            <li>video clips and newscasts</li>
             <li>lottery results</li>
             <li>columns that run in many papers at once</li>
           </ul>

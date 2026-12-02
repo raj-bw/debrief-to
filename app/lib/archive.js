@@ -311,6 +311,59 @@ export async function shelfSizes(buckets) {
   }
 }
 
+/* ---- Every shelf as stored, for the audit (/api/health?shelves=1) ----
+   Hands each shelf's stories to `onShelf`, a few shelves at a time, with
+   the memory the shelf takes when the database will say (MEMORY USAGE).
+   Read-only, but it reads the whole archive, so the health route lets it
+   run only as often as a feed check. */
+export async function readAllShelves(onShelf, batch = 6) {
+  if (!archiveEnabled()) return { shelves: 0, measured: false };
+  const [map] = await pipeline([["HGETALL", "archive:buckets"]]);
+  const shelves = [];
+  for (let i = 0; i < (map || []).length; i += 2) {
+    let meta = {};
+    try { meta = JSON.parse(map[i + 1]) || {}; } catch { meta = {}; }
+    shelves.push({ bucket: map[i], label: meta.name || null, lastAdded: meta.lastAdded || null });
+  }
+  let measured = true;
+  try { await pipeline([["MEMORY", "USAGE", "archive:buckets"]]); } catch { measured = false; }
+  for (let i = 0; i < shelves.length; i += batch) {
+    const slice = shelves.slice(i, i + batch);
+    const res = await pipeline(slice.flatMap((s) => [["HGETALL", `h:${s.bucket}`], ["ZRANGE", `z:${s.bucket}`, 0, -1, "WITHSCORES"]]));
+    let mem = [];
+    if (measured) {
+      try {
+        mem = await pipeline(slice.flatMap((s) => [["MEMORY", "USAGE", `h:${s.bucket}`, "SAMPLES", "0"], ["MEMORY", "USAGE", `z:${s.bucket}`, "SAMPLES", "0"]]));
+      } catch { measured = false; mem = []; }
+    }
+    slice.forEach((s, j) => {
+      const flat = res[2 * j] || [];
+      const zs = res[2 * j + 1] || [];
+      const filed = new Map();
+      for (let k = 0; k < zs.length; k += 2) filed.set(zs[k], Number(zs[k + 1]));
+      const stories = [];
+      for (let k = 0; k < flat.length; k += 2) {
+        let a;
+        try { a = JSON.parse(flat[k + 1]); } catch { continue; }
+        // What this story takes: its link twice (shelf and index) and its body
+        stories.push({ ...a, link: flat[k], filedAt: filed.get(flat[k]) ?? null, size: flat[k].length * 2 + flat[k + 1].length });
+      }
+      const bytes = mem.length ? (Number(mem[2 * j]) || 0) + (Number(mem[2 * j + 1]) || 0) : null;
+      onShelf({ ...s, stories, bytes });
+    });
+  }
+  return { shelves: shelves.length, measured };
+}
+
+// Every town in collection and when a reader last opened it (ms)
+export async function townsLastRead() {
+  if (!archiveEnabled()) return new Map();
+  const [res] = await pipeline([["ZRANGE", "archive:active", 0, -1, "WITHSCORES"]]);
+  const out = new Map();
+  for (let i = 0; i < (res || []).length; i += 2) out.set(res[i], Number(res[i + 1]));
+  return out;
+}
+
 /* ---- Active towns ----
    The towns the collector visits: Newmarket, and every town a reader has
    opened in the last 30 days. Each reader's visit renews its town (at most
