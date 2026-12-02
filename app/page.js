@@ -247,7 +247,7 @@ function Wordmark({ dm, size = 28, tagline = true, onClick }) {
   if (!onClick) return <div style={box}>{inner}</div>;
   return (
     <h1 style={{ flex: "0 0 auto", display: "flex", margin: 0, fontSize: "inherit", fontWeight: "inherit" }}>
-      <button onClick={onClick} aria-label="Debrief.TO, back to the feed" style={{ ...box, background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit", color: "inherit" }}>
+      <button onClick={onClick} aria-label="Debrief.TO, back to the feed" style={{ ...box, background: "none", border: "none", padding: "6px 0", cursor: "pointer", font: "inherit", color: "inherit" }}>
         {inner}
       </button>
     </h1>
@@ -277,12 +277,12 @@ function NavCapsules({ dm, page, savedCount, onToggleDark, onGo }) {
       </button>
 
       <button onClick={() => onGo(savedOpen ? "feed" : "bookmarks")} aria-pressed={savedOpen}
-        aria-label={savedOpen ? "Close saved articles and go back to the feed" : "Open saved articles"}
+        aria-label={savedOpen ? "Close saved articles and go back to the feed" : undefined}
         style={{ ...base, fontWeight: savedOpen ? 600 : 500, background: savedOpen ? "#C0354A" : "transparent", border: `1.5px solid ${savedOpen ? "#C0354A" : (dm ? "#5A3040" : "#E8D0D6")}`, color: savedOpen ? "#FFF" : (dm ? "#F2788C" : "#C0354A") }}>
         {savedOpen ? <X /> : <svg width="15" height="15" viewBox="0 0 24 24" fill="#E63956" stroke="#2B2D5B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>}
-        <span className="nav-label">Saved</span>
+        <span className="nav-label">Saved</span>{" "}
         {savedCount > 0 && !savedOpen && (
-          <span className="saved-count" style={{ fontSize: 10, fontWeight: 700, background: "#C0354A", color: "#FFF", padding: "1px 6px", borderRadius: 8, lineHeight: "16px" }}>{savedCount}</span>
+          <span className="saved-count" style={{ fontSize: 12, fontWeight: 700, background: "#C0354A", color: "#FFF", padding: "1px 6px", borderRadius: 9, lineHeight: "17px" }}>{savedCount}</span>
         )}
       </button>
 
@@ -575,7 +575,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
   );
   const Strong = ({ children }) => <strong style={{ color: c.title, fontWeight: 600 }}>{children}</strong>;
   const Sub = () => (
-    <span style={{ marginLeft: 5, fontSize: 10, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "1px 6px", borderRadius: 8, color: dm ? "#E0B978" : "#8A5A12", background: dm ? "#3A2E1C" : "#F6ECD9", border: `1px solid ${dm ? "#5A4526" : "#E8D5B0"}`, whiteSpace: "nowrap" }}>Subscription</span>
+    <span style={{ marginLeft: 5, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "1px 6px", borderRadius: 8, color: dm ? "#E0B978" : "#8A5A12", background: dm ? "#3A2E1C" : "#F6ECD9", border: `1px solid ${dm ? "#5A4526" : "#E8D5B0"}`, whiteSpace: "nowrap" }}>Subscription</span>
   );
 
   /* A list of newsrooms as a run of linked names, spaced rather than
@@ -1055,6 +1055,8 @@ export default function Home({ pageTown = null } = {}) {
      ("Checking the meeting calendar…"), so the stories don't jump down when
      it answers a second later. That jump was the page's only layout shift. */
   const [council, setCouncil] = useState({ town: null, meetings: [], pending: true });
+  // Which council boxes a phone reader has opened (closed by default there)
+  const [councilOpen, setCouncilOpen] = useState({});
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
@@ -1108,6 +1110,8 @@ export default function Home({ pageTown = null } = {}) {
   const [feedError, setFeedError] = useState(null);
   const [fetchedAt, setFetchedAt] = useState(null);
   const [reloadKey, setReloadKey] = useState(0); // bump this to load the feed again
+  // The reader asked for the latest stories (the Updated button)
+  const [refreshing, setRefreshing] = useState(false);
   const lastLoadedRef = useRef(0);
   const hasArticlesRef = useRef(false);
   // A request the browser cuts off because the reader is leaving the page
@@ -1164,7 +1168,7 @@ export default function Home({ pageTown = null } = {}) {
         }
         console.error("[debrief.to] feed load failed:", err);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) { setLoading(false); setRefreshing(false); }
       }
     })();
     return () => { cancelled = true; };
@@ -1315,7 +1319,14 @@ export default function Home({ pageTown = null } = {}) {
     document.documentElement.style.backgroundColor = bg;
     document.body.style.backgroundColor = bg;
     document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
+  /* The page is drawn in the reader's own colours now, so what the
+     before-paint script held back can show (see app/layout.js). Runs after
+     the render that applied the saved theme, never before it. */
+  useEffect(() => {
+    if (hydrated) document.documentElement.setAttribute("data-ready", "1");
+  }, [hydrated]);
 
   /* ---- Views and the back button ----
      About, Saved and Editor's Picks each have their own address (?view=about,
@@ -1457,7 +1468,7 @@ export default function Home({ pageTown = null } = {}) {
           <div className="header-top" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 14 }}>
             <Wordmark dm={dm} />
             <NavCapsules dm={dm} page="feed" savedCount={bookmarks.length} onToggleDark={() => setDarkMode(!dm)} onGo={onGo} />
-            <div style={{ flex: "0 1 480px", minWidth: "min(240px, 100%)", display: "flex", justifyContent: "flex-end", order: 3 }}>
+            <div className="header-search" style={{ flex: "0 1 480px", minWidth: "min(240px, 100%)", display: "flex", justifyContent: "flex-end", order: 3 }}>
               <div style={{ position: "relative", width: "100%", maxWidth: 480 }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={t.textMuted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }}>
                   <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -1475,7 +1486,7 @@ export default function Home({ pageTown = null } = {}) {
           </div>
 
           {/* Second row: Sources + Time + Active filters */}
-          <div className="filter-row" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div className={`filter-row${showSources ? " sources-open" : ""}`} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <button onClick={() => setShowSources(!showSources)} aria-expanded={showSources} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "11px clamp(11px, 2.8vw, 16px)", borderRadius: 24, fontSize: "clamp(13px, 3.4vw, 15px)", fontWeight: 600, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", whiteSpace: "nowrap",
               // Same look as the time capsules: solid green when on, outlined when off
               background: showSources ? "#2D6A4F" : "transparent",
@@ -1506,7 +1517,7 @@ export default function Home({ pageTown = null } = {}) {
                   const cat = CATEGORIES.find((c) => c.label === catLabel);
                   const color = cat?.color || "#2D6A4F";
                   return (
-                    <span key={catLabel} style={{ fontSize: 14, fontWeight: 600, padding: "6px 10px 6px 14px", borderRadius: 16, display: "inline-flex", alignItems: "center", gap: 5, ...(dm ? { color: "#FFF", background: color } : { color: readableInk(color, 0.12), background: getCatTint(color, 0.12) }) }}>
+                    <span key={catLabel} className="active-pill" style={{ fontSize: 14, fontWeight: 600, padding: "6px 10px 6px 14px", borderRadius: 16, display: "inline-flex", alignItems: "center", gap: 5, ...(dm ? { color: "#FFF", background: color } : { color: readableInk(color, 0.12), background: getCatTint(color, 0.12) }) }}>
                       <span style={{ fontSize: 15 }}>{cat?.icon}</span>
                       {catLabel}
                       {/* The padding makes the x easy to hit with a thumb; the
@@ -1517,7 +1528,7 @@ export default function Home({ pageTown = null } = {}) {
                 })}
                 {/* Clear pill: "Clear" for one filter, "Clear all" for several */}
                 {activeCats.length > 0 && (
-                  <button onClick={clearAllFilters} className={activeCats.length === 1 ? "clear-one" : undefined} aria-label={activeCats.length > 1 ? "Clear all filters" : `Clear the ${activeCats[0]} filter`} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 14px", borderRadius: 20, fontSize: 14, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", background: "transparent", border: `1.5px solid ${dm ? "#555" : "#D4D0CA"}`, color: t.textSec }}
+                  <button onClick={clearAllFilters} className={activeCats.length === 1 ? "clear-btn clear-one" : "clear-btn"} aria-label={activeCats.length > 1 ? "Clear all filters" : `Clear the ${activeCats[0]} filter`} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 14px", borderRadius: 20, fontSize: 14, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", background: "transparent", border: `1.5px solid ${dm ? "#555" : "#D4D0CA"}`, color: t.textSec }}
                     onMouseEnter={(e) => { e.currentTarget.style.background = dm ? "#333" : "#F0EDE8"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                   >
@@ -1615,10 +1626,25 @@ export default function Home({ pageTown = null } = {}) {
         {pageTown && !showPicks && (
           <h2 style={{ fontFamily: "'Georgia', serif", fontSize: 22, fontWeight: 700, margin: "0 0 6px", color: t.text }}>{resolveTown(pageTown).townName} news</h2>
         )}
-        <div style={{ marginBottom: 20, fontSize: 13, color: t.textSec, fontWeight: 400, letterSpacing: "0.2px", textTransform: "none" }}>
-          Showing {visibleArticles.length}{hasMore ? ` of ${filtered.length}` : ""} {showPicks ? "pick" : "article"}{filtered.length !== 1 ? "s" : ""} {"·"} {showPicks ? PICKS_LABEL : showingFallback ? "most recent" : timeFilter.toLowerCase()}
-          {activeCats.length > 0 && ` · ${activeCats.join(", ")}`}
-          {fetchedAt && !loading && ` · Updated ${timeAgo(fetchedAt)}`}
+        {/* What's showing, and when it was last updated. The Updated button
+            loads the latest stories: an iPhone Home Screen app has no
+            pull-to-refresh and no reload button. Editor's Picks isn't
+            filtered by place, so it doesn't name one. */}
+        <div style={{ marginBottom: 20, fontSize: 13, color: t.textSec, fontWeight: 400, letterSpacing: "0.2px", textTransform: "none", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px" }}>
+          <span>
+            {!showPicks && loading
+              ? "Loading stories…"
+              : <>Showing {visibleArticles.length}{hasMore ? ` of ${filtered.length}` : ""} {showPicks ? "pick" : "article"}{filtered.length !== 1 ? "s" : ""} {"·"} {showPicks ? PICKS_LABEL : showingFallback ? "most recent" : timeFilter.toLowerCase()}
+                {!showPicks && activeCats.length > 0 && ` · ${activeCats.join(", ")}`}</>}
+          </span>
+          {!showPicks && fetchedAt && !loading && (
+            <button onClick={() => { setRefreshing(true); setReloadKey((k) => k + 1); }} disabled={refreshing}
+              aria-label={refreshing ? "Updating stories" : `Load the latest stories, updated ${timeAgo(fetchedAt)}`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 32, padding: "4px 11px", borderRadius: 16, fontSize: 13, fontFamily: "inherit", cursor: refreshing ? "default" : "pointer", background: "transparent", color: dm ? "#7FD3A8" : "#2D6A4F", border: `1px solid ${dm ? "#3E6B57" : "#CDE3D7"}` }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={refreshing ? "spin" : undefined}><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>
+              {refreshing ? "Updating…" : `Updated ${timeAgo(fetchedAt)}`}
+            </button>
+          )}
         </div>
 
         {showPicks && (
@@ -1646,15 +1672,28 @@ export default function Home({ pageTown = null } = {}) {
           if (wantToronto && torontoCouncil?.available && homeTown !== "Toronto") boxes.push({ ...torontoCouncil, showEmpty: true });
           else if (wantToronto && homeTown === "Toronto" && council.meetings.length === 0 && torontoCouncil?.available) boxes.push({ ...torontoCouncil, showEmpty: true });
           return boxes.map((box) => (
-            <section key={box.town} aria-label={`Coming up at ${box.town} council`} style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 12, background: dm ? "#1F2A2F" : "#F3F7FA", border: `1px solid ${dm ? "#2F4450" : "#D6E4EC"}` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-                <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: t.text }}>
-                  Coming up at {box.town} council
+            <section key={box.town} className="council-box" aria-label={`Coming up at ${box.town} council`} style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 12, background: dm ? "#1F2A2F" : "#F3F7FA", border: `1px solid ${dm ? "#2F4450" : "#D6E4EC"}` }}>
+              <div className="council-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "4px 12px", flexWrap: "wrap", marginBottom: 10 }}>
+                <p className="council-title" style={{ margin: 0, fontSize: 15, fontWeight: 700, color: t.text }}>
+                  <span className="council-title-prefix">Coming up at </span>{box.town} council
                 </p>
-                <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: t.textSec }}>
+                <span className="council-label" style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: t.textSec }}>
                   Official agendas · not news
                 </span>
+                {/* Phones only (globals.css): the box is this one line until tapped */}
+                <button className="council-toggle" onClick={() => setCouncilOpen((o) => ({ ...o, [box.town]: !o[box.town] }))}
+                  aria-expanded={!!councilOpen[box.town]} aria-controls={`council-${box.town.replace(/[^a-z0-9]+/gi, "-")}`}
+                  style={{ marginLeft: "auto", alignItems: "center", gap: 6, minHeight: 36, padding: "6px 12px", borderRadius: 18, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", background: dm ? "#2A3A42" : "#FFFFFF", color: dm ? "#7FB8E0" : "#1A5E8A", border: `1px solid ${dm ? "#3A5462" : "#C5D9E6"}` }}>
+                  {box.pending ? "Checking…"
+                    : box.meetings.length ? `${box.meetings.length} meeting${box.meetings.length === 1 ? "" : "s"}`
+                    : box.checkedAt ? "None this week" : "Details"}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transition: "transform 0.2s ease", transform: councilOpen[box.town] ? "rotate(180deg)" : "none" }}><polyline points="6 9 12 15 18 9" /></svg>
+                </button>
               </div>
+              <div id={`council-${box.town.replace(/[^a-z0-9]+/gi, "-")}`} className={`council-body${councilOpen[box.town] ? " is-open" : ""}`}>
+              <span className="council-label-inline" style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: t.textSec, marginBottom: 8 }}>
+                Official agendas · not news
+              </span>
               {box.pending ? (
                 <p style={{ margin: 0, fontSize: 14, color: t.textSec }}>Checking the meeting calendar…</p>
               ) : box.meetings.length === 0 ? (
@@ -1673,17 +1712,18 @@ export default function Home({ pageTown = null } = {}) {
                       <span style={{ fontWeight: 600 }}>{m.name}</span>
                       <span style={{ color: t.textSec }}>{m.when.replace(/, \d{4} @/, " ·").replace(/, \d{4}$/, "")}</span>
                       {m.agenda
-                        ? <a href={m.agenda} target="_blank" rel="noopener" style={{ color: dm ? "#7FB8E0" : "#1A5E8A", fontWeight: 600, textDecoration: "underline" }}>{m.linkLabel || "Agenda"}</a>
+                        ? <a href={m.agenda} target="_blank" rel="noopener" className="council-link" style={{ color: dm ? "#7FB8E0" : "#1A5E8A", fontWeight: 600, textDecoration: "underline" }}>{m.linkLabel || "Agenda"}</a>
                         : <span style={{ color: t.textSec, fontSize: 13 }}>Agenda not posted yet</span>}
                     </li>
                   ))}
                 </ul>
               )}
               {box.portal && (
-                <a href={box.portal} target="_blank" rel="noopener" style={{ display: "inline-block", marginTop: 10, fontSize: 13, color: dm ? "#7FB8E0" : "#1A5E8A" }}>
+                <a href={box.portal} target="_blank" rel="noopener" className="council-link" style={{ marginTop: 6, fontSize: 13, color: dm ? "#7FB8E0" : "#1A5E8A" }}>
                   All meetings, minutes and video on {box.town === "Toronto" ? "the City of Toronto" : "the town"}&apos;s site →
                 </a>
               )}
+              </div>
             </section>
           ));
         })()}
@@ -1750,8 +1790,8 @@ export default function Home({ pageTown = null } = {}) {
             {visibleArticles.map((article, i) => (
               <React.Fragment key={article.link + i}>
               <div style={{ background: t.cardBg, border: `1px solid ${t.cardBorder}`, borderRadius: 14, overflow: "hidden", display: "flex", flexDirection: "column", transition: "transform 0.25s ease, box-shadow 0.25s ease", cursor: "default", position: "relative", boxShadow: dm ? "0 2px 8px rgba(0,0,0,0.2)" : "0 1px 4px rgba(0,0,0,0.04)" }}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = dm ? "0 12px 32px rgba(0,0,0,0.35)" : "0 12px 32px rgba(0,0,0,0.08)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = dm ? "0 2px 8px rgba(0,0,0,0.2)" : "0 1px 4px rgba(0,0,0,0.04)"; }}
+                onPointerEnter={(e) => { if (e.pointerType !== "mouse") return; e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = dm ? "0 12px 32px rgba(0,0,0,0.35)" : "0 12px 32px rgba(0,0,0,0.08)"; }}
+                onPointerLeave={(e) => { if (e.pointerType !== "mouse") return; e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = dm ? "0 2px 8px rgba(0,0,0,0.2)" : "0 1px 4px rgba(0,0,0,0.04)"; }}
               >
                 {/* Translucent background image (see firstRow) */}
                 {article.image && (

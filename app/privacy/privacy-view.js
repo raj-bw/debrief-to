@@ -6,9 +6,15 @@ import { FEEDBACK_URL } from "../lib/links";
    the reader's Dark button, saved in this browser, like the rest of the site. */
 export default function PrivacyView({ updated }) {
   const [dm, setDm] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     try { setDm(JSON.parse(localStorage.getItem("cp_darkMode")) === true); } catch {}
+    setReady(true);
   }, []);
+  // Drawn in the reader's own colours now: let the content show (app/layout.js)
+  useEffect(() => {
+    if (ready) document.documentElement.setAttribute("data-ready", "1");
+  }, [ready]);
 
   const c = {
     bg: dm ? "#1A1A1A" : "#FAF8F5",
