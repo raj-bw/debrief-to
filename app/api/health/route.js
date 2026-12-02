@@ -5,6 +5,7 @@ import { fetchItems, lineOf } from "../../lib/fetch-feed";
 import { archiveStats, takeTurn, getState, setState } from "../../lib/archive";
 import { republishedFrom } from "../../lib/republished";
 import { buildArticles } from "../../lib/articles";
+import { auditArchive } from "../../lib/audit";
 
 // "Kingston (Kingstonist)" is Kingstonist, as far as the filters are concerned
 const asSource = (feed) => ({ ...feed, name: feed.name.replace(/^.*\((.*)\)$/, "$1") });
@@ -125,6 +126,25 @@ export async function GET(request) {
       }, { headers: { "Cache-Control": "no-store" } });
     } catch (err) {
       return Response.json({ name: feed.name, ok: false, error: err?.message || "failed" }, { headers: { "Cache-Control": "no-store" } });
+    }
+  }
+
+  /* ?shelves=1 goes through the archive itself rather than the feeds:
+     per newsroom, what's stored, what no reader can ever see, what looks
+     like junk the filters should catch, and towns collected for nobody
+     lately (see audit.js). Asks no publisher, but reads the whole
+     database, so it waits its turn like a feed check. */
+  if (searchParams.get("shelves") === "1") {
+    const secret = process.env.CRON_SECRET;
+    const trusted = secret && request.headers.get("authorization") === `Bearer ${secret}`;
+    if (!trusted && !(await takeTurn("health", HEALTH_GAP_MS))) {
+      return Response.json({ ok: false, error: "A check ran in the last two minutes. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(HEALTH_GAP_MS / 1000), "Cache-Control": "no-store" } });
+    }
+    try {
+      return Response.json(await auditArchive({ examples: Number(searchParams.get("examples") || 3) }), { headers: { "Cache-Control": "no-store" } });
+    } catch (err) {
+      return Response.json({ ok: false, error: err?.message || "audit failed" }, { status: 500, headers: { "Cache-Control": "no-store" } });
     }
   }
 
