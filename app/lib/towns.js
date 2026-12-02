@@ -289,6 +289,7 @@ function toFeed(p) {
     name: p.name,
     color: p.color || colorFor(p.name),
     owner: p.owner || null,
+    ...(p.note ? { note: p.note } : {}),
     reach: p.serves.length,
     ...(p.paywall ? { paywall: true } : {}),
     ...(p.onlyCategories ? { onlyCategories: p.onlyCategories } : {}),
@@ -364,9 +365,11 @@ const DIVISION_LABELS = {
   }
 }
 
-// Most local first, no feed twice, and no more than a page's worth: each one
-// is a request the reader waits on.
-const MAX_TOWN_FEEDS = 4;
+// Most local first, no feed twice, and no more than five. Readers read from
+// the archive, so the limit is about the collector's hourly load and a
+// reader's very first visit to a town (asked live). Five since Dec 2026, when
+// Hamilton gained CBC Hamilton and The Public Record; no other town has five.
+const MAX_TOWN_FEEDS = 5;
 function mergeFeeds(...lists) {
   const seen = new Set();
   const out = [];
@@ -488,7 +491,7 @@ export function localNewsrooms() {
   const home = (f) => {
     try { return new URL((f.urls || [])[0] || f.api).origin; } catch { return null; }
   };
-  const collect = (f) => { if (!byName.has(f.name)) byName.set(f.name, { name: f.name, url: home(f), paywall: Boolean(f.paywall), owner: f.owner || null }); };
+  const collect = (f) => { if (!byName.has(f.name)) byName.set(f.name, { name: f.name, url: home(f), paywall: Boolean(f.paywall), owner: f.owner || null, note: f.note || null }); };
   for (const [name, list] of Object.entries(TOWN_FEEDS)) if (name !== "Toronto") list.forEach(collect);
   for (const list of Object.values(TOWN_EXTRA)) list.forEach(collect);
   for (const a of Object.values(AREA_FEEDS)) a.feeds.forEach(collect);
