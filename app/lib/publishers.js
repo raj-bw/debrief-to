@@ -206,4 +206,26 @@ export const PUBLISHERS = [
   // Behind a "checking your browser" screen. If Vercel can't get through,
   // these towns simply stay without a local tab, which is where they are now.
   { name: "The Review", wp: { api: "https://thereview.ca", categoryId: 17, category: "news" }, home: "Hawkesbury", area: "Prescott and Russell", serves: ["Alfred and Plantagenet","Casselman","Champlain","Clarence-Rockland","East Hawkesbury","Hawkesbury","Russell"] },
+
+  /* ---- Added 2 Dec 2026 ----
+     Each feed answered from Vercel on 24 Nov 2026 (/api/verify-feeds,
+     scope=cbc and scope=independent), with stories from that week, and each
+     newsroom was checked for who owns and funds it before going in. */
+  // CBC's local stations: the public broadcaster, like CBC Toronto and CBC
+  // Ottawa. Their regions otherwise rely on chain papers.
+  { name: "CBC Hamilton", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-hamiltonnews"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Hamilton"] },
+  { name: "CBC Kitchener-Waterloo", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-kitchenerwaterloo"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Kitchener", "Waterloo", "Cambridge"] },
+  { name: "CBC London", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-london"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["London"] },
+  { name: "CBC Windsor", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-windsor"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Windsor"] },
+  { name: "CBC Sudbury", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-sudbury"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Greater Sudbury"] },
+  { name: "CBC Thunder Bay", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"], color: "#B8342B", owner: "CBC/Radio-Canada", serves: ["Thunder Bay"] },
+  // Owned since 2025 by the Peterborough Association for Local News, a
+  // non-profit with a volunteer board; publishes a yearly financial report.
+  { name: "Peterborough Currents", urls: ["https://peterboroughcurrents.ca/feed"], owner: "Peterborough Association for Local News", note: "non-profit, reader-funded", serves: ["Peterborough"] },
+  // Joey Coleman's reader-funded coverage of Hamilton city hall, since 2014.
+  { name: "The Public Record", urls: ["https://www.thepublicrecord.ca/feed"], note: "independent, reader-funded", serves: ["Hamilton"] },
+  // Free weekly from Six Nations of the Grand River, owned by its publisher.
+  // Six Nations isn't a municipality, so it reaches readers in the three
+  // that border it.
+  { name: "Two Row Times", urls: ["https://tworowtimes.com/feed"], owner: "Garlow Media", note: "independent, owned by its publisher, Garlow Media", serves: ["Brant", "Brantford", "Haldimand"] },
 ];

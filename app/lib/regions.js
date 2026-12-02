@@ -77,6 +77,15 @@ export const NEWSROOM_REGION = {
   "Belleville Intelligencer": "Eastern Ontario",
   "Brockville Recorder and Times": "Eastern Ontario",
   "CBC Ottawa": "Eastern Ontario",
+  "CBC Hamilton": "Greater Toronto, Hamilton and Niagara",
+  "CBC Kitchener-Waterloo": "Southwestern Ontario",
+  "CBC London": "Southwestern Ontario",
+  "CBC Windsor": "Southwestern Ontario",
+  "CBC Sudbury": "Northern Ontario",
+  "CBC Thunder Bay": "Northern Ontario",
+  "Peterborough Currents": "Central Ontario",
+  "The Public Record": "Greater Toronto, Hamilton and Niagara",
+  "Two Row Times": "Greater Toronto, Hamilton and Niagara",
   "Cornwall Standard-Freeholder": "Eastern Ontario",
   "Countylive": "Eastern Ontario",
   "Eganville Leader": "Eastern Ontario",
@@ -172,6 +181,12 @@ export const NEWSROOM_REGION = {
    sister paper, so readers are sent straight to the section. */
 export const HOMEPAGE_OVERRIDE = {
   "CBC Ottawa": "https://www.cbc.ca/news/canada/ottawa",
+  "CBC Hamilton": "https://www.cbc.ca/news/canada/hamilton",
+  "CBC Kitchener-Waterloo": "https://www.cbc.ca/news/canada/kitchener-waterloo",
+  "CBC London": "https://www.cbc.ca/news/canada/london",
+  "CBC Windsor": "https://www.cbc.ca/news/canada/windsor",
+  "CBC Sudbury": "https://www.cbc.ca/news/canada/sudbury",
+  "CBC Thunder Bay": "https://www.cbc.ca/news/canada/thunder-bay",
   // Midwestern Newspapers' weeklies share one site
   "Wingham Advance Times": "https://midwesternnewspapers.com/category/wingham-advanced-times/",
   "Listowel Banner": "https://midwesternnewspapers.com/category/listowel-banner/",

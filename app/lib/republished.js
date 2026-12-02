@@ -73,6 +73,9 @@ function isItself(src, shown) {
   const a = nameKey(src.name).replace(/ /g, "");
   const b = nameKey(shown).replace(/ /g, "");
   if (!a || !b) return false;
+  // CBC's stations share bylines ("CBC News"), so a CBC Hamilton story
+  // credited to CBC News is its own, not republished from CBC Toronto.
+  if (a.startsWith("cbc") && b.startsWith("cbc")) return true;
   return a.includes(b) || b.includes(a);
 }
 

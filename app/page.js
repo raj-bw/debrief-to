@@ -37,6 +37,9 @@ const PUBLISHERS = [
   { name: "The Maple", color: "#A8324A", url: "https://www.readthemaple.com", place: "Canada", funding: "reader" },
   { name: "The Walrus", color: "#D4872C", url: "https://thewalrus.ca", place: "Canada", funding: "reader", nonprofit: true },
   { name: "Be Giant", color: "#9C2F6B", url: "https://www.begiant.ca", place: "Canada", funding: "private", owner: "Weston family (Wittington Investments)", note: "non-profit, funded by the Weston family" },
+  { name: "APTN News", color: "#8A3B12", url: "https://www.aptnnews.ca", place: "Canada", owner: "Aboriginal Peoples Television Network", note: "non-profit broadcaster, funded mainly by TV subscriber fees" },
+  { name: "Xtra", color: "#7A2E8E", url: "https://xtramagazine.com", place: "Canada", owner: "Pink Triangle Press", note: "non-profit, published by Pink Triangle Press" },
+  { name: "The Conversation Canada", color: "#B22D3A", url: "https://theconversation.com/ca", place: "Canada", note: "non-profit, funded by universities, research councils and foundations" },
 ];
 
 const FUNDING_LABEL = { reader: "Reader-funded", public: "Publicly funded", commercial: "Commercially owned", private: "Funded by one private donor" };

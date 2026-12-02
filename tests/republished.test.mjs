@@ -32,6 +32,14 @@ test("a newsroom's own name, staff bylines and wire copy aren't labelled", () =>
   assert.equal(republishedFrom(newmarket, {}), null);
 });
 
+test("one CBC station's story credited to CBC News is its own", () => {
+  // "CBC News" stands for CBC Toronto in bylines; CBC's other stations use it too
+  assert.equal(republishedFrom({ name: "CBC Hamilton" }, { author: "CBC News" }), null);
+  assert.equal(republishedFrom({ name: "CBC Ottawa" }, { creator: "Jane Doe, CBC News" }), null);
+  // ...but a CBC station carrying another newsroom's story is still labelled
+  assert.equal(republishedFrom({ name: "CBC London" }, { creator: "Jane Doe, The Trillium" }), "The Trillium");
+});
+
 test("the label rides along on the story", () => {
   const [a] = buildArticles(newmarket, [{
     title: "How a Canadian-made, ugly-duckling water bomber cornered the world market",

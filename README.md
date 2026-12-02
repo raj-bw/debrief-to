@@ -16,7 +16,7 @@ Local news is spread across hundreds of websites, and on social media it compete
 
 ## What it does
 
-- **Your town's news.** Covers 412 Ontario towns and cities through 134 local newsrooms. If your town has no newsroom on our list, you get the one covering your region. Every town has its own page, like [debrief.to/kingston](https://debrief.to/kingston).
+- **Your town's news.** Covers 412 Ontario towns and cities through 143 local newsrooms. If your town has no newsroom on our list, you get the one covering your region. Every town has its own page, like [debrief.to/kingston](https://debrief.to/kingston).
 - **Toronto, Ontario and Canada.** A fixed set of city, provincial and national newsrooms that every reader sees.
 - **Topics.** Environment, Investigative, National Politics, and Urbanism & Transit, assigned story by story.
 - **Today, This Week, This Month.** Stories are kept for 33 days, so the longer views stay complete after stories drop out of a newsroom's own feed.
