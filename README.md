@@ -20,7 +20,7 @@ Local news is spread across hundreds of websites, and on social media it compete
 - **Toronto, Ontario and Canada.** A fixed set of city, provincial and national newsrooms that every reader sees.
 - **Topics.** Environment, Investigative, National Politics, and Urbanism & Transit, assigned story by story.
 - **Today, This Week, This Month.** Stories are kept for 33 days, so the longer views stay complete after stories drop out of a newsroom's own feed.
-- **Editor's Picks.** Stories chosen by hand for strong reporting or importance to Ontarians. Each stays at the top for 90 days, then moves to Past picks.
+- **Editor's Picks.** Stories chosen by hand for strong reporting or importance to Ontarians. Each stays at the top for 60 days, then moves to Past picks.
 - **Council meetings.** Upcoming council and committee meetings, with agenda links, for 119 towns and the City of Toronto. Kept apart from the news.
 - **Clear labels.**
   - *Subscription*: the story may need a subscription to read.

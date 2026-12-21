@@ -1281,7 +1281,7 @@ export default function Home({ pageTown = null } = {}) {
     return (showPicks || matchesCategory(a)) && matchesSearch;
   });
   // Step 2: apply the time filter (Today / This Week / This Month); picks
-  // have their own 90-day window instead
+  // have their own window instead (PICKS_DAYS)
   const timeFiltered = showPicks ? matchesOtherFilters : filterByTime(matchesOtherFilters, timeFilter);
   // Safety net: if the time filter leaves nothing but there ARE matching articles,
   // show the most recent ones instead of an empty page.
@@ -1931,7 +1931,7 @@ export default function Home({ pageTown = null } = {}) {
           </div>
         )}
 
-        {/* Past picks: each pick moves here 90 days after it was published
+        {/* Past picks: each pick moves here PICKS_DAYS days after it was published
             (or after its own end date), as a plain list of links, newest first */}
         {past.length > 0 && (
           <section aria-labelledby="past-picks" style={{ marginTop: 40 }}>
