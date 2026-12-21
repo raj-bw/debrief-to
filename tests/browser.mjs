@@ -6,7 +6,7 @@
    BASE=http://localhost:3000 node tests/browser.mjs    (exits 1 on any failure) */
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
-import { pastPicks } from "../app/lib/picks.js";
+import { pastPicks, featuredPick } from "../app/lib/picks.js";
 
 const BASE = process.env.BASE || "http://localhost:3000";
 const PHOTO = readFileSync(new URL("../public/icons/apple-touch-icon.png", import.meta.url));
@@ -132,7 +132,8 @@ async function run({ name, width, height, phone }) {
   });
 
   await check("Editor's Picks opens", async () => {
-    await page.getByRole("button", { name: /Editor's Picks/ }).click();
+    // The header's button (the featured pick has an "All Editor's Picks" one)
+    await page.getByRole("button", { name: "Editor's Picks", exact: true }).click();
     await page.waitForURL(/view=picks/);
     // Picks come and go with the calendar; either some, or the empty message
     await page.locator(`${storySel}, :text("No picks right now")`).first().waitFor({ timeout: 5000 });
@@ -404,6 +405,27 @@ async function run({ name, width, height, phone }) {
     const pressed = (await page.locator('button[aria-pressed="true"]').allInnerTexts()).join(" ");
     if (!/Newmarket/.test(pressed) || /Investigative/.test(pressed)) return `filters after the way out: ${pressed}`;
     await page.evaluate(() => localStorage.setItem("cp_categories", "[]"));
+  });
+
+  await check("the newest Editor's Pick shows once in the feed in its first week, and Hide keeps it hidden", async () => {
+    const pick = featuredPick();
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", "[]"); localStorage.removeItem("cp_pickHidden"); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
+    const card = page.locator("section.pick-feature");
+    // Which pick is new depends on the day the checks run
+    if (!pick) return (await card.count()) ? "a pick is featured though none was added in the last week" : null;
+    await card.waitFor({ timeout: 5000 });
+    const copies = await page.locator(`main a[href="${pick.url}"]`).count();
+    if (copies !== 1) return `the pick's story is linked ${copies} times`;
+    await card.getByRole("button", { name: /^Hide this/ }).click();
+    await page.reload({ waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
+    const after = await card.count();
+    await page.evaluate(() => localStorage.removeItem("cp_pickHidden"));
+    if (after) return "still shown after Hide and a reload";
   });
 
   await check("a first visit opens on This Week", async () => {

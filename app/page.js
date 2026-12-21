@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo, startTransiti
 import { useRouter } from "next/navigation";
 import { pickerOptions, DEFAULT_TOWN, resolveTown, homeTab, localNewsrooms } from "./lib/towns";
 import { REGION_ORDER, NEWSROOM_REGION, HOMEPAGE_OVERRIDE } from "./lib/regions";
-import { currentPicks, pastPicks, PICKS_LABEL, PICKS_DAYS } from "./lib/picks";
+import { currentPicks, pastPicks, featuredPick, PICKS_LABEL, PICKS_DAYS } from "./lib/picks";
 import { councilPortal } from "./lib/councils";
 import { TORONTO_PORTAL } from "./lib/toronto-council";
 import { FEEDBACK_URL } from "./lib/links";
@@ -946,6 +946,10 @@ export default function Home({ pageTown = null } = {}) {
   const [showSources, setShowSources] = useState(false);
   // Editor's Picks view: the hand-chosen list instead of the feed.
   const [showPicks, setShowPicks] = useState(false);
+  // The featured pick a reader chose to hide (its address), so it stays
+  // hidden on this device until the next pick
+  const [pickHidden, setPickHidden] = useState(null);
+  useEffect(() => { try { setPickHidden(localStorage.getItem("cp_pickHidden")); } catch {} }, []);
   // A first visit opens on This Week; a reader's own choice is remembered
   // after that (cp_timeFilter).
   const [timeFilter, setTimeFilter] = useState("This Week");
@@ -1286,7 +1290,18 @@ export default function Home({ pageTown = null } = {}) {
   // Safety net: if the time filter leaves nothing but there ARE matching articles,
   // show the most recent ones instead of an empty page.
   const showingFallback = timeFiltered.length === 0 && matchesOtherFilters.length > 0;
-  const filtered = showingFallback ? matchesOtherFilters : timeFiltered;
+  /* The newest Editor's Pick, in the main feed for its first week as a pick
+     (see featuredPick), after the first row of stories. Picks aren't tied
+     to a place, so it shows whatever the filters, labelled as a pick. Not
+     while searching, and not once the reader hides it. When the same story
+     is in the feed too, its ordinary card makes way, so it never shows twice.
+     Only after hydration: it depends on today's date and on what this
+     device has hidden. */
+  const feature = hydrated && !showPicks && !searchQuery ? featuredPick() : null;
+  const showFeature = Boolean(feature) && pickHidden !== feature.url;
+  const bareLink = (u) => String(u || "").split(/[?#]/)[0].replace(/\/$/, "");
+  const filteredAll = showingFallback ? matchesOtherFilters : timeFiltered;
+  const filtered = showFeature ? filteredAll.filter((a) => bareLink(a.link) !== bareLink(feature.url)) : filteredAll;
 
   const visibleArticles = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
@@ -1463,6 +1478,47 @@ export default function Home({ pageTown = null } = {}) {
         </div>
       </div>
     </div>
+  );
+
+  // The featured pick's card (see `feature` above)
+  const hidePick = () => {
+    setPickHidden(feature.url);
+    try { localStorage.setItem("cp_pickHidden", feature.url); } catch {}
+  };
+  const pickInk = dm ? "#F2A9B8" : "#A8243A";
+  const pickCardEl = showFeature && (
+    <section aria-label={`${PICKS_LABEL}: ${feature.title}`} className="pick-feature"
+      style={{ gridColumn: "1 / -1", background: dm ? "#35222A" : "#FCF0F2", border: `1.5px solid ${dm ? "#5A3040" : "#F0D0D7"}`, borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "flex-start", gap: 16 }}>
+      {feature.image && (
+        <img src={cardImage(feature.image)} alt="" loading="lazy" decoding="async" className="pick-feature-img"
+          style={{ width: 132, height: 99, objectFit: "cover", borderRadius: 10, flexShrink: 0, background: dm ? "#2A1D23" : "#F6E3E7" }} />
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "2px 8px", marginBottom: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase", color: pickInk }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
+            Editor&apos;s Pick
+          </span>
+          <span aria-hidden="true" style={{ color: t.textMuted }}>{"·"}</span>
+          <span style={{ color: t.textSec }}>{feature.source}</span>
+          {feature.paywall && <span style={{ color: t.textSec, fontWeight: 600 }}>{"·"} Subscription</span>}
+        </div>
+        <a href={feature.url} target="_blank" rel="noopener" style={{ textDecoration: "none", color: "inherit" }}>
+          <h3 style={{ fontFamily: "'Georgia', serif", fontSize: 18, fontWeight: 700, lineHeight: 1.35, margin: "0 0 6px", color: t.title, letterSpacing: "-0.3px" }}>{feature.title}</h3>
+        </a>
+        {feature.description && <p style={{ fontSize: 14, lineHeight: 1.6, color: t.desc, margin: "0 0 12px" }}>{feature.description}</p>}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <button onClick={() => goTo("picks")}
+            style={{ padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: pickInk, border: `1.5px solid ${dm ? "#7A4252" : "#D9A1AC"}` }}>
+            All {PICKS_LABEL}
+          </button>
+          <button onClick={hidePick} aria-label={`Hide this Editor's Pick: ${feature.title}`}
+            style={{ padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1.5px solid ${dm ? "#4A4A4A" : "#D4D0CA"}` }}>
+            Hide
+          </button>
+        </div>
+      </div>
+    </section>
   );
 
   /* The archive's depth is deliberately NOT shown to readers. "0 days of older
@@ -1905,6 +1961,9 @@ export default function Home({ pageTown = null } = {}) {
                   )}
                 </div>
               </div>
+              {/* The featured pick after the first row (three cards on a
+                  computer), or after the last story if there are fewer */}
+              {i === Math.min(2, visibleArticles.length - 1) && pickCardEl}
               {/* After the first four stories, so the news always comes first */}
               {i === 3 && installCardEl}
               </React.Fragment>

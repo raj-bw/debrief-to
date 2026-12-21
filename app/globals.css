@@ -145,6 +145,12 @@ html[data-theme="dark"]:not([data-ready]) body > div { visibility: hidden; anima
    and the box changing size as it loaded made the stories jump. */
 .council-toggle, .council-label-inline { display: none; }
 .council-link { display: inline-block; padding: 4px 0; }
+/* The featured Editor's Pick in the feed: a smaller photo on a phone */
+@media (max-width: 640px) {
+  .pick-feature { padding: 14px !important; gap: 12px !important; }
+  .pick-feature-img { width: 84px !important; height: 84px !important; }
+}
+
 @media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
   .council-box { padding: 12px 14px !important; }
   /* Always exactly one line, whatever it says ("Checking…", "2 meetings"),
