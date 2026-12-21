@@ -3,14 +3,15 @@
    feed, nothing here is collected automatically: a story is added by
    putting it in the list below.
 
-   Each pick stays at the top of Editor's Picks for 90 days from the day the
+   Each pick stays at the top of Editor's Picks for 60 days from the day the
    newsroom published it, then moves on its own to "Past picks", a plain
    list further down the same view. A pick can be given its own end date
    instead (`until`), such as one about an upcoming election, which moves
    down the day after the vote. Nothing needs deleting: the list below is
    the archive.
 
-   A story is at most 12 days old on the day it's added as a pick.
+   A story is at most 14 days old on the day it's added as a pick (12 until
+   December 21, 2026). Picks stayed at the top for 90 days until then.
 
    To add a pick, copy an entry and fill in:
      url        the story's address on the newsroom's own site
@@ -20,14 +21,103 @@
      description  one or two sentences, usually the newsroom's own summary
      image      optional: the article's preview image
      paywall    optional: true if the story is subscriber-only
-     until      optional: when to move it to Past picks, instead of after 90 days,
+     until      optional: when to move it to Past picks, instead of after 60 days,
                 e.g. "2026-10-27T23:59:59-04:00" for the end of Oct 27 in Toronto
+     added      the day it was added as a pick, e.g. "2026-12-21". The newest
+                pick is also shown in the main feed for its first 7 days as a
+                pick (see featuredPick); without this date, it counts from the
+                day it was published.
    ---- */
 
 export const PICKS_LABEL = "Editor's Picks";
-export const PICKS_DAYS = 90;
+export const PICKS_DAYS = 60;
+// The oldest a story can be on the day it's added as a pick
+export const PICK_MAX_AGE_DAYS = 14;
+// How long the newest pick is also shown in the main feed
+export const FEATURE_DAYS = 7;
 
 export const PICKS = [
+  // Added Dec 21 2026
+  {
+    url: "https://www.torontotoday.ca/local/politics-government/ford-government-wont-commit-public-release-study-emergency-department-staffing-needs-13152015",
+    title: "Ford government won’t commit to public release of key study on emergency departments’ staffing needs",
+    source: "TorontoToday",
+    published: "2026-12-19T16:30:00Z",
+    added: "2026-12-21",
+    description: "Emergency department leaders say they believe it will show the province needs to dramatically increase spending",
+    image: "https://www.vmcdn.ca/f/files/trillium/cp177379440.jpg;w=960",
+  },
+  {
+    url: "https://www.torontotoday.ca/local/city-hall/ruthless-cuts-toronto-services-ford-new-deal-budget-chief-13144659",
+    title: "‘Ruthless’ cuts coming to Toronto services as Ford backs out of New Deal, budget chief says",
+    source: "TorontoToday",
+    published: "2026-12-17T21:06:10Z",
+    added: "2026-12-21",
+    description: "City budget chief tells Torontonians to expect ‘cuts such as you’ve never seen before’",
+    image: "https://www.vmcdn.ca/f/files/torontotoday/images/government/municipal/council-and-councillors/img_2187.JPG;w=960",
+  },
+  {
+    url: "https://www.thetrillium.ca/news/politics/health-canada-looking-to-curb-consultations-on-pesticide-residue-allowed-in-food-record-shows-13144648",
+    title: "Health Canada looking to curb consultations on pesticide residue allowed in food, record shows",
+    source: "The Trillium",
+    published: "2026-12-17T20:41:09Z",
+    added: "2026-12-21",
+    description: "Food safety and environmental groups accused the government of eroding pesticide guardrails to favour industry",
+    image: "https://www.vmcdn.ca/f/files/trillium/cp177158941.JPG;w=960",
+  },
+  {
+    url: "https://thenarwhal.ca/northern-ontario-glyphosate-moose-boreal-forest/",
+    title: "Northern Ontario residents worry glyphosate use in forestry is harming white ‘spirit moose’",
+    source: "The Narwhal",
+    published: "2026-12-16T13:00:00Z",
+    added: "2026-12-21",
+    description: "Stop the Spray advocates see the genetically rare moose as a symbol of land stewardship. Scientists are still trying to figure out how much of a threat the herbicide poses",
+    image: "https://thenarwhal.ca/wp-content/uploads/2026/12/ON-White-Moose-Clement-1-WEB-1400x830.jpeg",
+  },
+  {
+    url: "https://theijf.org/article/most-canadian-arms-exporters-not-undertaking-human-rights-assessments-documents-reveal",
+    title: "Most Canadian arms exporters not undertaking human rights assessments, documents reveal",
+    source: "IJF",
+    published: "2026-12-15T13:30:00Z",
+    added: "2026-12-21",
+    description: "Documents released through access to information law show the Crown corporation that brokers deals with foreign governments knows arms exporters are falling short",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/12/CP13269296.jpg",
+  },
+  {
+    url: "https://theijf.org/article/more-than-50-provincial-officials-nationwide-have-investments-in-ai-companies-ijf-analysis-finds",
+    title: "More than 50 provincial officials nationwide have investments in AI companies, IJF analysis finds",
+    source: "IJF",
+    published: "2026-12-14T13:50:00Z",
+    added: "2026-12-21",
+    description: "Experts say AI’s economic ubiquity is creating conflict of interest challenges for government officials",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/12/Legislature_Stock-Price-Graph.jpg",
+  },
+  {
+    url: "https://thegreenline.to/stories/toronto-housing-advocates-demands/",
+    title: "Everything that housing advocates are demanding from the City of Toronto",
+    source: "The Green Line",
+    published: "2026-12-14T04:00:45Z",
+    added: "2026-12-21",
+    description: "Toronto housing advocates recently shared wins, but they're asking for the City of Toronto to help them build on these triumphs.",
+    image: "https://thegreenline.to/wp-content/uploads/2026/12/Aias-documenters-housing-wins-1024x576.png",
+  },
+  {
+    url: "https://www.torontotoday.ca/local/transportation-infrastructure/ttc-investigates-contract-uk-lali-board-approval-13121680",
+    title: "TTC boss approved ‘shocking’ $36 million extra to UK firm without explicit board approval",
+    source: "TorontoToday",
+    published: "2026-12-11T21:56:00Z",
+    added: "2026-12-21",
+    description: "TTC CEO Mandeep Lali has previously defended the decision to add millions to the UK firm's contract, saying it was ‘guided by’ a prior board decision.",
+    image: "https://www.vmcdn.ca/f/files/torontotoday/images/government/municipal/toronto-city-staff/img_7098.JPG;w=960",
+  },
+  {
+    url: "https://www.nationalobserver.com/2026/12/09/news/feds-environmental-assessment-oilsands-first-nations",
+    title: "'Expand our graveyard': Feds refuse environmental assessment for plan to dump oilsands tailings into river",
+    source: "National Observer",
+    published: "2026-12-10T01:13:36Z",
+    added: "2026-12-21",
+    description: "The decision comes as Prime Minister Mark Carney pushes through legislation that will gut protections against the environmental and health harms of oil and gas development.",
+  },
   // Added Dec 2 2026
   {
     url: "https://www.thetrillium.ca/news/social-services-and-society/ontario-missed-its-deadline-to-make-province-accessible-and-failed-to-track-thousands-of-organizations-for-compliance-ag-finds-13078355",
@@ -308,7 +398,7 @@ export const PICKS = [
   },
 ];
 
-// "current" (inside its 90 days, or before its own `until` date), "past",
+// "current" (inside its 60 days, or before its own `until` date), "past",
 // or null for a pick dated more than a day ahead or without a usable date.
 function stage(p, now) {
   const t = Date.parse(p.published);
@@ -326,4 +416,16 @@ export function currentPicks(now = Date.now()) {
 // Every pick that has moved down to Past picks, newest first.
 export function pastPicks(now = Date.now()) {
   return PICKS.filter((p) => stage(p, now) === "past").sort(newestFirst);
+}
+
+/* The pick shown in the main feed, between the stories: the most recently
+   added one, for its first FEATURE_DAYS days as a pick. Most readers never
+   open Editor's Picks, so this is how they meet one. Null when the newest
+   pick is older than that. */
+export function featuredPick(now = Date.now(), list = PICKS) {
+  const since = (p) => Date.parse(p.added || p.published);
+  const newest = list
+    .filter((p) => stage(p, now) === "current" && Number.isFinite(since(p)) && since(p) <= now)
+    .sort((a, b) => since(b) - since(a) || newestFirst(a, b))[0];
+  return newest && now - since(newest) <= FEATURE_DAYS * 86400000 ? newest : null;
 }

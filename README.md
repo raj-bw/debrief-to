@@ -20,7 +20,7 @@ Local news is spread across hundreds of websites, and on social media it compete
 - **Toronto, Ontario and Canada.** A fixed set of city, provincial and national newsrooms that every reader sees.
 - **Topics.** Environment, Investigative, National Politics, and Urbanism & Transit, assigned story by story.
 - **Today, This Week, This Month.** Stories are kept for 33 days, so the longer views stay complete after stories drop out of a newsroom's own feed.
-- **Editor's Picks.** Stories chosen by hand for strong reporting or importance to Ontarians. Each stays at the top for 90 days, then moves to Past picks.
+- **Editor's Picks.** Stories chosen by hand for strong reporting or importance to Ontarians. Each stays at the top for 60 days, then moves to Past picks.
 - **Council meetings.** Upcoming council and committee meetings, with agenda links, for 119 towns and the City of Toronto. Kept apart from the news.
 - **Clear labels.**
   - *Subscription*: the story may need a subscription to read.
@@ -85,8 +85,9 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
 
 | Path | What it holds |
 |---|---|
-| `app/page.js` | The site's interface, including the About page |
-| `app/[town]/page.js` | A page for each town |
+| `app/home.js` | The site's interface, including the About page |
+| `app/page.js`, `app/[town]/page.js` | The front page and a page for each town, drawn on the server with their first stories |
+| `app/lib/feed.js` | Puts a town's feed together, for `/api/feed` and for the pages |
 | `app/privacy/` | The privacy page |
 | `app/lib/sources.js` | Toronto, Ontario and Canada newsrooms |
 | `app/lib/publishers.js`, `app/lib/towns.js` | Local newsrooms and the towns they serve |

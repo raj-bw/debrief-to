@@ -6,7 +6,7 @@
    BASE=http://localhost:3000 node tests/browser.mjs    (exits 1 on any failure) */
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
-import { pastPicks } from "../app/lib/picks.js";
+import { pastPicks, featuredPick } from "../app/lib/picks.js";
 
 const BASE = process.env.BASE || "http://localhost:3000";
 const PHOTO = readFileSync(new URL("../public/icons/apple-touch-icon.png", import.meta.url));
@@ -132,7 +132,8 @@ async function run({ name, width, height, phone }) {
   });
 
   await check("Editor's Picks opens", async () => {
-    await page.getByRole("button", { name: /Editor's Picks/ }).click();
+    // The header's button (the featured pick has an "All Editor's Picks" one)
+    await page.getByRole("button", { name: "Editor's Picks", exact: true }).click();
     await page.waitForURL(/view=picks/);
     // Picks come and go with the calendar; either some, or the empty message
     await page.locator(`${storySel}, :text("No picks right now")`).first().waitFor({ timeout: 5000 });
@@ -302,6 +303,18 @@ async function run({ name, width, height, phone }) {
     if (!html.includes('href="https://debrief.to/greater-napanee"')) return "Greater Napanee's page has another canonical address";
   });
 
+  await check("each town's page has its own share picture, and the front page the site's", async () => {
+    const tag = (html, prop) => html.match(new RegExp(`<meta (?:property|name)="${prop}" content="([^"]+)"`))?.[1] || "";
+    const town = await (await page.request.get(BASE + "/kingston")).text();
+    const og = tag(town, "og:image"), x = tag(town, "twitter:image");
+    if (!og.includes("/kingston/opengraph-image")) return `Kingston's picture is ${og}`;
+    if (!x.includes("/kingston/twitter-image")) return `Kingston's picture for X is ${x}`;
+    const img = await page.request.get(BASE + new URL(og).pathname);
+    if (img.status() !== 200 || !/image\/png/.test(img.headers()["content-type"] || "")) return `the picture answered ${img.status()} ${img.headers()["content-type"]}`;
+    const front = await (await page.request.get(BASE + "/")).text();
+    if (!tag(front, "og:image").endsWith("/icons/og-image.png")) return "the front page lost the site's picture";
+  });
+
   await check("a town whose tab falls back to its region stays selected", async () => {
     await page.evaluate(() => {
       localStorage.setItem("cp_town", "east-gwillimbury");
@@ -332,6 +345,28 @@ async function run({ name, width, height, phone }) {
       await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, before);
     }
   };
+
+  await check("until the full list arrives, another view shows placeholders rather than a few stories", () => asNewReader(async () => {
+    // The page arrives with its first 30 stories; the full list is held back
+    // here, as on a slow connection
+    const slow = async (route) => { await sleep(3000); return route.fallback(); };
+    await page.route(/\/api\/feed/, slow);
+    try {
+      await page.goto(BASE + "/", { waitUntil: "load" });
+      await picker.waitFor({ state: "visible", timeout: 15000 });
+      await page.getByLabel("Search for your town").fill("newm");
+      await picker.getByRole("button", { name: /^Newmarket/ }).first().click();
+      await picker.waitFor({ state: "hidden", timeout: 5000 });
+      // Newmarket's tab is on now, which isn't the view the page was drawn with
+      const early = await page.locator(storySel).count();
+      if (early) return `${early} stories shown before the full list arrived`;
+      await page.locator(storySel).first().waitFor({ timeout: 15000 });
+      const n = await page.locator(storySel).count();
+      if (n < 10) return `only ${n} stories once it arrived`;
+    } finally {
+      await page.unroute(/\/api\/feed/, slow);
+    }
+  }));
 
   await check("a Toronto reader finds Toronto in the picker, by a borough's name too, and gets the Toronto tab", () => asNewReader(async () => {
     await page.evaluate(() => localStorage.setItem("cp_showSources", "true"));
@@ -376,6 +411,61 @@ async function run({ name, width, height, phone }) {
     if (!/CBC Toronto/.test(html.match(/<meta name="description" content="([^"]*)"/)?.[1] || "")) return "the description doesn't name Toronto's newsrooms";
   }));
 
+  /* Sharing: the page is given a share menu that records what it was asked
+     to share, so the links can be checked and opened */
+  const recordShares = () => page.addInitScript(() => {
+    navigator.share = async (d) => { window.__shared = d; };
+  });
+  const lastShared = () => page.evaluate(() => window.__shared);
+
+  await check("sharing a story gives a Debrief.TO link that opens with the story pinned, once", () => asNewReader(async () => {
+    await recordShares();
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_townAsked", "1"); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    const button = page.locator("button.share-story").first();
+    await button.waitFor({ timeout: 15000 });
+    const title = (await button.getAttribute("aria-label")).replace(/^Share "/, "").replace(/"$/, "");
+    await button.click();
+    const shared = await lastShared();
+    if (!shared?.url?.startsWith(`${BASE}/newmarket?story=`)) return `shared ${shared?.url}`;
+    if (shared.title !== title) return `shared the title "${shared.title}"`;
+    // Opened by someone whose own town is Aurora
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem("cp_town", "aurora"); localStorage.setItem("cp_townAsked", "1"); localStorage.setItem("cp_categories", JSON.stringify(["Aurora"])); });
+    await page.goto(shared.url, { waitUntil: "load" });
+    const pinned = page.locator("section.shared-story");
+    await pinned.waitFor({ timeout: 15000 });
+    if (!(await pinned.innerText()).includes(title)) return "a different story is pinned";
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    const copies = await page.locator("main h3", { hasText: title }).count();
+    if (copies !== 1) return `the story shows ${copies} times`;
+    const own = await page.evaluate(() => [localStorage.getItem("cp_town"), localStorage.getItem("cp_categories")]);
+    if (own[0] !== "aurora" || own[1] !== JSON.stringify(["Aurora"])) return `the reader's own settings became ${own.join(" ")}`;
+    await pinned.getByRole("button", { name: "Close" }).click();
+    if (await pinned.count()) return "Close didn't close it";
+    if (page.url().includes("story=")) return "the story stayed in the address";
+  }));
+
+  await check("sharing a page keeps its tabs, and opening it doesn't change the reader's own", () => asNewReader(async () => {
+    await recordShares();
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_townAsked", "1"); localStorage.setItem("cp_categories", JSON.stringify(["Newmarket", "Urbanism & Transit"])); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.locator("button.share-view").click({ timeout: 15000 });
+    const shared = await lastShared();
+    if (shared?.url !== `${BASE}/newmarket?show=Urbanism%20%26%20Transit`) return `shared ${shared?.url}`;
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem("cp_town", "aurora"); localStorage.setItem("cp_townAsked", "1"); });
+    await page.goto(shared.url, { waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    if (!/· Newmarket, Urbanism & Transit/.test(await page.locator("main").innerText())) return "the tabs didn't come with the link";
+    const own = await page.evaluate(() => [localStorage.getItem("cp_town"), localStorage.getItem("cp_categories")]);
+    if (own[0] !== "aurora" || (own[1] && own[1] !== "[]")) return `the reader's own settings became ${own.join(" ")}`;
+  }));
+
+  await check("a shared story that has left the archive opens the town's page with a note", () => asNewReader(async () => {
+    await page.goto(BASE + "/newmarket?story=zzzzzzzzzz", { waitUntil: "load" });
+    await page.locator(".shared-gone").waitFor({ timeout: 20000 });
+    if (!(await page.locator(storySel).count())) return "no stories under the note";
+  }));
+
   await check("a place and a topic narrow the feed; two places widen it", async () => {
     const cards = () => page.locator(storySel).evaluateAll((els) => els.map((b) => {
       let el = b; while (el && !(el.style && el.style.borderRadius === "14px")) el = el.parentElement;
@@ -404,6 +494,68 @@ async function run({ name, width, height, phone }) {
     const pressed = (await page.locator('button[aria-pressed="true"]').allInnerTexts()).join(" ");
     if (!/Newmarket/.test(pressed) || /Investigative/.test(pressed)) return `filters after the way out: ${pressed}`;
     await page.evaluate(() => localStorage.setItem("cp_categories", "[]"));
+  });
+
+  await check("the newest Editor's Pick shows once in the feed in its first week, and Hide keeps it hidden", async () => {
+    const pick = featuredPick();
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", "[]"); localStorage.removeItem("cp_pickHidden"); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
+    const card = page.locator("section.pick-feature");
+    // Which pick is new depends on the day the checks run
+    if (!pick) return (await card.count()) ? "a pick is featured though none was added in the last week" : null;
+    await card.waitFor({ timeout: 5000 });
+    const copies = await page.locator(`main a[href="${pick.url}"]`).count();
+    if (copies !== 1) return `the pick's story is linked ${copies} times`;
+    await card.getByRole("button", { name: /^Hide this/ }).click();
+    await page.reload({ waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
+    const after = await card.count();
+    await page.evaluate(() => localStorage.removeItem("cp_pickHidden"));
+    if (after) return "still shown after Hide and a reload";
+  });
+
+  await check("the front page and a town's page arrive with their first headlines in them", async () => {
+    // As a search engine or a phone reads them, before any script runs
+    const front = await (await page.request.get(BASE + "/")).text();
+    const town = await (await page.request.get(BASE + "/newmarket")).text();
+    if (!front.includes("Newmarket approves new bike lanes on Davis Drive")) return "the front page has no headlines in it";
+    if (!town.includes("Newmarket approves new bike lanes on Davis Drive")) return "Newmarket's page has no headlines in it";
+    // A town with no stories in the test data still arrives, with placeholders
+    const empty = await page.request.get(BASE + "/kingston");
+    if (empty.status() !== 200) return `Kingston's page answered ${empty.status()}`;
+  });
+
+  await check("a returning reader whose own view differs never sees the drawn stories first", async () => {
+    // Storage is set from a page where the site isn't running (robots.txt),
+    // so the page before can't save its own settings over it as it starts
+    const setStore = async (st) => {
+      await page.goto(BASE + "/robots.txt");
+      await page.evaluate((x) => { localStorage.clear(); for (const [k, v] of Object.entries(x)) localStorage.setItem(k, v); }, st);
+    };
+    const marked = async (path, store) => {
+      await setStore(store);
+      await page.goto(BASE + path, { waitUntil: "load" });
+      return page.evaluate(() => document.documentElement.hasAttribute("data-own-view"));
+    };
+    const before = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    try {
+      const own = { cp_town: "aurora", cp_townAsked: "1" };
+      if (!(await marked("/", own))) return "an Aurora reader on the front page isn't held back";
+      if (!(await marked("/", { cp_town: "newmarket", cp_townAsked: "1", cp_timeFilter: "Today" }))) return "a reader on Today isn't held back";
+      if (!(await marked("/", { cp_town: "newmarket", cp_townAsked: "1", cp_categories: JSON.stringify(["Environment"]) }))) return "a reader with a filter isn't held back";
+      if (await marked("/", {})) return "a first-time visitor is held back";
+      if (await marked("/", { cp_town: "newmarket", cp_townAsked: "1", cp_timeFilter: "This Week", cp_categories: "[]" })) return "a Newmarket reader with no filters is held back";
+      if (await marked("/kingston", own)) return "a visitor to another town's page is held back";
+      // Held back only until the page is ready: their own stories then show
+      await marked("/", own);
+      await page.locator(storySel).first().waitFor({ timeout: 15000 });
+      if (!(await page.locator("main.feed-main").isVisible())) return "the feed stayed hidden";
+    } finally {
+      await setStore(JSON.parse(before));
+    }
   });
 
   await check("a first visit opens on This Week", async () => {

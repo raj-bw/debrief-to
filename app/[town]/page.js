@@ -1,5 +1,6 @@
-import Home from "../page";
-import { pickerOptions, resolveTown, torontoNewsrooms } from "../lib/towns";
+import Home from "../home";
+import { initialFeed } from "../lib/initial-feed";
+import { pickerOptions, resolveTown, newsroomList } from "../lib/towns";
 
 /* ---- A page for each town ----
    debrief.to/kingston, debrief.to/greater-napanee: the same site, opened on
@@ -11,23 +12,17 @@ import { pickerOptions, resolveTown, torontoNewsrooms } from "../lib/towns";
 
 export const dynamicParams = false;
 
+// Drawn again with the town's latest stories at most every 15 minutes
+// (app/lib/initial-feed.js)
+export const revalidate = 900;
+
 export function generateStaticParams() {
   return pickerOptions().map((t) => ({ town: t.slug }));
 }
 
-// "A, B and C", the newsrooms a town's page reads, without the publisher
-// that some names carry in brackets
-function newsroomList(feeds) {
-  const names = [...new Set(feeds.map((f) => f.name.replace(/\s*\([^)]*\)$/, "")))];
-  if (names.length <= 1) return names[0] || "";
-  const shown = names.slice(0, 3);
-  const more = names.length > 3 ? " and more" : "";
-  return more ? `${shown.join(", ")}${more}` : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
-}
-
 function townDescription(slug) {
   const town = resolveTown(slug);
-  const from = newsroomList(town.slug === "toronto" ? torontoNewsrooms() : town.feeds);
+  const from = newsroomList(slug);
   const where = town.usingRegion ? `newsrooms covering ${town.regionName}` : "local newsrooms";
   return `Local news for ${town.townName}, Ontario: headlines from ${where}${from ? ` (${from})` : ""}, free and in one place. Every story links back to the newsroom that reported it.`;
 }
@@ -48,13 +43,13 @@ export async function generateMetadata({ params }) {
       url: `https://debrief.to/${slug}`,
       title,
       description,
-      images: [{ url: "/icons/og-image.png", width: 1200, height: 630, alt: "Debrief.TO — Ontario's local news, in one place" }],
+      // The picture is the town's own (opengraph-image.js, twitter-image.js)
     },
-    twitter: { card: "summary_large_image", title, description, images: ["/icons/og-image.png"] },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
 export default async function TownPage({ params }) {
   const { town } = await params;
-  return <Home pageTown={town} />;
+  return <Home pageTown={town} initialFeed={await initialFeed(town)} />;
 }

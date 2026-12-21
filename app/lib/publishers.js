@@ -146,7 +146,11 @@ export const PUBLISHERS = [
   { name: "Strathroy Today", urls: ["https://www.strathroytoday.ca/feed/"], pages: 2, onlyCategories: ["Post To Strathroy News"], serves: ["Strathroy-Caradoc"] },
   { name: "Quinte News", urls: ["https://www.quintenews.com/feed"], pages: 3, owner: "Quinte Broadcasting", home: "Belleville", area: "Quinte and Hastings", serves: ["Bancroft", "Belleville", "Carlow/Mayo", "Centre Hastings", "Deseronto", "Faraday", "Hastings Highlands", "Limerick", "Madoc", "Marmora and Lake", "Quinte West", "Stirling-Rawdon", "Tudor and Cashel", "Tweed", "Tyendinaga"] },
   { name: "Renfrew Today", urls: ["https://renfrewtoday.ca/feed"], serves: ["Renfrew"] },
-  { name: "Wellington Advertiser", urls: ["https://www.wellingtonadvertiser.com/feed"], home: "Centre Wellington", area: "Wellington County", serves: ["Centre Wellington", "Erin", "Guelph", "Guelph/Eramosa", "Mapleton", "Minto", "Puslinch", "Wellington North"] },
+  // Each week's death notices arrive in one batch, which can fill nearly
+  // the whole feed (14 of the newest 15 on December 21; its feed has no
+  // second page). So it's read from its News section's own feed, with the
+  // main feed as the fallback.
+  { name: "Wellington Advertiser", urls: ["https://www.wellingtonadvertiser.com/category/news/feed/", "https://www.wellingtonadvertiser.com/feed"], home: "Centre Wellington", area: "Wellington County", serves: ["Centre Wellington", "Erin", "Guelph", "Guelph/Eramosa", "Mapleton", "Minto", "Puslinch", "Wellington North"] },
   { name: "The Temiskaming Speaker", urls: ["https://northernontario.ca/feed", "https://northernontario.ca/rss"], home: "Temiskaming Shores", area: "Temiskaming", serves: ["Armstrong", "Brethour", "Casey", "Chamberlain", "Charlton and Dack", "Cobalt", "Englehart", "Evanturel", "Gauthier", "Harley", "Harris", "Hilliard", "Hudson", "James", "Kerns", "Kirkland Lake", "Larder Lake", "Latchford", "Matachewan", "McGarry", "Temiskaming Shores"] },
   { name: "Kingstonist", urls: ["https://www.kingstonist.com/feed", "https://www.kingstonist.com/rss"], fallback: KINGSTONIST_API, home: "Kingston", area: "Kingston and Frontenac", serves: ["Central Frontenac", "Frontenac Islands", "Kingston", "North Frontenac", "South Frontenac"] },
   { name: "The Napanee Beaver", urls: ["https://napaneebeaver.ca/feed", "https://www.napaneebeaver.ca/feed"], home: "Greater Napanee", area: "Lennox and Addington", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
@@ -223,7 +227,9 @@ export const PUBLISHERS = [
   { name: "CBC Thunder Bay", urls: ["https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"], color: "#B8342B", owner: "CBC/Radio-Canada", desk: "thunder-bay", serves: ["Thunder Bay"] },
   // Owned since 2025 by the Peterborough Association for Local News, a
   // non-profit with a volunteer board; publishes a yearly financial report.
-  { name: "Peterborough Currents", urls: ["https://peterboroughcurrents.ca/feed"], owner: "Peterborough Association for Local News", note: "non-profit, reader-funded", serves: ["Peterborough"] },
+  // Its feed carries its whole archive (490 stories on December 21), which
+  // once took longer than 8 seconds to arrive
+  { name: "Peterborough Currents", urls: ["https://peterboroughcurrents.ca/feed"], slow: true, owner: "Peterborough Association for Local News", note: "non-profit, reader-funded", serves: ["Peterborough"] },
   // Joey Coleman's reader-funded coverage of Hamilton city hall, since 2014.
   { name: "The Public Record", urls: ["https://www.thepublicrecord.ca/feed"], note: "independent, reader-funded", serves: ["Hamilton"] },
   // Free weekly from Six Nations of the Grand River, owned by its publisher.

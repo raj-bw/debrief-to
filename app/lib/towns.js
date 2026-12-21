@@ -481,6 +481,19 @@ export function torontoNewsrooms() {
   return SOURCES.filter((s) => s.place === "Toronto");
 }
 
+/* "A, B and C" (or "A, B, C and more"): the newsrooms a town's page
+   reads, for its description and its share picture. Toronto's are the
+   Toronto tab's. Without the publisher some names carry in brackets. */
+export function newsroomList(slug, max = 3) {
+  const town = resolveTown(slug);
+  const feeds = town.slug === "toronto" ? torontoNewsrooms() : town.feeds;
+  const names = [...new Set(feeds.map((f) => f.name.replace(/\s*\([^)]*\)$/, "")))];
+  if (names.length <= 1) return names[0] || "";
+  const shown = names.slice(0, max);
+  const more = names.length > max ? " and more" : "";
+  return more ? `${shown.join(", ")}${more}` : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
+}
+
 /* What the picker lists, and what gets its own page: every hometown, plus
    Toronto. */
 export function pickerOptions() {

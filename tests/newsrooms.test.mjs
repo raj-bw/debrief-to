@@ -110,8 +110,8 @@ test("standing sources have a place and a colour", () => {
 });
 
 test("the About page's standing list matches the sources", () => {
-  // app/page.js keeps its own copy (with funding labels) for the About page.
-  const page = readFileSync(new URL("../app/page.js", import.meta.url), "utf8");
+  // app/home.js keeps its own copy (with funding labels) for the About page.
+  const page = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
   const block = page.slice(page.indexOf("const PUBLISHERS = ["), page.indexOf("];", page.indexOf("const PUBLISHERS = [")));
   const onAbout = [...block.matchAll(/name: "([^"]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(onAbout, SOURCES.map((s) => s.name).sort());
@@ -145,15 +145,46 @@ test("no town's page address is taken by another part of the site", () => {
   assert.equal(new Set(slugs).size, slugs.length, "two towns share an address");
 });
 
-test("a pick moves from the top to Past picks after 90 days, or after its own end date", async () => {
-  const { currentPicks, pastPicks, PICKS } = await import("../app/lib/picks.js");
+test("a pick added since Dec 21 2026 was at most 14 days old that day, and dated as added", async () => {
+  const { PICKS, PICK_MAX_AGE_DAYS } = await import("../app/lib/picks.js");
+  assert.equal(PICK_MAX_AGE_DAYS, 14);
+  for (const p of PICKS.filter((x) => x.added)) {
+    assert.match(p.added, /^\d{4}-\d{2}-\d{2}$/, p.url);
+    const age = (Date.parse(`${p.added}T23:59:59-05:00`) - Date.parse(p.published)) / 86400000;
+    assert.ok(age >= 0 && age <= PICK_MAX_AGE_DAYS + 1, `${p.url} was ${age.toFixed(1)} days old when added`);
+  }
+});
+
+test("the newest pick is featured in the main feed for its first 7 days as a pick", async () => {
+  const { featuredPick } = await import("../app/lib/picks.js");
+  const day = 86400000, now = Date.parse("2026-12-21T17:00:00Z");
+  const list = [
+    { url: "older", published: "2026-12-01T09:00:00Z" },
+    { url: "batch-a", published: "2026-12-12T09:00:00Z", added: "2026-12-21" },
+    { url: "batch-b", published: "2026-12-19T09:00:00Z", added: "2026-12-21" },
+  ];
+  // The latest batch, and in it the most recently published
+  assert.equal(featuredPick(now, list)?.url, "batch-b");
+  assert.equal(featuredPick(now + 6 * day, list)?.url, "batch-b");
+  // After a week as a pick, nothing is featured
+  assert.equal(featuredPick(now + 8 * day, list), null);
+  // Without an added date it counts from publication
+  assert.equal(featuredPick(Date.parse("2026-12-05T12:00:00Z"), list.slice(0, 1))?.url, "older");
+  assert.equal(featuredPick(Date.parse("2026-12-09T12:00:00Z"), list.slice(0, 1)), null);
+  // A pick dated in the future isn't featured early
+  assert.equal(featuredPick(Date.parse("2026-12-20T12:00:00Z"), [{ url: "x", published: "2026-12-19T09:00:00Z", added: "2026-12-21" }]), null);
+});
+
+test("a pick moves from the top to Past picks after 60 days, or after its own end date", async () => {
+  const { currentPicks, pastPicks, PICKS, PICKS_DAYS } = await import("../app/lib/picks.js");
+  assert.equal(PICKS_DAYS, 60);
   const now = Date.now();
   for (const p of PICKS) {
     const inTop = currentPicks(now).includes(p), below = pastPicks(now).includes(p);
     assert.ok(!(inTop && below), `${p.url} is in both lists`);
     const age = (now - Date.parse(p.published)) / 86400000;
-    if (!p.until && age >= 0 && age < 89) assert.ok(inTop, `${p.url} left the top early`);
-    if (!p.until && age > 91) assert.ok(below, `${p.url} should be in Past picks`);
+    if (!p.until && age >= 0 && age < PICKS_DAYS - 1) assert.ok(inTop, `${p.url} left the top early`);
+    if (!p.until && age > PICKS_DAYS + 1) assert.ok(below, `${p.url} should be in Past picks`);
   }
   const later = now + 400 * 86400000;
   assert.equal(currentPicks(later).length, 0);
