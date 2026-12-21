@@ -56,7 +56,6 @@ export const NEWSROOM_REGION = {
   "Barrie Today": "Central Ontario",
   "Bradford Today": "Central Ontario",
   "Collingwood Today": "Central Ontario",
-  "Haliburton Echo": "Central Ontario",
   "Innisfil Today": "Central Ontario",
   "Kawartha411": "Central Ontario",
   "Midland Today": "Central Ontario",

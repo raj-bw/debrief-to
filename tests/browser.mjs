@@ -40,7 +40,8 @@ async function run({ name, width, height, phone }) {
     const url = new URL(route.request().url());
     if (url.host === "images.test") return route.fulfill({ contentType: "image/png", body: PHOTO });
     if (url.pathname.startsWith("/api/council")) {
-      return route.fulfill({ json: { town: "Newmarket", available: true, portal: "https://example.test/council", meetings: [], checkedAt: new Date().toISOString() } });
+      const town = url.searchParams.get("town") === "toronto" ? "Toronto" : "Newmarket";
+      return route.fulfill({ json: { town, available: true, portal: "https://example.test/council", meetings: [], checkedAt: new Date().toISOString() } });
     }
     if (url.pathname.startsWith("/_vercel/")) return route.abort();
     if (`${url.protocol}//${url.host}` !== new URL(BASE).origin) return route.abort();
@@ -319,6 +320,61 @@ async function run({ name, width, height, phone }) {
     if (!(await page.getByText("Newmarket Today", { exact: true }).count())) return "the region's newsroom isn't showing";
     await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", "[]"); });
   });
+
+  // Runs a check from a blank first visit, then puts the reader's saved
+  // settings back for the checks that follow
+  const asNewReader = async (fn) => {
+    const before = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    try {
+      await page.evaluate(() => localStorage.clear());
+      return await fn();
+    } finally {
+      await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, before);
+    }
+  };
+
+  await check("a Toronto reader finds Toronto in the picker, by a borough's name too, and gets the Toronto tab", () => asNewReader(async () => {
+    await page.evaluate(() => localStorage.setItem("cp_showSources", "true"));
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await picker.waitFor({ state: "visible", timeout: 15000 });
+    const search = page.getByLabel("Search for your town");
+    const rows = picker.locator("button.town-row");
+    // Each search's own answer, waited for: the list redraws after typing.
+    // An old borough's name says it is part of Toronto.
+    // (textContent, not innerText: rows not yet laid out read as empty)
+    for (const [q, shows] of [["Toronto", /^1 match$/], ["North York", "includes North York"], ["Scarborough", "includes Scarborough"]]) {
+      await search.fill(q);
+      await picker.getByText(shows).first().waitFor({ timeout: 5000 });
+      const found = await rows.allTextContents();
+      if (found.length !== 1 || !found[0].startsWith("Toronto")) return `"${q}" found ${found.length ? found.join(", ").slice(0, 120) : "nothing"}`;
+    }
+    await rows.first().click();
+    await picker.waitFor({ state: "hidden", timeout: 5000 });
+    await page.getByRole("button", { name: "Change your town, currently Toronto" }).waitFor({ timeout: 10000 });
+    if (!(await page.locator('button[aria-pressed="true"]', { hasText: "Toronto" }).count())) return "the Toronto tab isn't selected";
+    if (await page.getByRole("button", { name: "Set your town" }).count()) return "it still asks for a town";
+    await page.locator(".council-box", { hasText: "Toronto council" }).first().waitFor({ timeout: 10000 });
+    const boxes = await page.locator(".council-box").count();
+    if (boxes !== 1) return `${boxes} council boxes, expected Toronto's alone`;
+    const saved = await page.evaluate(() => [localStorage.getItem("cp_town"), localStorage.getItem("cp_categories")]);
+    if (saved[0] !== "toronto" || saved[1] !== JSON.stringify(["Toronto"])) return `saved as ${saved.join(" ")}`;
+  }));
+
+  await check("debrief.to/toronto opens on the Toronto tab, under its own title", () => asNewReader(async () => {
+    // A reader whose own town is Newmarket
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_townAsked", "1"); localStorage.setItem("cp_categories", "[]"); });
+    await page.goto(BASE + "/toronto", { waitUntil: "load" });
+    await page.getByRole("heading", { name: "Toronto news" }).waitFor({ timeout: 15000 });
+    if ((await page.title()) !== "Toronto news — Debrief.TO") return `title is "${await page.title()}"`;
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    if (!/· Toronto\b/.test(await page.locator("main").innerText())) return "the Toronto tab isn't selected";
+    if (await page.getByText("Newmarket Today", { exact: true }).count()) return "Newmarket's stories are showing";
+    const kept = await page.evaluate(() => [localStorage.getItem("cp_town"), localStorage.getItem("cp_categories")]);
+    if (kept[0] !== "newmarket" || kept[1] !== "[]") return `the reader's own settings became ${kept.join(" ")}`;
+    const html = await (await page.request.get(BASE + "/toronto")).text();
+    if (!html.includes('href="https://debrief.to/toronto"')) return "the page has another canonical address";
+    if (!/CBC Toronto/.test(html.match(/<meta name="description" content="([^"]*)"/)?.[1] || "")) return "the description doesn't name Toronto's newsrooms";
+  }));
 
   await check("a place and a topic narrow the feed; two places widen it", async () => {
     const cards = () => page.locator(storySel).evaluateAll((els) => els.map((b) => {

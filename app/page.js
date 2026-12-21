@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
-import { townOptions, DEFAULT_TOWN, resolveTown, localNewsrooms } from "./lib/towns";
+import { pickerOptions, DEFAULT_TOWN, resolveTown, homeTab, localNewsrooms } from "./lib/towns";
 import { REGION_ORDER, NEWSROOM_REGION, HOMEPAGE_OVERRIDE } from "./lib/regions";
 import { currentPicks, pastPicks, PICKS_LABEL, PICKS_DAYS } from "./lib/picks";
 import { councilPortal } from "./lib/councils";
@@ -72,12 +72,13 @@ function fundingNote(n) {
 
    The first place is whatever the reader's local tab is called: their town if
    it has a publisher of its own, otherwise the region that covers it. */
-function buildCategories(homeLabel) {
+function buildCategories(homeLabel, torontoIsHome = false) {
   return [
     // No newsroom covers this town yet? Then there is no local tab. A tab that
     // is always empty is worse than no tab, and the picker has already said so.
     ...(homeLabel ? [{ label: homeLabel, icon: "\u{1F4CD}", group: "place", kind: "place", color: "#1A73E8", home: true }] : []),
-    { label: "Toronto", icon: "\u{1F3D9}", group: "place", kind: "place", color: "#0F7B6C" },
+    // A Toronto reader's local tab is this one, so it carries the Change button
+    { label: "Toronto", icon: "\u{1F3D9}", group: "place", kind: "place", color: "#0F7B6C", ...(torontoIsHome ? { home: true } : {}) },
     { label: "Ontario", icon: "\u{1F341}", group: "place", kind: "place", color: "#7B2D8E" },
     // Canada-wide reporting: The Maple, The Breach, IJF and the rest. Before
     // this chip existed their stories showed only with no filters on, which
@@ -341,12 +342,15 @@ function TownPicker({ dm, onPick, onSkip }) {
   const dialogRef = useRef(null);
   // Escape is the same as Skip: nothing changes
   useDialog(dialogRef, onSkip);
-  const options = useMemo(() => townOptions(), []);
+  const options = useMemo(() => pickerOptions(), []);
   const q = query.trim().toLowerCase();
+  // Toronto's old boroughs (Scarborough, North York...) find Toronto, and
+  // its row says which one matched, so "Scarborough" doesn't look ignored
+  const alsoMatch = (t) => (q && t.also ? t.also.find((n) => n.toLowerCase().includes(q)) : null);
   // Every town, always — the list scrolls. Showing only the first handful made
   // it look like those were the only places on offer.
   const matches = q
-    ? options.filter((t) => t.name.toLowerCase().includes(q) || t.regionName.toLowerCase().includes(q))
+    ? options.filter((t) => t.name.toLowerCase().includes(q) || t.regionName.toLowerCase().includes(q) || alsoMatch(t))
     : options;
   /* All 412 rows at once held up a phone's first visit by about a second,
      with the dialog itself waiting behind them. So the first screenful
@@ -408,7 +412,10 @@ function TownPicker({ dm, onPick, onSkip }) {
                 style={{ display: "flex", width: "100%", alignItems: "baseline", justifyContent: "space-between", gap: 10, textAlign: "left", background: "transparent", border: "none", borderRadius: 10, padding: "12px 12px", cursor: "pointer", fontFamily: "inherit", color: c.text, contentVisibility: "auto", containIntrinsicSize: "auto 46px" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = c.rowHover; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                <span style={{ fontSize: 15.5, fontWeight: t.tier === "town" ? 600 : 500, color: t.tier === "province" ? c.muted : c.text }}>{t.name}</span>
+                <span style={{ fontSize: 15.5, fontWeight: t.tier === "town" ? 600 : 500, color: t.tier === "province" ? c.muted : c.text }}>
+                  {t.name}
+                  {alsoMatch(t) && !t.name.toLowerCase().includes(q) && <span style={{ fontWeight: 400, color: c.muted }}> (includes {alsoMatch(t)})</span>}
+                </span>
                 <span className="town-row-source" style={{ fontSize: 12, color: c.muted, textAlign: "right", flexShrink: 0, maxWidth: "58%" }}>
                   {t.tier === "town"
                     ? t.sourceName
@@ -616,7 +623,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
     { name: "Urbanism & Transit", icon: "\u{1F687}", text: "Housing, planning, development, public transit and roads." },
   ];
   // Counted from the registry, so the page never states an old number.
-  const townCount = townOptions().length;
+  const townCount = pickerOptions().length;
   const newsroomCount = localNewsrooms().length;
 
   return (
@@ -995,7 +1002,7 @@ export default function Home({ pageTown = null } = {}) {
         // The town's tab is always selected on arrival, even for the reader's
         // own town when they last left the main feed on Toronto: the page is
         // headed "Kingston news", so it shows Kingston's.
-        const label = resolveTown(pageTown).label;
+        const label = homeTab(resolveTown(pageTown));
         const showsTown = saved === pageTown && (label ? savedCats.includes(label) : savedCats.length === 0);
         if (!showsTown) setActiveCategories(label ? [label] : []);
         // Only visiting, or the town selected for this page: the filters
@@ -1036,6 +1043,9 @@ export default function Home({ pageTown = null } = {}) {
   // What the local tab is called, and whether it's falling back to a region.
   const localGuess = resolveTown(townSlug);
   const home = serverTown && serverTown.slug === townSlug ? serverTown : localGuess;
+  // The chip that is the reader's own: their town's tab, or Toronto's
+  const homeChip = homeTab(home);
+  const homeIsToronto = localGuess.slug === "toronto";
 
   /* When the town's own newsroom has nothing in the chosen range, the local
      tab takes the region's name ("East Gwillimbury" becomes "York Region"),
@@ -1078,13 +1088,14 @@ export default function Home({ pageTown = null } = {}) {
   const [torontoCouncil, setTorontoCouncil] = useState(null);
   const wantToronto = activeCategories.includes("Toronto");
   useEffect(() => {
-    if (!hydrated || !wantToronto || torontoCouncil) return;
+    // A Toronto reader's own box is already Toronto's
+    if (!hydrated || !wantToronto || torontoCouncil || homeIsToronto) return;
     fetch("/api/council?town=toronto")
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j) setTorontoCouncil({ town: j.town, portal: j.portal, meetings: j.meetings || [], available: j.available, checkedAt: j.error ? null : j.checkedAt || null, note: j.note || null }); })
       .catch(() => {});
-  }, [hydrated, wantToronto, torontoCouncil]);
-  const CATEGORIES = buildCategories(home.label);
+  }, [hydrated, wantToronto, torontoCouncil, homeIsToronto]);
+  const CATEGORIES = buildCategories(home.label, homeIsToronto);
 
   const chooseTown = (slug) => {
     try { localStorage.setItem("cp_town", slug); localStorage.setItem("cp_townAsked", "1"); } catch {}
@@ -1093,13 +1104,14 @@ export default function Home({ pageTown = null } = {}) {
        where they live wants to see their town's news, not the same mixed feed
        with a new chip sitting there unselected. Any previous place filter
        named a town they no longer live in, so it goes.
-       A town with no newsroom has no tab to select, so it clears instead. */
-    const next = resolveTown(slug);
-    setActiveCategories(next.label ? [next.label] : []);
+       A town with no newsroom has no tab to select, so it clears instead.
+       Toronto selects the Toronto tab. */
+    const tab = homeTab(resolveTown(slug));
+    setActiveCategories(tab ? [tab] : []);
     // A town chosen is home now, so its filter is saved even on a visit, and
     // straight away, before a town page moves on to that town's page
     visitingRef.current = false;
-    try { localStorage.setItem("cp_categories", JSON.stringify(next.label ? [next.label] : [])); } catch {}
+    try { localStorage.setItem("cp_categories", JSON.stringify(tab ? [tab] : [])); } catch {}
     setTownSlug(slug);
     setShowPicker(false);
     // On a town's page, picking another town goes to the main feed, where
@@ -1201,7 +1213,7 @@ export default function Home({ pageTown = null } = {}) {
      never says "Kingston news" over Toronto's stories. Topics picked here come
      along. The reader's own town stays remembered; it just isn't selected. */
   const setFilters = (next) => {
-    if (pageTown && !(home.label && next.includes(home.label))) {
+    if (pageTown && !(homeChip && next.includes(homeChip))) {
       try { localStorage.setItem("cp_categories", JSON.stringify(next)); } catch {}
       router.push("/");
       return;
@@ -1210,7 +1222,7 @@ export default function Home({ pageTown = null } = {}) {
   };
   const toggleCategory = (catLabel) => {
     const isPlace = CATEGORIES.some((c) => c.label === catLabel && c.kind === "place");
-    if (pageTown && isPlace && catLabel !== home.label && !activeCategories.includes(catLabel)) {
+    if (pageTown && isPlace && catLabel !== homeChip && !activeCategories.includes(catLabel)) {
       const topics = activeCategories.filter((l) => CATEGORIES.some((c) => c.label === l && c.kind === "topic"));
       return setFilters([catLabel, ...topics]);
     }
@@ -1411,7 +1423,7 @@ export default function Home({ pageTown = null } = {}) {
     return (
       <>
         <SiteIcons dark={darkMode} town={townChosen ? townSlug : null} />
-        <AboutPage onBack={goToFeed} darkMode={darkMode} onToggleDark={() => setDarkMode(!darkMode)} onGo={onGo} savedCount={bookmarks.length} homeLabel={home.label} localFeeds={localGuess.feeds} />
+        <AboutPage onBack={goToFeed} darkMode={darkMode} onToggleDark={() => setDarkMode(!darkMode)} onGo={onGo} savedCount={bookmarks.length} homeLabel={homeChip} localFeeds={localGuess.feeds} />
       </>
     );
   }
@@ -1566,7 +1578,7 @@ export default function Home({ pageTown = null } = {}) {
               {/* When there is no local tab there is no chip to hang the Change
                   control off, and the reader would be stuck with a town they
                   can't change. So it stands on its own instead. */}
-              {!home.label && (
+              {!homeChip && (
                 <button onClick={() => setShowPicker(true)}
                   aria-label="Set your town"
                   style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600,
@@ -1598,7 +1610,7 @@ export default function Home({ pageTown = null } = {}) {
                           where a reader swaps Newmarket for their own town. */}
                       {cat.home && (
                         <button onClick={() => setShowPicker(true)} title="Change your town" className="change-town"
-                          aria-label={`Change your town, currently ${home.label}`}
+                          aria-label={`Change your town, currently ${homeChip}`}
                           /* Amber, so it reads as an action rather than as one more
                              category to filter by. It borrows the same warm palette
                              as the Subscription pill, so it is obviously not green
@@ -1668,14 +1680,14 @@ export default function Home({ pageTown = null } = {}) {
              than the calendar showed when it was read. A calendar that didn't
              answer hides the town's box rather than claim it is empty. */
           const boxes = [];
-          const homeTown = council.town;
-          const homeBoxWanted = activeCats.length === 0 || activeCats.includes(home.label);
-          const homePortal = home.townName === "Toronto" ? TORONTO_PORTAL : councilPortal(home.townName);
+          const homeBoxWanted = activeCats.length === 0 || activeCats.includes(homeChip);
+          const homePortal = homeIsToronto ? TORONTO_PORTAL : councilPortal(home.townName);
           if (council.pending && homePortal && homeBoxWanted) boxes.push({ town: home.townName, portal: homePortal, meetings: [], pending: true });
           // A calendar that says why it has nothing (council.note) is shown too.
-          else if ((council.meetings.length > 0 || council.checkedAt || council.note) && homeBoxWanted) boxes.push({ ...council, showEmpty: false });
-          if (wantToronto && torontoCouncil?.available && homeTown !== "Toronto") boxes.push({ ...torontoCouncil, showEmpty: true });
-          else if (wantToronto && homeTown === "Toronto" && council.meetings.length === 0 && torontoCouncil?.available) boxes.push({ ...torontoCouncil, showEmpty: true });
+          // Toronto's box stays even when its calendar didn't answer, as it
+          // does for anyone with the Toronto tab on (below).
+          else if ((council.meetings.length > 0 || council.checkedAt || council.note || (homeIsToronto && council.town)) && homeBoxWanted) boxes.push({ ...council, showEmpty: false });
+          if (wantToronto && torontoCouncil?.available && !homeIsToronto) boxes.push({ ...torontoCouncil, showEmpty: true });
           return boxes.map((box) => (
             <section key={box.town} className="council-box" aria-label={`Coming up at ${box.town} council`} style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 12, background: dm ? "#1F2A2F" : "#F3F7FA", border: `1px solid ${dm ? "#2F4450" : "#D6E4EC"}` }}>
               <div className="council-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "4px 12px", flexWrap: "wrap", marginBottom: 10 }}>

@@ -109,7 +109,6 @@ export const PUBLISHERS = [
   { name: "Eganville Leader", urls: ["https://www.eganvilleleader.ca/feed"], serves: ["Bonnechere Valley", "Killaloe, Hagarty, Richards", "North Algona Wilberforce"] },
   { name: "Exeter Lakeshore Times", urls: ["https://www.exetertoday.ca/feed"], serves: ["South Huron"] },
   { name: "Fort Frances Times", urls: ["https://fftimes.com/feed"], home: "Fort Frances", area: "Rainy River District", serves: ["Alberton", "Atikokan", "Chapple", "Dawson", "Emo", "Fort Frances", "La Vallee", "Lake of the Woods", "Morley", "Rainy River"] },
-  { name: "Haliburton Echo", urls: ["https://haliburtonecho.ca/feed"], serves: ["Algonquin Highlands", "Haliburton", "Minden Hills"] },
   { name: "The Highlander", urls: ["https://thehighlander.ca/feed"], serves: ["Algonquin Highlands", "Haliburton", "Minden Hills"] },
   { name: "Kawartha411", urls: ["https://www.kawartha411.ca/feed"], serves: ["Kawartha Lakes"] },
   { name: "Manitoulin Expositor", urls: ["https://www.manitoulin.com/feed"], area: "Manitoulin Island", serves: ["Assiginack", "Billings", "Burpee and Mills", "Gordon/Barrie Island", "Gore Bay", "Northeastern Manitoulin", "Tehkummah"] },

@@ -1,5 +1,6 @@
 import PLACES from "./ontario-places.json";
 import { PUBLISHERS, KINGSTONIST_API } from "./publishers";
+import { SOURCES } from "./sources";
 
 /* ---- Where the reader lives ----
    Two separate things, deliberately kept apart:
@@ -234,8 +235,9 @@ for (const [name, divisionIndex] of PLACES.places) {
 /* Toronto is deliberately not a hometown option. Toronto coverage already has
    its own place tab, fed by the standing source list, so offering it here too
    would give a Toronto reader the same city in two chips side by side.
-   Anyone who picked it before simply gets no local tab — which is correct,
-   because the Toronto tab is their local tab. */
+   A Toronto reader gets no local tab. The Toronto tab is their local tab,
+   and choosing Toronto in the picker selects it (see pickerOptions and
+   homeTab below). */
 const NOT_A_HOMETOWN = new Set(["toronto", "scarborough", "etobicoke", "north-york", "east-york"]);
 
 export function getPlace(slug) {
@@ -461,6 +463,37 @@ export function townOptions() {
 }
 
 export const PLACE_COUNT = PLACES.places.length;
+
+/* Toronto isn't a hometown, but plenty of readers live there. So the picker
+   offers it, and choosing it selects the Toronto tab, which is their local
+   tab. That way it's one chip, not two. People still call the old boroughs
+   by name, so those names find it too. */
+const TORONTO_ALSO = ["Scarborough", "Etobicoke", "North York", "East York"];
+
+// The chip a reader's town selects: its local tab, or for Toronto, the
+// Toronto tab. Null when a town has neither (no newsroom covers it yet).
+export function homeTab(town) {
+  return town?.label || (town?.slug === "toronto" ? "Toronto" : null);
+}
+
+// The Toronto tab's own newsrooms (the standing list's Toronto ones)
+export function torontoNewsrooms() {
+  return SOURCES.filter((s) => s.place === "Toronto");
+}
+
+/* What the picker lists, and what gets its own page: every hometown, plus
+   Toronto. */
+export function pickerOptions() {
+  const names = torontoNewsrooms().map((s) => s.name);
+  const toronto = {
+    slug: "toronto", name: "Toronto", divisionName: "Toronto",
+    tier: "town", hasOwn: true, toronto: true,
+    sourceName: names.length > 2 ? `${names.slice(0, 2).join(", ")} and more` : names.join(" and "),
+    regionName: "Toronto",
+    also: TORONTO_ALSO,
+  };
+  return [...townOptions(), toronto].sort((a, b) => a.name.localeCompare(b.name));
+}
 
 /* Who owns the local newsrooms, across the whole province — for the About
    page, so the answer to "who is behind all this" doesn't depend on which
