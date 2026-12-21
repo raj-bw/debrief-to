@@ -303,6 +303,18 @@ async function run({ name, width, height, phone }) {
     if (!html.includes('href="https://debrief.to/greater-napanee"')) return "Greater Napanee's page has another canonical address";
   });
 
+  await check("each town's page has its own share picture, and the front page the site's", async () => {
+    const tag = (html, prop) => html.match(new RegExp(`<meta (?:property|name)="${prop}" content="([^"]+)"`))?.[1] || "";
+    const town = await (await page.request.get(BASE + "/kingston")).text();
+    const og = tag(town, "og:image"), x = tag(town, "twitter:image");
+    if (!og.includes("/kingston/opengraph-image")) return `Kingston's picture is ${og}`;
+    if (!x.includes("/kingston/twitter-image")) return `Kingston's picture for X is ${x}`;
+    const img = await page.request.get(BASE + new URL(og).pathname);
+    if (img.status() !== 200 || !/image\/png/.test(img.headers()["content-type"] || "")) return `the picture answered ${img.status()} ${img.headers()["content-type"]}`;
+    const front = await (await page.request.get(BASE + "/")).text();
+    if (!tag(front, "og:image").endsWith("/icons/og-image.png")) return "the front page lost the site's picture";
+  });
+
   await check("a town whose tab falls back to its region stays selected", async () => {
     await page.evaluate(() => {
       localStorage.setItem("cp_town", "east-gwillimbury");
