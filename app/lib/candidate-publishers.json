@@ -22,4 +22,9 @@
 {"name":"CBC London","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/london","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-london"},
 {"name":"CBC Windsor","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/windsor","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-windsor"},
 {"name":"CBC Sudbury","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/sudbury","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-sudbury"},
-{"name":"CBC Thunder Bay","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/thunder-bay","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"}]
+{"name":"CBC Thunder Bay","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/thunder-bay","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"},
+{"name":"Two Row Times: feed/","domain":"tworowtimes.com","url":"https://tworowtimes.com","scope":"feedfix","serves":[],"servesCount":0,"feed":"https://tworowtimes.com/feed/"},
+{"name":"Two Row Times: local news feed","domain":"tworowtimes.com","url":"https://tworowtimes.com/category/local-news","scope":"feedfix","serves":[],"servesCount":0,"feed":"https://tworowtimes.com/category/local-news/feed/"},
+{"name":"Orangeville Citizen: new site","domain":"new.citizen.on.ca","url":"https://new.citizen.on.ca","scope":"feedfix","serves":[],"servesCount":0,"feed":"https://new.citizen.on.ca/feed/"},
+{"name":"Orangeville Citizen: feed/","domain":"citizen.on.ca","url":"https://citizen.on.ca","scope":"feedfix","serves":[],"servesCount":0,"feed":"https://citizen.on.ca/feed/"},
+{"name":"Napanee Beaver: feed/","domain":"napaneebeaver.ca","url":"https://napaneebeaver.ca","scope":"feedfix","serves":[],"servesCount":0,"feed":"https://napaneebeaver.ca/feed/"}]
