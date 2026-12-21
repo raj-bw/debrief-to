@@ -138,6 +138,10 @@ body {
 html[data-theme="dark"], html[data-theme="dark"] body { background: #1E1E1E; color-scheme: dark; }
 html[data-theme="dark"]:not([data-ready]) body > div { visibility: hidden; animation: show-anyway 0s 2s forwards; }
 @keyframes show-anyway { to { visibility: visible; } }
+/* A returning reader whose own town, filters or time range differ from the
+   view the page was drawn with (data-own-view): the drawn stories stay out
+   of sight until the page has started, and then shows the reader's own. */
+html[data-own-view]:not([data-ready]) .feed-main { visibility: hidden; animation: show-anyway 0s 2s forwards; }
 
 /* ---- Council box ----
    On phones it is one line, "Coming up at Newmarket council · 2 meetings",

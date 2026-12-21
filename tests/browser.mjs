@@ -428,6 +428,47 @@ async function run({ name, width, height, phone }) {
     if (after) return "still shown after Hide and a reload";
   });
 
+  await check("the front page and a town's page arrive with their first headlines in them", async () => {
+    // As a search engine or a phone reads them, before any script runs
+    const front = await (await page.request.get(BASE + "/")).text();
+    const town = await (await page.request.get(BASE + "/newmarket")).text();
+    if (!front.includes("Newmarket approves new bike lanes on Davis Drive")) return "the front page has no headlines in it";
+    if (!town.includes("Newmarket approves new bike lanes on Davis Drive")) return "Newmarket's page has no headlines in it";
+    // A town with no stories in the test data still arrives, with placeholders
+    const empty = await page.request.get(BASE + "/kingston");
+    if (empty.status() !== 200) return `Kingston's page answered ${empty.status()}`;
+  });
+
+  await check("a returning reader whose own view differs never sees the drawn stories first", async () => {
+    // Storage is set from a page where the site isn't running (robots.txt),
+    // so the page before can't save its own settings over it as it starts
+    const setStore = async (st) => {
+      await page.goto(BASE + "/robots.txt");
+      await page.evaluate((x) => { localStorage.clear(); for (const [k, v] of Object.entries(x)) localStorage.setItem(k, v); }, st);
+    };
+    const marked = async (path, store) => {
+      await setStore(store);
+      await page.goto(BASE + path, { waitUntil: "load" });
+      return page.evaluate(() => document.documentElement.hasAttribute("data-own-view"));
+    };
+    const before = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    try {
+      const own = { cp_town: "aurora", cp_townAsked: "1" };
+      if (!(await marked("/", own))) return "an Aurora reader on the front page isn't held back";
+      if (!(await marked("/", { cp_town: "newmarket", cp_townAsked: "1", cp_timeFilter: "Today" }))) return "a reader on Today isn't held back";
+      if (!(await marked("/", { cp_town: "newmarket", cp_townAsked: "1", cp_categories: JSON.stringify(["Environment"]) }))) return "a reader with a filter isn't held back";
+      if (await marked("/", {})) return "a first-time visitor is held back";
+      if (await marked("/", { cp_town: "newmarket", cp_townAsked: "1", cp_timeFilter: "This Week", cp_categories: "[]" })) return "a Newmarket reader with no filters is held back";
+      if (await marked("/kingston", own)) return "a visitor to another town's page is held back";
+      // Held back only until the page is ready: their own stories then show
+      await marked("/", own);
+      await page.locator(storySel).first().waitFor({ timeout: 15000 });
+      if (!(await page.locator("main.feed-main").isVisible())) return "the feed stayed hidden";
+    } finally {
+      await setStore(JSON.parse(before));
+    }
+  });
+
   await check("a first visit opens on This Week", async () => {
     await page.evaluate(() => localStorage.removeItem("cp_timeFilter"));
     const asked = page.waitForRequest((r) => r.url().includes("/api/feed?") && r.url().includes("range=week"), { timeout: 15000 });

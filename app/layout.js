@@ -12,7 +12,7 @@ export const metadata = {
   title: "Debrief.TO — Ontario's local news, in one place",
   description:
     "Debrief.TO gathers headlines from local and independent newsrooms across Ontario. All content belongs to the newsroom that reported it.",
-  // Browser-tab icons are added in app/page.js (<SiteIcons>) so they can follow
+  // Browser-tab icons are added in app/home.js (<SiteIcons>) so they can follow
   // the site's Dark button. This one is for iPhone/iPad "Add to Home Screen".
   icons: {
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
@@ -69,6 +69,11 @@ const STRUCTURED_DATA = {
    - data-filters: a reader with a filter on (or on a town's page) gets a
      row of filter pills once the page is ready. Knowing that now lets the
      header hold the row's space, so the stories don't jump down.
+   - data-own-view: the page arrives with the stories a first-time visitor
+     sees (app/lib/initial-feed.js: Newmarket on the front page, the town's
+     tab on a town's page, This Week). A reader whose own town, filters or
+     time range differ would see those for a moment before their own, so
+     globals.css keeps them out of sight until the page is ready.
    Reads only this device's own storage; sends nothing anywhere. */
 const BEFORE_PAINT = `(function(){try{
 var d=document.documentElement,s=localStorage,p=location.pathname,q=new URLSearchParams(location.search);
@@ -77,6 +82,9 @@ if(dm==="true"||(dm===null&&q.get("dark")==="1"))d.setAttribute("data-theme","da
 var c=[];try{c=JSON.parse(s.getItem("cp_categories")||"[]")||[]}catch(e){}
 var town=/^\\/[a-z0-9-]+$/.test(p)&&p!=="/privacy";
 if((c.length||town)&&!q.get("view"))d.setAttribute("data-filters","1");
+var t=s.getItem("cp_town"),tf=s.getItem("cp_timeFilter"),qt=q.get("town");
+var own=(tf&&tf!=="This Week")||(town?(t===p.slice(1)&&c.length>1):((t&&t!=="newmarket")||(!t&&qt&&qt!=="newmarket")||c.length));
+if(own&&!q.get("view"))d.setAttribute("data-own-view","1");
 }catch(e){}})();`;
 
 export default function RootLayout({ children }) {

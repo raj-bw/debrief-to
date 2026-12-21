@@ -1,4 +1,5 @@
-import Home from "../page";
+import Home from "../home";
+import { initialFeed } from "../lib/initial-feed";
 import { pickerOptions, resolveTown, torontoNewsrooms } from "../lib/towns";
 
 /* ---- A page for each town ----
@@ -10,6 +11,10 @@ import { pickerOptions, resolveTown, torontoNewsrooms } from "../lib/towns";
    "page not found" page. */
 
 export const dynamicParams = false;
+
+// Drawn again with the town's latest stories at most every 15 minutes
+// (app/lib/initial-feed.js)
+export const revalidate = 900;
 
 export function generateStaticParams() {
   return pickerOptions().map((t) => ({ town: t.slug }));
@@ -56,5 +61,5 @@ export async function generateMetadata({ params }) {
 
 export default async function TownPage({ params }) {
   const { town } = await params;
-  return <Home pageTown={town} />;
+  return <Home pageTown={town} initialFeed={await initialFeed(town)} />;
 }

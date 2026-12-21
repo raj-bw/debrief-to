@@ -6,7 +6,7 @@
    Served from here rather than as a fixed file so the installed app can start
    with the reader's town and theme. The page links to
    /web-app-manifest?town=newmarket&dark=1 once it knows them (see
-   SiteIcons in app/page.js), and those go into start_url. On iPhone the Home
+   SiteIcons in app/home.js), and those go into start_url. On iPhone the Home
    Screen app keeps its own storage, separate from Safari, so without this it
    would open with no town and in light mode.
 

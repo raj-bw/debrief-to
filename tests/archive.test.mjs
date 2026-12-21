@@ -63,3 +63,21 @@ test(`no more than ${NEW_TOWNS_PER_HOUR} towns join collection in one hour`, { s
   // An hour later it can join
   assert.equal(await activateTown(`test-burst-${NEW_TOWNS_PER_HOUR + 1}`, BURST_AT + 3600000), true);
 });
+
+test("a page drawn on the server never puts its town into collection, nor files anything", { skip }, async () => {
+  const { buildFeed } = await import("../app/lib/feed.js");
+  const { initialFeed } = await import("../app/lib/initial-feed.js");
+  const { resolveTown } = await import("../app/lib/towns.js");
+  const { bucketFor, shelfSizes } = await import("../app/lib/archive.js");
+  const r = await redis();
+  // A town with its own newsroom, which a reader's first visit would sign up
+  const slug = "kingston";
+  const wasActive = (await r.zScore("archive:active", slug)) !== null;
+  const buckets = resolveTown(slug).feeds.map(bucketFor);
+  const before = await shelfSizes(buckets);
+  const { body } = await buildFeed({ townSlug: slug, rangeKey: "week", archiveOnly: true });
+  await initialFeed(slug);
+  assert.equal(body.town.slug, slug);
+  if (!wasActive) assert.equal(await r.zScore("archive:active", slug), null, "the town joined collection");
+  assert.deepEqual(await shelfSizes(buckets), before, "something was filed on its shelves");
+});

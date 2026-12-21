@@ -110,8 +110,8 @@ test("standing sources have a place and a colour", () => {
 });
 
 test("the About page's standing list matches the sources", () => {
-  // app/page.js keeps its own copy (with funding labels) for the About page.
-  const page = readFileSync(new URL("../app/page.js", import.meta.url), "utf8");
+  // app/home.js keeps its own copy (with funding labels) for the About page.
+  const page = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
   const block = page.slice(page.indexOf("const PUBLISHERS = ["), page.indexOf("];", page.indexOf("const PUBLISHERS = [")));
   const onAbout = [...block.matchAll(/name: "([^"]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(onAbout, SOURCES.map((s) => s.name).sort());

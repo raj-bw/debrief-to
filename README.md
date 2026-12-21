@@ -85,8 +85,9 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
 
 | Path | What it holds |
 |---|---|
-| `app/page.js` | The site's interface, including the About page |
-| `app/[town]/page.js` | A page for each town |
+| `app/home.js` | The site's interface, including the About page |
+| `app/page.js`, `app/[town]/page.js` | The front page and a page for each town, drawn on the server with their first stories |
+| `app/lib/feed.js` | Puts a town's feed together, for `/api/feed` and for the pages |
 | `app/privacy/` | The privacy page |
 | `app/lib/sources.js` | Toronto, Ontario and Canada newsrooms |
 | `app/lib/publishers.js`, `app/lib/towns.js` | Local newsrooms and the towns they serve |
