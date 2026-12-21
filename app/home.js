@@ -7,6 +7,7 @@ import { currentPicks, pastPicks, featuredPick, PICKS_LABEL, PICKS_DAYS } from "
 import { councilPortal } from "./lib/councils";
 import { TORONTO_PORTAL } from "./lib/toronto-council";
 import { FEEDBACK_URL } from "./lib/links";
+import { storyId, viewPath, storyPath, shownTabs, STORY_ID } from "./lib/share";
 
 /* The newsrooms Debrief.TO carries. This list is the credit roll on the About
    page — it is no longer what drives the filters, because categories now
@@ -955,6 +956,11 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   // The featured pick a reader chose to hide (its address), so it stays
   // hidden on this device until the next pick
   const [pickHidden, setPickHidden] = useState(null);
+  // A story someone shared (?story=, app/lib/share.js): { id, article, state }
+  // where state is "looking", "found" or "gone"
+  const [sharedStory, setSharedStory] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
   useEffect(() => { try { setPickHidden(localStorage.getItem("cp_pickHidden")); } catch {} }, []);
   // A first visit opens on This Week; a reader's own choice is remembered
   // after that (cp_timeFilter).
@@ -994,6 +1000,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
     // The view this reader will see: compared below with the one the page
     // was drawn with
     let viewTown = pageTown || DEFAULT_TOWN, viewCats = savedCats, viewTime = "This Week";
+    let pageLabel = null;
     try { const v = localStorage.getItem("cp_timeFilter"); if (v) { setTimeFilter(v); viewTime = v; } } catch {}
     try {
       const v = JSON.parse(localStorage.getItem("cp_darkMode"));
@@ -1021,6 +1028,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         const showsTown = saved === pageTown && (label ? savedCats.includes(label) : savedCats.length === 0);
         if (!showsTown) setActiveCategories(label ? [label] : []);
         viewCats = showsTown ? savedCats : label ? [label] : [];
+        pageLabel = label;
         // Only visiting, or the town selected for this page: the filters
         // picked here aren't saved over the reader's own, which the main
         // feed needs when they go back.
@@ -1034,6 +1042,19 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
       }
       else if (!asked) setShowPicker(true);
     } catch {}
+    /* A shared link (app/lib/share.js): the tabs it asks for, and a story
+       to pin. Opening one is a visit: nothing from it is saved as the
+       reader's own. Tabs the page doesn't have are ignored (activeCats). */
+    const show = shownTabs(params.get("show"));
+    if (show.length) {
+      const cats = [...new Set([...(pageTown && pageLabel ? [pageLabel] : []), ...show])];
+      setActiveCategories(cats);
+      viewCats = cats;
+      visitingRef.current = true;
+    }
+    const askedStory = params.get("story");
+    const sharedId = askedStory && STORY_ID.test(askedStory) ? askedStory : null;
+    if (sharedId) setSharedStory({ id: sharedId, article: null, state: "looking" });
     /* The page arrived with the stories a first-time visitor sees: this
        town (Newmarket on the front page), This Week, no other filters. A
        reader whose own view differs gets the placeholders until their own
@@ -1041,7 +1062,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
     if (initialFeed) {
       const wantCats = initialFeed.chip ? [initialFeed.chip] : [];
       const sameCats = viewCats.length === wantCats.length && viewCats.every((c) => wantCats.includes(c));
-      if (resolveTown(viewTown).slug !== initialFeed.town?.slug || !sameCats || viewTime !== "This Week") {
+      if (resolveTown(viewTown).slug !== initialFeed.town?.slug || !sameCats || viewTime !== "This Week" || sharedId) {
         hasArticlesRef.current = false;
         setArticles([]);
         setPartial(false);
@@ -1222,6 +1243,28 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
     return () => { cancelled = true; };
   }, [reloadKey, townSlug, range, hydrated]);
 
+  /* A shared story is looked for in the stories loaded for this page, and
+     if it isn't among them (it's older than this view), once through the
+     town's month. Not found there: it has left the archive, or is now left
+     out, and the page says so. */
+  useEffect(() => {
+    if (!sharedStory || sharedStory.state !== "looking" || partial || loading) return;
+    const id = sharedStory.id;
+    const hit = articles.find((a) => storyId(a.link) === id);
+    if (hit) { setSharedStory({ id, article: hit, state: "found" }); return; }
+    if (range === "month") { setSharedStory({ id, article: null, state: "gone" }); return; }
+    let cancelled = false;
+    fetch(`/api/feed?town=${encodeURIComponent(townSlug)}&range=month`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled) return;
+        const older = (d?.articles || []).find((a) => storyId(a.link) === id);
+        setSharedStory({ id, article: older || null, state: older ? "found" : "gone" });
+      })
+      .catch(() => { if (!cancelled) setSharedStory({ id, article: null, state: "gone" }); });
+    return () => { cancelled = true; };
+  }, [sharedStory, partial, loading, articles, range, townSlug]);
+
   // If someone comes back to a tab that has been open for 30+ minutes
   // (common on phones), quietly load the latest articles.
   useEffect(() => {
@@ -1320,7 +1363,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
      the full list never comes, what there is shows. */
   const drawnCats = initialFeed?.chip ? [initialFeed.chip] : [];
   const onDrawnView = activeCategories.length === drawnCats.length && activeCategories.every((c) => drawnCats.includes(c))
-    && timeFilter === "This Week" && !searchQuery && resolveTown(townSlug).slug === initialFeed?.town?.slug;
+    && timeFilter === "This Week" && !searchQuery && !sharedStory && resolveTown(townSlug).slug === initialFeed?.town?.slug;
   const showLoading = loading || (partial && !onDrawnView && !feedError);
 
   /* "Now", for the page's first frame: the moment the server drew it, so the
@@ -1342,7 +1385,11 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const showFeature = Boolean(feature) && pickHidden !== feature.url;
   const bareLink = (u) => String(u || "").split(/[?#]/)[0].replace(/\/$/, "");
   const filteredAll = showingFallback ? matchesOtherFilters : timeFiltered;
-  const filtered = showFeature ? filteredAll.filter((a) => bareLink(a.link) !== bareLink(feature.url)) : filteredAll;
+  // The featured pick and a pinned shared story each show once, in their own card
+  const pinnedLink = sharedStory?.article?.link || null;
+  const filtered = showFeature || pinnedLink
+    ? filteredAll.filter((a) => !(showFeature && bareLink(a.link) === bareLink(feature.url)) && a.link !== pinnedLink)
+    : filteredAll;
 
   const visibleArticles = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
@@ -1524,6 +1571,46 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   );
 
   // The featured pick's card (see `feature` above)
+  /* Sharing (app/lib/share.js): the phone's own share menu where there is
+     one, otherwise the link is copied. Links lead to this site: the town's
+     page, with the story pinned or the sharer's other tabs on. */
+  const say = (message) => {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  };
+  const pageSlug = pageTown || resolveTown(townSlug).slug;
+  const share = async ({ path, title, text }) => {
+    const url = `${window.location.origin}${path}`;
+    if (navigator.share) {
+      try { await navigator.share({ title, text, url }); return; }
+      catch (err) { if (err?.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(url); say("Link copied"); }
+    catch { window.prompt("Copy this link:", url); }
+  };
+  const shareStory = (article) => share({
+    path: storyPath({ townSlug: pageSlug, link: article.link }),
+    title: article.title,
+    text: `${article.title} (${article.source}), on Debrief.TO`,
+  });
+  const shareView = () => {
+    const name = resolveTown(pageSlug).townName;
+    share({ path: viewPath({ townSlug: pageSlug, homeChip, activeCats }), title: `${name} news — Debrief.TO`, text: `${name} news, in one place, on Debrief.TO` });
+  };
+  // Closing the shared story takes it out of the address too
+  const closeShared = () => {
+    setSharedStory(null);
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete("story");
+      window.history.replaceState(window.history.state, "", u.pathname + u.search);
+    } catch {}
+  };
+  const shareIcon = (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>
+  );
+
   const hidePick = () => {
     setPickHidden(feature.url);
     try { localStorage.setItem("cp_pickHidden", feature.url); } catch {}
@@ -1761,11 +1848,54 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
               {refreshing ? "Updating…" : `Updated ${timeAgo(fetchedAt, renderNow)}`}
             </button>
           )}
+          {!showPicks && !showLoading && hydrated && (
+            <button onClick={shareView} aria-label="Share this page" className="share-view"
+              style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 32, padding: "4px 11px", borderRadius: 16, fontSize: 13, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: dm ? "#7FD3A8" : "#2D6A4F", border: `1px solid ${dm ? "#3E6B57" : "#CDE3D7"}` }}>
+              {shareIcon}
+              Share
+            </button>
+          )}
         </div>
 
         {showPicks && (
           <div role="note" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.55, background: dm ? "#35222A" : "#FCF0F2", border: `1px solid ${dm ? "#5A3040" : "#F0D0D7"}`, color: t.text }}>
             <strong>{PICKS_LABEL}</strong> are stories chosen by Debrief.TO as worth reading in full.
+          </div>
+        )}
+
+        {/* A story someone shared with this reader, at the top (see share.js) */}
+        {!showPicks && sharedStory?.state === "found" && sharedStory.article && (() => {
+          const a = sharedStory.article;
+          return (
+            <section aria-label={`Shared with you: ${a.title}`} className="shared-story"
+              style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 14, background: dm ? "#23302A" : "#EEF5F1", border: `1.5px solid ${dm ? "#35503F" : "#CDE3D7"}` }}>
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "2px 8px", marginBottom: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase", color: dm ? "#7FD3A8" : "#2D6A4F" }}>
+                <span>Shared with you</span>
+                <span aria-hidden="true" style={{ color: t.textMuted }}>{"·"}</span>
+                <span style={{ color: t.textSec }}>{a.source}</span>
+                {a.pubDate && <span style={{ color: t.textSec, fontWeight: 500, textTransform: "none", letterSpacing: 0 }}>{"·"} {timeAgo(a.pubDate, renderNow)}</span>}
+              </div>
+              <a href={a.link} target="_blank" rel="noopener" style={{ textDecoration: "none", color: "inherit" }}>
+                <h3 style={{ fontFamily: "'Georgia', serif", fontSize: 19, fontWeight: 700, lineHeight: 1.35, margin: "0 0 6px", color: t.title, letterSpacing: "-0.3px" }}>{a.title}</h3>
+              </a>
+              {a.description && <p style={{ fontSize: 14, lineHeight: 1.6, color: t.desc, margin: "0 0 12px" }}>{a.description}</p>}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                <a href={a.link} target="_blank" rel="noopener"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 600, textDecoration: "none", background: "#2D6A4F", color: "#FFF", border: "1.5px solid #2D6A4F" }}>
+                  Read it at {a.source}
+                </a>
+                <button onClick={closeShared}
+                  style={{ padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1.5px solid ${dm ? "#4A4A4A" : "#D4D0CA"}` }}>
+                  Close
+                </button>
+              </div>
+            </section>
+          );
+        })()}
+        {!showPicks && sharedStory?.state === "gone" && (
+          <div role="status" className="shared-gone" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.5, background: dm ? "#23302A" : "#EEF5F1", border: `1px solid ${dm ? "#35503F" : "#CDE3D7"}`, color: t.text, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ flex: 1, minWidth: 200 }}>The story shared with you has left our feed: we keep about a month of news. Here&apos;s the latest instead.</span>
+            <button onClick={closeShared} style={{ padding: "6px 12px", borderRadius: 16, fontSize: 13, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1px solid ${dm ? "#4A4A4A" : "#D4D0CA"}` }}>Close</button>
           </div>
         )}
 
@@ -1964,10 +2094,19 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                         </span>
                       )}
                     </div>
+                    <span style={{ display: "flex", flexShrink: 0, margin: "-8px -10px -8px 0" }}>
+                    {/* Shares a link to this story on Debrief.TO (share.js) */}
+                    {!showPicks && hydrated && (
+                      <button onClick={() => shareStory(article)} aria-label={`Share "${article.title}"`} className="share-story"
+                        style={{ background: "none", border: "none", cursor: "pointer", padding: "12px 8px", display: "flex", alignItems: "center", color: t.textMuted }}>
+                        {shareIcon}
+                      </button>
+                    )}
                     <button onClick={() => toggleBookmark(article)} aria-label={isBookmarked(article) ? `Remove "${article.title}" from saved` : `Save "${article.title}" to read later`}
-                      style={{ background: "none", border: "none", cursor: "pointer", padding: "12px", margin: "-8px -10px -8px 0", flexShrink: 0, transition: "color 0.15s ease", display: "flex", alignItems: "center", color: isBookmarked(article) ? "#E63956" : t.textMuted }}>
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: "12px", flexShrink: 0, transition: "color 0.15s ease", display: "flex", alignItems: "center", color: isBookmarked(article) ? "#E63956" : t.textMuted }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill={isBookmarked(article) ? "#E63956" : "none"} stroke={isBookmarked(article) ? "#2B2D5B" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                     </button>
+                    </span>
                   </div>
                   {/* rel="noopener" without "noreferrer", so the newsroom's own
                       statistics show readers arriving from debrief.to (the
@@ -2053,6 +2192,11 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           </section>
         )}
       </main>
+
+      {/* "Link copied", after sharing where there's no share menu */}
+      <div role="status" aria-live="polite" style={{ position: "fixed", left: "50%", bottom: "max(24px, env(safe-area-inset-bottom))", transform: "translateX(-50%)", zIndex: 60, pointerEvents: "none" }}>
+        {toast && <span style={{ display: "inline-block", padding: "10px 18px", borderRadius: 20, fontSize: 14, fontWeight: 500, background: dm ? "#F0EDE8" : "#1A1A1A", color: dm ? "#1A1A1A" : "#FFF", boxShadow: "0 6px 20px rgba(0,0,0,0.25)" }}>{toast}</span>}
+      </div>
 
       {/* ===== FOOTER ===== */}
       {showTop && !showPicker && (

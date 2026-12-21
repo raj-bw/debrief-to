@@ -83,7 +83,7 @@ var c=[];try{c=JSON.parse(s.getItem("cp_categories")||"[]")||[]}catch(e){}
 var town=/^\\/[a-z0-9-]+$/.test(p)&&p!=="/privacy";
 if((c.length||town)&&!q.get("view"))d.setAttribute("data-filters","1");
 var t=s.getItem("cp_town"),tf=s.getItem("cp_timeFilter"),qt=q.get("town");
-var own=(tf&&tf!=="This Week")||(town?(t===p.slice(1)&&c.length>1):((t&&t!=="newmarket")||(!t&&qt&&qt!=="newmarket")||c.length));
+var own=(tf&&tf!=="This Week")||q.get("show")||q.get("story")||(town?(t===p.slice(1)&&c.length>1):((t&&t!=="newmarket")||(!t&&qt&&qt!=="newmarket")||c.length));
 if(own&&!q.get("view"))d.setAttribute("data-own-view","1");
 }catch(e){}})();`;
 

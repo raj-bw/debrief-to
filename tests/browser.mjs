@@ -411,6 +411,61 @@ async function run({ name, width, height, phone }) {
     if (!/CBC Toronto/.test(html.match(/<meta name="description" content="([^"]*)"/)?.[1] || "")) return "the description doesn't name Toronto's newsrooms";
   }));
 
+  /* Sharing: the page is given a share menu that records what it was asked
+     to share, so the links can be checked and opened */
+  const recordShares = () => page.addInitScript(() => {
+    navigator.share = async (d) => { window.__shared = d; };
+  });
+  const lastShared = () => page.evaluate(() => window.__shared);
+
+  await check("sharing a story gives a Debrief.TO link that opens with the story pinned, once", () => asNewReader(async () => {
+    await recordShares();
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_townAsked", "1"); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    const button = page.locator("button.share-story").first();
+    await button.waitFor({ timeout: 15000 });
+    const title = (await button.getAttribute("aria-label")).replace(/^Share "/, "").replace(/"$/, "");
+    await button.click();
+    const shared = await lastShared();
+    if (!shared?.url?.startsWith(`${BASE}/newmarket?story=`)) return `shared ${shared?.url}`;
+    if (shared.title !== title) return `shared the title "${shared.title}"`;
+    // Opened by someone whose own town is Aurora
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem("cp_town", "aurora"); localStorage.setItem("cp_townAsked", "1"); localStorage.setItem("cp_categories", JSON.stringify(["Aurora"])); });
+    await page.goto(shared.url, { waitUntil: "load" });
+    const pinned = page.locator("section.shared-story");
+    await pinned.waitFor({ timeout: 15000 });
+    if (!(await pinned.innerText()).includes(title)) return "a different story is pinned";
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    const copies = await page.locator("main h3", { hasText: title }).count();
+    if (copies !== 1) return `the story shows ${copies} times`;
+    const own = await page.evaluate(() => [localStorage.getItem("cp_town"), localStorage.getItem("cp_categories")]);
+    if (own[0] !== "aurora" || own[1] !== JSON.stringify(["Aurora"])) return `the reader's own settings became ${own.join(" ")}`;
+    await pinned.getByRole("button", { name: "Close" }).click();
+    if (await pinned.count()) return "Close didn't close it";
+    if (page.url().includes("story=")) return "the story stayed in the address";
+  }));
+
+  await check("sharing a page keeps its tabs, and opening it doesn't change the reader's own", () => asNewReader(async () => {
+    await recordShares();
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_townAsked", "1"); localStorage.setItem("cp_categories", JSON.stringify(["Newmarket", "Urbanism & Transit"])); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.locator("button.share-view").click({ timeout: 15000 });
+    const shared = await lastShared();
+    if (shared?.url !== `${BASE}/newmarket?show=Urbanism%20%26%20Transit`) return `shared ${shared?.url}`;
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem("cp_town", "aurora"); localStorage.setItem("cp_townAsked", "1"); });
+    await page.goto(shared.url, { waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    if (!/· Newmarket, Urbanism & Transit/.test(await page.locator("main").innerText())) return "the tabs didn't come with the link";
+    const own = await page.evaluate(() => [localStorage.getItem("cp_town"), localStorage.getItem("cp_categories")]);
+    if (own[0] !== "aurora" || (own[1] && own[1] !== "[]")) return `the reader's own settings became ${own.join(" ")}`;
+  }));
+
+  await check("a shared story that has left the archive opens the town's page with a note", () => asNewReader(async () => {
+    await page.goto(BASE + "/newmarket?story=zzzzzzzzzz", { waitUntil: "load" });
+    await page.locator(".shared-gone").waitFor({ timeout: 20000 });
+    if (!(await page.locator(storySel).count())) return "no stories under the note";
+  }));
+
   await check("a place and a topic narrow the feed; two places widen it", async () => {
     const cards = () => page.locator(storySel).evaluateAll((els) => els.map((b) => {
       let el = b; while (el && !(el.style && el.style.borderRadius === "14px")) el = el.parentElement;
