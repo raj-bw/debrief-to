@@ -9,7 +9,7 @@ import { SOURCES } from "../app/lib/sources.js";
 import { NEWSROOM_REGION, HOMEPAGE_OVERRIDE, REGION_ORDER } from "../app/lib/regions.js";
 import { PICKS } from "../app/lib/picks.js";
 import { isPaywalled } from "../app/lib/filters.js";
-import { UNMATCHED_SERVES, townOptions, resolveTown, publisherFeeds, localNewsrooms, PLACE_COUNT } from "../app/lib/towns.js";
+import { UNMATCHED_SERVES, townOptions, pickerOptions, homeTab, resolveTown, publisherFeeds, localNewsrooms, PLACE_COUNT } from "../app/lib/towns.js";
 
 const isHttps = (u) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
 const WAYS_IN = ["urls", "wp", "village", "blox"];
@@ -64,6 +64,24 @@ test("every municipality gets at least one newsroom", () => {
   assert.ok(!towns.some((t) => t.slug === "toronto"));
   const bare = towns.filter((t) => { const r = resolveTown(t.slug); return !(r.feeds?.length || r.regionFeeds?.length); });
   assert.deepEqual(bare.map((t) => t.name), []);
+});
+
+test("Toronto is in the picker once, found by its old boroughs too, and selects the Toronto tab", () => {
+  const options = pickerOptions();
+  assert.equal(options.length, PLACE_COUNT, "every municipality, Toronto included");
+  const toronto = options.filter((t) => t.slug === "toronto");
+  assert.equal(toronto.length, 1);
+  for (const name of ["Scarborough", "Etobicoke", "North York", "East York"]) assert.ok(toronto[0].also.includes(name), name);
+  assert.match(toronto[0].sourceName, /CBC Toronto/);
+  // Picking it, or arriving with an old borough's name, gives the Toronto tab,
+  // never a second Toronto chip
+  for (const slug of ["toronto", "scarborough", "north-york"]) {
+    const town = resolveTown(slug);
+    assert.equal(town.label, null, slug);
+    assert.equal(homeTab(town), "Toronto", slug);
+  }
+  // Every other town's tab is its own label, or none
+  for (const t of townOptions()) assert.equal(homeTab(resolveTown(t.slug)), resolveTown(t.slug).label, t.slug);
 });
 
 test("an unknown town falls back to the default rather than failing", () => {
@@ -121,9 +139,9 @@ test("Editor's Picks are well formed", () => {
 
 test("no town's page address is taken by another part of the site", () => {
   const taken = new Set(["api", "go", "icons", "web-app-manifest", "sitemap.xml", "robots.txt", "favicon.ico", "_next", "_vercel"]);
-  const clash = townOptions().map((t) => t.slug).filter((s) => taken.has(s));
+  const clash = pickerOptions().map((t) => t.slug).filter((s) => taken.has(s));
   assert.deepEqual(clash, []);
-  const slugs = townOptions().map((t) => t.slug);
+  const slugs = pickerOptions().map((t) => t.slug);
   assert.equal(new Set(slugs).size, slugs.length, "two towns share an address");
 });
 

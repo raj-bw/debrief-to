@@ -1,17 +1,18 @@
 import Home from "../page";
-import { townOptions, resolveTown } from "../lib/towns";
+import { pickerOptions, resolveTown, torontoNewsrooms } from "../lib/towns";
 
 /* ---- A page for each town ----
    debrief.to/kingston, debrief.to/greater-napanee: the same site, opened on
    that town's news, with its own title and share preview, so a search for a
    town's news can find it and a link to it can be texted or posted. Every
-   municipality the town picker offers has one, made when the site is built;
-   any other address is the "page not found" page. */
+   municipality the town picker offers has one, made when the site is built,
+   Toronto included (it opens on the Toronto tab); any other address is the
+   "page not found" page. */
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return townOptions().map((t) => ({ town: t.slug }));
+  return pickerOptions().map((t) => ({ town: t.slug }));
 }
 
 // "A, B and C", the newsrooms a town's page reads, without the publisher
@@ -26,7 +27,7 @@ function newsroomList(feeds) {
 
 function townDescription(slug) {
   const town = resolveTown(slug);
-  const from = newsroomList(town.feeds);
+  const from = newsroomList(town.slug === "toronto" ? torontoNewsrooms() : town.feeds);
   const where = town.usingRegion ? `newsrooms covering ${town.regionName}` : "local newsrooms";
   return `Local news for ${town.townName}, Ontario: headlines from ${where}${from ? ` (${from})` : ""}, free and in one place. Every story links back to the newsroom that reported it.`;
 }
