@@ -22,11 +22,11 @@ const WIRE_PATHS = [
   // already carry, not a story of its own.
   "/good-morning/",
   "/local-entertainment/", "/local-sports/",
-  // TorontoToday files the same sections under /local/ instead, its daily
-  // "Things to do in Toronto" lists under /event-update/, and its events
-  // guides ("Here's where to watch Christmas film screenings in Toronto")
-  // under /local/events/.
-  "/local/sports/", "/local/arts-culture/", "/event-update/", "/local/events/",
+  // TorontoToday files the same sections under /local/ instead, and its
+  // daily "Things to do in Toronto" lists under /event-update/. Its events
+  // guides (/local/events/: "Here's where to watch Christmas film
+  // screenings in Toronto") stay, under the Toronto tab: Raj, Dec 2026.
+  "/local/sports/", "/local/arts-culture/", "/event-update/",
   // The daily cartoon runs across every Village Media site: a syndicated
   // column, which the About page says is left out.
   "/columns/cartoon-of-the-day/", "/cartoon-of-the-day/",

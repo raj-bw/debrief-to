@@ -86,8 +86,8 @@ test("daily morning posts, events lists and contest entries are left out, from e
   assert.equal(skip(plain, "https://www.oakvillenews.org/good-morning/good-morning-oakville-heres-todays-weather-13074923"), true);
   assert.equal(skip(plain, "https://www.mystratfordnow.com/161584/good-morning-december-1st-2026/", "Good Morning, December 1st 2026"), true);
   assert.equal(skip(village, "https://www.torontotoday.ca/event-update/things-to-do-in-toronto-on-dec-1-12959670", "Things to do in Toronto on Dec. 1"), true);
-  // TorontoToday's events guides; its news sections stay
-  assert.equal(skip(village, "https://www.torontotoday.ca/local/events/heres-where-to-watch-christmas-2026-film-screenings-in-toronto-13081573", "Here's where to watch Christmas 2026 film screenings in Toronto"), true);
+  // TorontoToday's events guides stay (its daily lists above don't), and so do its news sections
+  assert.equal(skip(village, "https://www.torontotoday.ca/local/events/heres-where-to-watch-christmas-2026-film-screenings-in-toronto-13081573", "Here's where to watch Christmas 2026 film screenings in Toronto"), false);
   assert.equal(skip(village, "https://www.torontotoday.ca/local/transportation-infrastructure/ttc-service-changes-holiday-period-13149511", "Be prepared: TTC service will change over the holidays"), false);
   assert.equal(skip(plain, "https://example.ca/2026/11/30/x/", "Things to do in Guelph this weekend"), true);
   assert.equal(skip(plain, "https://www.guelphtoday.com/local-news/x-1", "Enter for a chance to win 4 Tickets to the Nutcracker"), true);
