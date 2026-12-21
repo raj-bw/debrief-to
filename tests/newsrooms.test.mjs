@@ -36,10 +36,8 @@ test("feed addresses are https", () => {
   }
 });
 
-test("WordPress API entries name a category id and its slug, or take every post", () => {
+test("WordPress API entries name a category id and its slug", () => {
   for (const p of PUBLISHERS.filter((x) => x.wp)) {
-    // A small paper whose whole site is local news is read whole (Two Row Times)
-    if (p.wp.allPosts === true) { assert.match(p.wp.api, /^https:\/\/[a-z0-9.-]+$/, `${p.name}: api`); continue; }
     assert.ok(Number.isInteger(p.wp.categoryId) && p.wp.categoryId > 0, `${p.name}: categoryId`);
     assert.match(p.wp.category || "", /^[a-z0-9-]+$/, `${p.name}: category slug`);
   }

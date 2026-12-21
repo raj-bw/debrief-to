@@ -301,10 +301,7 @@ function toFeed(p) {
   };
   if (p.village) return { ...villageMedia(p.name, p.village, base.color), ...base, kind: "village" };
   if (p.blox) return { ...metroland(p.name, p.blox, base.color, null, p.owner, p.paywall), ...base };
-  if (p.wp) return {
-    ...base, kind: "wpjson", api: p.wp.api,
-    ...(p.wp.allPosts ? { allPosts: true } : { categoryId: p.wp.categoryId, category: p.wp.category }),
-  };
+  if (p.wp) return { ...base, kind: "wpjson", api: p.wp.api, categoryId: p.wp.categoryId, category: p.wp.category };
   return { ...base, urls: p.urls };
 }
 
