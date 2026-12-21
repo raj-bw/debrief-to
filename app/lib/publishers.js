@@ -98,7 +98,7 @@ export const PUBLISHERS = [
   { name: "Aylmer Express", urls: ["https://aylmerexpress.com/feed"], serves: ["Aylmer", "Malahide"] },
   { name: "Bancroft This Week", urls: ["https://www.bancroftthisweek.com/feed"], home: "Bancroft", area: "North Hastings", serves: ["Carlow/Mayo", "Faraday", "Hastings Highlands", "Limerick", "South Algonquin", "Tudor and Cashel", "Bancroft"] },
   { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], serves: ["Northern Bruce Peninsula"] },
-  { name: "Orangeville Citizen", urls: ["https://citizen.on.ca/feed"], pages: 3, area: "Dufferin County", serves: ["Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
+  { name: "Orangeville Citizen", urls: ["https://citizen.on.ca/feed"], fallback: { kind: "wpjson", api: "https://citizen.on.ca", allPosts: true }, pages: 3, area: "Dufferin County", serves: ["Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
   { name: "Shelburne Free Press", urls: ["https://shelburnefreepress.ca/feed"], serves: ["Shelburne"] },
   { name: "CK News Today", urls: ["https://cknewstoday.ca/feed"], owner: "Blackburn Media", serves: ["Chatham-Kent"] },
   { name: "Windsor News Today", urls: ["https://windsornewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Windsor", area: "Windsor-Essex", serves: ["Amherstburg", "Essex", "Kingsville", "Lakeshore", "LaSalle", "Leamington", "Pelee", "Tecumseh", "Windsor"] },
@@ -109,7 +109,6 @@ export const PUBLISHERS = [
   { name: "Eganville Leader", urls: ["https://www.eganvilleleader.ca/feed"], serves: ["Bonnechere Valley", "Killaloe, Hagarty, Richards", "North Algona Wilberforce"] },
   { name: "Exeter Lakeshore Times", urls: ["https://www.exetertoday.ca/feed"], serves: ["South Huron"] },
   { name: "Fort Frances Times", urls: ["https://fftimes.com/feed"], home: "Fort Frances", area: "Rainy River District", serves: ["Alberton", "Atikokan", "Chapple", "Dawson", "Emo", "Fort Frances", "La Vallee", "Lake of the Woods", "Morley", "Rainy River"] },
-  { name: "Haliburton Echo", urls: ["https://haliburtonecho.ca/feed"], serves: ["Algonquin Highlands", "Haliburton", "Minden Hills"] },
   { name: "The Highlander", urls: ["https://thehighlander.ca/feed"], serves: ["Algonquin Highlands", "Haliburton", "Minden Hills"] },
   { name: "Kawartha411", urls: ["https://www.kawartha411.ca/feed"], serves: ["Kawartha Lakes"] },
   { name: "Manitoulin Expositor", urls: ["https://www.manitoulin.com/feed"], area: "Manitoulin Island", serves: ["Assiginack", "Billings", "Burpee and Mills", "Gordon/Barrie Island", "Gore Bay", "Northeastern Manitoulin", "Tehkummah"] },
@@ -230,5 +229,5 @@ export const PUBLISHERS = [
   // Free weekly from Six Nations of the Grand River, owned by its publisher.
   // Six Nations isn't a municipality, so it reaches readers in the three
   // that border it.
-  { name: "Two Row Times", urls: ["https://tworowtimes.com/feed"], owner: "Garlow Media", note: "independent, owned by its publisher, Garlow Media", serves: ["Brant", "Brantford", "Haldimand"] },
+  { name: "Two Row Times", wp: { api: "https://tworowtimes.com", allPosts: true }, owner: "Garlow Media", note: "independent, owned by its publisher, Garlow Media", serves: ["Brant", "Brantford", "Haldimand"] },
 ];
