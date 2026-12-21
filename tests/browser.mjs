@@ -334,6 +334,28 @@ async function run({ name, width, height, phone }) {
     }
   };
 
+  await check("until the full list arrives, another view shows placeholders rather than a few stories", () => asNewReader(async () => {
+    // The page arrives with its first 30 stories; the full list is held back
+    // here, as on a slow connection
+    const slow = async (route) => { await sleep(3000); return route.fallback(); };
+    await page.route(/\/api\/feed/, slow);
+    try {
+      await page.goto(BASE + "/", { waitUntil: "load" });
+      await picker.waitFor({ state: "visible", timeout: 15000 });
+      await page.getByLabel("Search for your town").fill("newm");
+      await picker.getByRole("button", { name: /^Newmarket/ }).first().click();
+      await picker.waitFor({ state: "hidden", timeout: 5000 });
+      // Newmarket's tab is on now, which isn't the view the page was drawn with
+      const early = await page.locator(storySel).count();
+      if (early) return `${early} stories shown before the full list arrived`;
+      await page.locator(storySel).first().waitFor({ timeout: 15000 });
+      const n = await page.locator(storySel).count();
+      if (n < 10) return `only ${n} stories once it arrived`;
+    } finally {
+      await page.unroute(/\/api\/feed/, slow);
+    }
+  }));
+
   await check("a Toronto reader finds Toronto in the picker, by a borough's name too, and gets the Toronto tab", () => asNewReader(async () => {
     await page.evaluate(() => localStorage.setItem("cp_showSources", "true"));
     await page.goto(BASE + "/", { waitUntil: "load" });

@@ -923,6 +923,9 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   // --- Persisted state: preferences and saved articles live in localStorage (this browser only) ---
   const [articles, setArticles] = useState(initialFeed?.articles || []);
   const [loading, setLoading] = useState(!initialFeed?.articles?.length);
+  // Only the first stories the page was drawn with, until the full list
+  // arrives (see showLoading)
+  const [partial, setPartial] = useState(Boolean(initialFeed?.articles?.length));
   /* Stories come 24 at a time, with a "Show more" button rather than more
      loading on their own as you scroll: with a month of a busy town's news
      the bottom of the page (About, Privacy, Feedback) was otherwise out of
@@ -1041,6 +1044,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
       if (resolveTown(viewTown).slug !== initialFeed.town?.slug || !sameCats || viewTime !== "This Week") {
         hasArticlesRef.current = false;
         setArticles([]);
+        setPartial(false);
         setLoading(true);
       }
     }
@@ -1192,6 +1196,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         if (cancelled) return;
         const sorted = (data.articles || []).sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
         setArticles(sorted);
+        setPartial(false);
         setFetchedAt(data.fetchedAt || null);
         setArchiveInfo(data.archive || { enabled: false, days: 0 });
         setServerTown(data.town || null);
@@ -1308,6 +1313,16 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   });
   // Step 2: apply the time filter (Today / This Week / This Month); picks
   // have their own window instead (PICKS_DAYS)
+  /* Until the full list arrives, the page holds only the first stories of
+     the view it was drawn with. Any other view (another tab, a search, a
+     time range, a town picked just now) shows the placeholders meanwhile,
+     rather than the few of its stories that happen to be among those. If
+     the full list never comes, what there is shows. */
+  const drawnCats = initialFeed?.chip ? [initialFeed.chip] : [];
+  const onDrawnView = activeCategories.length === drawnCats.length && activeCategories.every((c) => drawnCats.includes(c))
+    && timeFilter === "This Week" && !searchQuery && resolveTown(townSlug).slug === initialFeed?.town?.slug;
+  const showLoading = loading || (partial && !onDrawnView && !feedError);
+
   /* "Now", for the page's first frame: the moment the server drew it, so the
      browser's first frame matches it exactly ("5h ago", which stories are
      within the week). After that, the clock. */
@@ -1733,12 +1748,12 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
             filtered by place, so it doesn't name one. */}
         <div style={{ marginBottom: 20, fontSize: 13, color: t.textSec, fontWeight: 400, letterSpacing: "0.2px", textTransform: "none", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px" }}>
           <span>
-            {!showPicks && loading
+            {!showPicks && showLoading
               ? "Loading stories…"
               : <>Showing {visibleArticles.length}{hasMore ? ` of ${filtered.length}` : ""} {showPicks ? "pick" : "article"}{filtered.length !== 1 ? "s" : ""} {"·"} {showPicks ? PICKS_LABEL : showingFallback ? "most recent" : timeFilter.toLowerCase()}
                 {!showPicks && activeCats.length > 0 && ` · ${activeCats.join(", ")}`}</>}
           </span>
-          {!showPicks && fetchedAt && !loading && (
+          {!showPicks && fetchedAt && !showLoading && (
             <button onClick={() => { setRefreshing(true); setReloadKey((k) => k + 1); }} disabled={refreshing}
               aria-label={refreshing ? "Updating stories" : `Load the latest stories, updated ${timeAgo(fetchedAt, renderNow)}`}
               style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 32, padding: "4px 11px", borderRadius: 16, fontSize: 13, fontFamily: "inherit", cursor: refreshing ? "default" : "pointer", background: "transparent", color: dm ? "#7FD3A8" : "#2D6A4F", border: `1px solid ${dm ? "#3E6B57" : "#CDE3D7"}` }}>
@@ -1829,7 +1844,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           ));
         })()}
 
-        {loading && !showPicks ? (
+        {showLoading && !showPicks ? (
           <div style={gridStyle}>
             {[...Array(6)].map((_, i) => (
               <div key={i} style={{ background: t.cardBg, border: `1px solid ${t.cardBorder}`, borderRadius: 10, overflow: "hidden" }}>
@@ -2001,7 +2016,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         )}
 
         {/* More stories, on request (see PAGE_SIZE) */}
-        {!loading && hasMore && (
+        {!showLoading && hasMore && (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "28px 0 8px" }}>
             <button onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
               style={{ padding: "12px 24px", borderRadius: 24, fontSize: 15, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", background: dm ? "#2D6A4F" : "#2D6A4F", color: "#FFF", border: "none" }}>
@@ -2012,7 +2027,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
             </span>
           </div>
         )}
-        {!loading && !hasMore && filtered.length > PAGE_SIZE && (
+        {!showLoading && !hasMore && filtered.length > PAGE_SIZE && (
           <div style={{ display: "flex", justifyContent: "center", padding: "24px 0" }}>
             <span style={{ fontSize: 13, color: t.textMuted }}>You&apos;re all caught up ✓</span>
           </div>
