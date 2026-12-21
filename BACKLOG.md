@@ -36,7 +36,10 @@ Last updated December 21, 2026.
   - The latest headlines in the page itself, drawn on the server.
   - Sharing: a share button on stories and pages, linking to Debrief.TO, and a share picture for each town.
 
-1. **Council meetings for towns not on eSCRIBE**, like Ajax and Brock. They publish their agendas some other way, so they have no council box. Each needs its own reader, one portal type at a time: see "Council systems" below for which towns use what.
+1. **Council meetings for the 293 towns without a council box.** Surveyed December 21 (docs/council-systems.md):
+   - 3 are on eSCRIBE under another name (Brock, Kingsville, The North Shore): an entry each in councils.js, after checking their meeting addresses.
+   - 89 have a public CivicWeb portal: one new reader would cover them. 17 more have CivicWeb documents only, and 6 are behind a sign-in.
+   - 178 weren't identified (Legistar, Diligent, their own websites, or something else), Ajax among them: to look at by hand, largest first.
 2. **A feed for each town for news reader apps** (`/kingston/feed.xml`). Parked by Raj: nice to have, not a priority.
 
 ## Watching
