@@ -1,7 +1,7 @@
 # Backlog
 
 Agreed with Raj, not started yet. Take an item off when it's done.
-Last updated December 2, 2026.
+Last updated December 21, 2026.
 
 ## Waiting on Raj
 
@@ -10,27 +10,34 @@ Last updated December 2, 2026.
   - Then submit `sitemap.xml`, which lists 414 pages.
   - Bing: use "Import from Google Search Console".
 - **Account security.** Two-factor login on Porkbun, GitHub, Vercel, the Redis host and the email behind them; auto-renew and Domain Lock on at Porkbun; a rule for `main` in GitHub (pull requests and passing checks required); Dependabot alerts on.
-- **The Walrus and The Napanee Beaver** are on the newsroom list but show nothing: The Walrus has refused us since October 6 (on purpose), the Napanee Beaver has been down since October 16 and its last stored stories expired November 18. Remove them, or keep them listed?
+- **Newsrooms that show nothing, or will soon.** For each, remove it, email it, or keep it listed?
+  - The Walrus refuses us, on purpose, since October 6.
+  - The Napanee Beaver drops every connection, since October 16, though its website still publishes.
+  - The Ottawa Citizen sends a block page instead of its feed, since December 5.
+  - The Bruce Peninsula Press refuses us (403).
+  - The Orangeville Citizen: every feed address is "not found", December 17. Its new feed address is unknown.
+  - Two Row Times: nothing new since November 18, on its website too.
+- **Shorter storage for towns nobody reads** (point 4 of the December 2 audit). Keep a newsroom's stories about 7 days after its towns leave collection, instead of 33: on December 21 that was 11.5 MB from 67 newsrooms, about a third of the database. The catch: a reader reopening such a town sees a thin Week and Month until collection catches up.
 - **The cron-job.org token** needs renewing by November 2, 2027 (GitHub → Settings → Developer settings → Fine-grained tokens), and paste the new one into the cron-job.org job's Authorization header.
 
 ## Ready when Raj says go
 
-- **Test every town, 25 at a time.** A read-only check of what readers see in each of the 412 towns this week, on a preview copy, without signing towns up for collection or asking Metroland's papers directly. About 20 minutes to build, then 17 batches of 1 to 2 minutes. Per town:
-  - stories this week, and how many come from the town's own newsroom rather than the region's
-  - errors, and the council box
-  - quality: junk of the kinds the archive audit flags (`/api/health?shelves=1`), the same story twice on the page, and how old the newest story is
+- **Test every town, 25 at a time, and find the missing owners.** Not started; Raj will say when.
+  - A read-only check of what readers see in each of the 413 towns this week, on a preview copy, without signing towns up for collection or asking Metroland's papers directly. About 20 minutes to build, then 17 batches of 1 to 2 minutes. Per town:
+    - stories this week, and how many come from the town's own newsroom rather than the region's
+    - errors, and the council box
+    - quality: junk of the kinds the archive audit flags (`/api/health?shelves=1`), the same story twice on the page, and how old the newest story is
+  - **Owners for the 39 local newsrooms without one**, done in the same pass, since each batch already has each town's newsrooms in front of us. The About page shows who owns or funds each newsroom; these show nothing until a source confirms the owner (the newsroom's About page, masthead or company records). Raj sees the list with its sources before anything goes on the site. On December 21: CityNews Kitchener, The Public Record, Wellington Advertiser, The Chronicle-Journal, Arnprior Today, Aylmer Express, Bancroft This Week, Bruce Peninsula Press, Shelburne Free Press, Seaway News, Countylive, Eganville Leader, Exeter Lakeshore Times, Fort Frances Times, The Highlander, Kawartha411, The Morrisburg Leader, Niagara-on-the-Lake Local, Oakville News, Woolwich Observer, The Independent, Haldimand Press, River Town Times, Southpoint Sun, NewsNow, The Meaford Independent, West Nipissing This Week, kawarthaNOW, Pembroke Today, Napanee Today, The Napanee Beaver, Strathroy Today, Renfrew Today, The Temiskaming Speaker, Kingstonist, Your Kenora, The Review, Orangeville Citizen, Manitoulin Expositor.
 
 ## Website work, most useful first
 
-1. **Show the newest Editor's Pick in the main feed.** Picks are only behind the Editor's Picks button today. Small.
-2. **Put the latest headlines in the page itself, rendered on the server.** The front page and town pages arrive as loading placeholders, and stories load afterwards. With headlines in the HTML, Google sees real local news and phones show stories sooner. Medium; worth it once the sitemap is in Search Console.
-3. **Sharing.**
-   - A share button on stories and town pages that opens the phone's own share menu.
-   - A preview image per town ("Kingston news — Debrief.TO") so shared links look local.
-   - Almost all visitors type the address, so word of mouth is how the site grows. Small to medium.
-4. **Owners for the 39 local newsrooms without one.** The About page shows who owns or funds each newsroom; these 39 show nothing until their owner is confirmed.
-5. **Council meetings for towns not on eSCRIBE**, like Ajax and Brock. They publish their agendas some other way, so they have no council box. Each needs its own reader, one portal type at a time.
-6. **A feed for each town for news reader apps** (`/kingston/feed.xml`). Parked by Raj: nice to have, not a priority.
+- **Built, in pull request #53, waiting for Raj's "push"** (take these off once it's live):
+  - The newest Editor's Pick in the main feed, for its first week (a preview: Raj decides whether it stays).
+  - The latest headlines in the page itself, drawn on the server.
+  - Sharing: a share button on stories and pages, linking to Debrief.TO, and a share picture for each town.
+
+1. **Council meetings for towns not on eSCRIBE**, like Ajax and Brock. They publish their agendas some other way, so they have no council box. Each needs its own reader, one portal type at a time: see "Council systems" below for which towns use what.
+2. **A feed for each town for news reader apps** (`/kingston/feed.xml`). Parked by Raj: nice to have, not a priority.
 
 ## Watching
 
