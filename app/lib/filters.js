@@ -22,9 +22,11 @@ const WIRE_PATHS = [
   // already carry, not a story of its own.
   "/good-morning/",
   "/local-entertainment/", "/local-sports/",
-  // TorontoToday files the same sections under /local/ instead, and its
-  // daily "Things to do in Toronto" lists under /event-update/.
-  "/local/sports/", "/local/arts-culture/", "/event-update/",
+  // TorontoToday files the same sections under /local/ instead, its daily
+  // "Things to do in Toronto" lists under /event-update/, and its events
+  // guides ("Here's where to watch Christmas film screenings in Toronto")
+  // under /local/events/.
+  "/local/sports/", "/local/arts-culture/", "/event-update/", "/local/events/",
   // The daily cartoon runs across every Village Media site: a syndicated
   // column, which the About page says is left out.
   "/columns/cartoon-of-the-day/", "/cartoon-of-the-day/",
@@ -68,7 +70,15 @@ const UNIVERSAL_SKIP_PATHS = [
 /* The daily "Good morning, Orillia! Here's today's weather!" post, which
    each site files under its own name: /good-morning/,
    /good-morning-orillia/, /good-morning-thunder-bay/... */
-const UNIVERSAL_SKIP_PATH_PATTERNS = [/^\/good-morning(?:-[a-z-]+)?\//];
+const UNIVERSAL_SKIP_PATH_PATTERNS = [
+  /^\/good-morning(?:-[a-z-]+)?\//,
+  /* Video clips, livestreams and podcast episodes, filed under a section of
+     their own wherever a newsroom carries them: Xtra's /video/, National
+     Observer's /podcast/, SooToday's /videos/ (council livestreams), CBC's
+     /player/. The same sections the archive audit counts as video or audio
+     (audit.js). A written story about a video stays: it is filed as news. */
+  /\/(?:player|video|videos|watch|podcasts?|audio|listen)\//,
+];
 /* Notices a newsroom labels as such in its own feed: the classifieds pages
    of a community paper (the Wellington Advertiser files each death notice,
    "In Memoriam", "Card of Thanks" and birthday notice under one of these),

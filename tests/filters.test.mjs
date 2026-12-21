@@ -86,6 +86,9 @@ test("daily morning posts, events lists and contest entries are left out, from e
   assert.equal(skip(plain, "https://www.oakvillenews.org/good-morning/good-morning-oakville-heres-todays-weather-13074923"), true);
   assert.equal(skip(plain, "https://www.mystratfordnow.com/161584/good-morning-december-1st-2026/", "Good Morning, December 1st 2026"), true);
   assert.equal(skip(village, "https://www.torontotoday.ca/event-update/things-to-do-in-toronto-on-dec-1-12959670", "Things to do in Toronto on Dec. 1"), true);
+  // TorontoToday's events guides; its news sections stay
+  assert.equal(skip(village, "https://www.torontotoday.ca/local/events/heres-where-to-watch-christmas-2026-film-screenings-in-toronto-13081573", "Here's where to watch Christmas 2026 film screenings in Toronto"), true);
+  assert.equal(skip(village, "https://www.torontotoday.ca/local/transportation-infrastructure/ttc-service-changes-holiday-period-13149511", "Be prepared: TTC service will change over the holidays"), false);
   assert.equal(skip(plain, "https://example.ca/2026/11/30/x/", "Things to do in Guelph this weekend"), true);
   assert.equal(skip(plain, "https://www.guelphtoday.com/local-news/x-1", "Enter for a chance to win 4 Tickets to the Nutcracker"), true);
   assert.equal(skip(plain, "https://example.ca/x/", "TGIF: Win $100 Gift Card from Molly Maid"), true);
@@ -120,6 +123,19 @@ test("Toronto Star's highway closures and weekly crime maps, TBNewsWatch's newsc
   assert.equal(skip(aptn, "https://www.aptnnews.ca/national-news/federal-government-announces-overhaul-to-nutrition-north-canada/", "Federal government announces overhaul to Nutrition North Canada"), false);
   const no = { name: "National Observer" };
   assert.equal(skip(no, "https://www.nationalobserver.com/2026/11/27/news/mark-carney-climate-denier-join-us-live-debate", "Is Mark Carney a climate denier? Join us for a live debate"), true);
+});
+
+test("video clips, livestreams and podcast episodes are left out, from every newsroom (December 2026)", () => {
+  const xtra = { name: "Xtra" }, no = { name: "National Observer" }, soo = { name: "SooToday", kind: "village" };
+  assert.equal(skip(xtra, "https://xtramagazine.com/video/priyanka-documentary-285894"), true);
+  assert.equal(skip(no, "https://www.nationalobserver.com/podcast/power-lines/where-did-climate-politics-go-wrong"), true);
+  assert.equal(skip(soo, "https://www.sootoday.com/videos/city-council/live-dec-7-city-council-13102814"), true);
+  assert.equal(skip(plain, "https://example.ca/podcasts/episode-12/"), true);
+  assert.equal(skip(plain, "https://example.ca/audio/council-recording/"), true);
+  // Written stories stay, even with "video" in the headline or the address
+  assert.equal(skip(village, "https://www.newmarkettoday.ca/local-news/video-surreal-newmarket-students-win-national-songwriting-contest-13093677"), false);
+  assert.equal(skip(xtra, "https://xtramagazine.com/culture/tv-representation-285421", "Video: LGBTQ2S+ representation on TV"), false);
+  assert.equal(skip(no, "https://www.nationalobserver.com/2026/12/01/news/neighbourhood-watch-program-returns"), false);
 });
 
 test("a local CBC station keeps only its own desk's stories", () => {

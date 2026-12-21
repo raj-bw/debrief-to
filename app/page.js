@@ -756,7 +756,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
             <li>press releases, sponsored content and contests</li>
             <li>event listings, round-ups and daily morning posts</li>
             <li>automatic notices, such as highway closures and weekly crime maps</li>
-            <li>video clips and newscasts</li>
+            <li>video clips, podcasts and newscasts</li>
             <li>lottery results</li>
             <li>columns that run in many papers at once</li>
           </ul>
