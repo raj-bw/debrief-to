@@ -508,6 +508,17 @@ async function run({ name, width, height, phone }) {
     await card.waitFor({ timeout: 5000 });
     const copies = await page.locator(`main a[href="${pick.url}"]`).count();
     if (copies !== 1) return `the pick's story is linked ${copies} times`;
+    // Outside photos are blocked here, so the pick's photo fails to load: the
+    // card should then go without it, not show the browser's broken picture
+    if (pick.image) {
+      await card.scrollIntoViewIfNeeded();
+      const settled = await page.waitForFunction(() => {
+        const img = document.querySelector("section.pick-feature img");
+        return !img || (img.complete && img.naturalWidth > 0);
+      }, null, { timeout: 5000 }).then(() => true, () => false);
+      if (!settled) return "the pick's photo didn't load and its broken picture still shows";
+      if (!(await card.locator("h3").count())) return "the card lost its headline when the photo failed";
+    }
     await card.getByRole("button", { name: /^Hide this/ }).click();
     await page.reload({ waitUntil: "load" });
     await page.locator(storySel).first().waitFor({ timeout: 15000 });

@@ -956,6 +956,9 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   // The featured pick a reader chose to hide (its address), so it stays
   // hidden on this device until the next pick
   const [pickHidden, setPickHidden] = useState(null);
+  // The featured pick's photo, if it wouldn't load (its address): the card
+  // then goes without it, rather than showing the browser's broken picture
+  const [pickPhotoFailed, setPickPhotoFailed] = useState(null);
   // A story someone shared (?story=, app/lib/share.js): { id, article, state }
   // where state is "looking", "found" or "gone"
   const [sharedStory, setSharedStory] = useState(null);
@@ -1619,8 +1622,9 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const pickCardEl = showFeature && (
     <section aria-label={`${PICKS_LABEL}: ${feature.title}`} className="pick-feature"
       style={{ gridColumn: "1 / -1", background: dm ? "#35222A" : "#FCF0F2", border: `1.5px solid ${dm ? "#5A3040" : "#F0D0D7"}`, borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "flex-start", gap: 16 }}>
-      {feature.image && (
+      {feature.image && pickPhotoFailed !== feature.image && (
         <img src={cardImage(feature.image)} alt="" loading="lazy" decoding="async" className="pick-feature-img"
+          onError={() => setPickPhotoFailed(feature.image)}
           style={{ width: 132, height: 99, objectFit: "cover", borderRadius: 10, flexShrink: 0, background: dm ? "#2A1D23" : "#F6E3E7" }} />
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
