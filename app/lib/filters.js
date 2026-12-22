@@ -114,6 +114,14 @@ const POSTMEDIA_SKIP_PATHS = [
 // "WARMINGTON: ...", "LILLEY: ..." — the house style for a syndicated column.
 const COLUMN_TITLE = /^[A-Z][A-Z'’.\-]{2,}(?:\s+[A-Z][A-Z'’.\-]{2,})?\s*:/;
 
+/* My Broadcasting's radio stations ("My Stratford Now" and the rest) post
+   their own on-air contests in the news feed, named in title case and
+   ending in "Contest" ("Secret Santa Word of the Day Contest"). Their news
+   is written in sentence case, so a story about a contest ("...top a strong
+   field in tree decorating contest") keeps its small c and stays. Their
+   giveaways ("...Giftcard Giveaway!") are caught for every newsroom below. */
+const STATION_CONTEST_TITLE = /\bContest!?\s*$/;
+
 /* Words that mean the same thing on any platform. A WordPress independent
    often files everything under a flat date path, so there is no section to
    read — the only signal left is how the newsroom labelled the piece. Kept
@@ -181,6 +189,9 @@ const SKIP_TITLES = {
   "National Observer": [/\bjoin us for a live\b/i, /\bsubscriber-exclusive event\b/i],
   // The weekly e-edition is a link to the whole paper, not a story
   "NewsNow": [/^newsnow e-edition\b/i],
+  // Likewise its twice-weekly e-editions, for members only ("The Speaker –
+  // December 16, 2026", "The Weekender – December 18, 2026")
+  "The Temiskaming Speaker": [/^the (speaker|weekender)\s*[–—-]\s*[a-z]+\.? \d{1,2},? \d{4}\s*$/i],
   // Event round-ups, and the county's paid "Local Advantage" series
   "kawarthaNOW": [/^(encore|nightlife)NOW\b/i, /^the local advantage\b/i],
   // Daily gas price posts, should one ever be filed as news (their daily
@@ -229,6 +240,7 @@ export function shouldSkip(src, article) {
   if (src.kind === "metroland" && METROLAND_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (src.owner === "Postmedia" && POSTMEDIA_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (src.owner === "Postmedia" && COLUMN_TITLE.test(article.title || "")) return true;
+  if (src.owner === "My Broadcasting Corporation" && STATION_CONTEST_TITLE.test(article.title || "")) return true;
   if (UNIVERSAL_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (UNIVERSAL_SKIP_PATH_PATTERNS.some((re) => re.test(path))) return true;
   /* A local CBC station keeps only its own desk's stories. Its feed also
