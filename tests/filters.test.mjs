@@ -98,6 +98,24 @@ test("daily morning posts, events lists and contest entries are left out, from e
   assert.equal(skip(plain, "https://example.ca/x/", "Good Morning America host visits Barrie"), false);
 });
 
+test("The Temiskaming Speaker's e-editions and My Broadcasting's station contests are left out (December 2026)", () => {
+  const speaker = { name: "The Temiskaming Speaker" };
+  assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-speaker-december-16-2026/", "The Speaker – December 16, 2026"), true);
+  assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-weekender-december-18-2026/", "The Weekender – December 18, 2026"), true);
+  // Its stories stay, and so does anything else called "The Speaker"
+  assert.equal(skip(speaker, "https://speaker.northernontario.ca/upgrades-to-aging-arena-a-can-of-worms/", "Upgrades to aging arena a ‘can of worms’"), false);
+  assert.equal(skip(plain, "https://example.ca/x/", "The Speaker – December 16, 2026"), false);
+  const stratford = { name: "My Stratford Now", owner: "My Broadcasting Corporation" };
+  const bancroft = { name: "My Bancroft Now", owner: "My Broadcasting Corporation" };
+  // The station's own contest, named in title case
+  assert.equal(skip(stratford, "https://www.mystratfordnow.com/121330/secret-santa-word-of-the-day-contest/", "Secret Santa Word of the Day Contest"), true);
+  // Stories about contests, written as headlines, stay
+  assert.equal(skip(stratford, "https://www.mystratfordnow.com/161393/holiday-contest-to-educate-communities-on-fire-safety/", "Holiday contest to educate communities on fire safety"), false);
+  assert.equal(skip(bancroft, "https://www.mybancroftnow.com/75749/news/community/x/", "Happy Hilly Hikers top a strong field in tree decorating contest"), false);
+  // Other newsrooms are untouched by the station rule
+  assert.equal(skip(plain, "https://example.ca/x/", "Stratford Students Win Provincial Speech Contest"), false);
+});
+
 test("obituaries are left out from independents too, by address, headline or the paper's own category", async () => {
   assert.equal(skip(plain, "https://www.oakvillenews.org/obituaries/newbold-christine-13073271", "NEWBOLD, Christine"), true);
   assert.equal(skip(plain, "https://tworowtimes.com/obituaries/laura-joy-mcnaughton/", "Laura Joy McNaughton"), true);
