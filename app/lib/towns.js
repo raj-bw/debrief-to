@@ -508,6 +508,49 @@ export function pickerOptions() {
   return [...townOptions(), toronto].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/* ---- Finding a town by typing ----
+   The list answers to a town's own name, best match first: the name itself,
+   then names that start with what was typed, then names with a word that
+   does ("York" finds North York, in Toronto's row). It used to look at the
+   region each town sits in as well, all in one alphabetical list, so
+   "Ottawa" came fourteenth of sixteen, below towns in the Upper Ottawa
+   Valley.
+
+   Only when no name starts that way does it look further: inside words
+   ("burg"), and then at regions, so "Peel" still finds Brampton, Caledon
+   and Mississauga. `area` says that is what happened.
+
+   Accents, periods, hyphens and "Saint" don't matter: "St Catharines",
+   "sault saint marie" and "niagara on the lake" all find their town. */
+const typed = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f'\u2019]/g, "").toLowerCase()
+  .replace(/[^a-z0-9]+/g, " ").replace(/\b(?:saint|sainte|ste)\b/g, "st").trim();
+const NAME = 0, STARTS = 1, WORD = 2, INSIDE = 3, NO = 4;
+function howClose(name, q) {
+  const n = typed(name);
+  if (n === q) return NAME;
+  if (n.startsWith(q)) return STARTS;
+  if (` ${n}`.includes(` ${q}`)) return WORD;
+  return n.includes(q) ? INSIDE : NO;
+}
+
+export function searchTowns(options, query) {
+  const q = typed(query);
+  if (!q) return { towns: options, area: false };
+  const found = options.map((town) => {
+    const own = howClose(town.name, q);
+    // Toronto's old boroughs; `via` is the one that matched, for its row
+    const [via, also] = (town.also || []).map((n) => [n, howClose(n, q)]).sort((a, b) => a[1] - b[1])[0] || [null, NO];
+    return { town: also < own ? { ...town, via } : town, close: Math.min(own, also) };
+  });
+  const upTo = (limit) => found.filter((f) => f.close <= limit).sort((a, b) => a.close - b.close).map((f) => f.town);
+  for (const limit of [WORD, INSIDE]) {
+    const towns = upTo(limit);
+    if (towns.length) return { towns, area: false };
+  }
+  const near = options.filter((t) => howClose(t.regionName, q) <= WORD);
+  return { towns: near, area: near.length > 0 };
+}
+
 /* Who owns the local newsrooms, across the whole province — for the About
    page, so the answer to "who is behind all this" doesn't depend on which
    town the reader happens to have picked. */

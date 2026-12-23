@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
-import { pickerOptions, DEFAULT_TOWN, resolveTown, homeTab, localNewsrooms } from "./lib/towns";
+import { pickerOptions, searchTowns, DEFAULT_TOWN, resolveTown, homeTab, localNewsrooms } from "./lib/towns";
 import { REGION_ORDER, NEWSROOM_REGION, HOMEPAGE_OVERRIDE } from "./lib/regions";
 import { currentPicks, pastPicks, featuredPick, PICKS_LABEL, PICKS_DAYS } from "./lib/picks";
 import { councilPortal } from "./lib/councils";
@@ -344,15 +344,10 @@ function TownPicker({ dm, onPick, onSkip }) {
   // Escape is the same as Skip: nothing changes
   useDialog(dialogRef, onSkip);
   const options = useMemo(() => pickerOptions(), []);
-  const q = query.trim().toLowerCase();
-  // Toronto's old boroughs (Scarborough, North York...) find Toronto, and
-  // its row says which one matched, so "Scarborough" doesn't look ignored
-  const alsoMatch = (t) => (q && t.also ? t.also.find((n) => n.toLowerCase().includes(q)) : null);
+  const q = query.trim();
   // Every town, always — the list scrolls. Showing only the first handful made
   // it look like those were the only places on offer.
-  const matches = q
-    ? options.filter((t) => t.name.toLowerCase().includes(q) || t.regionName.toLowerCase().includes(q) || alsoMatch(t))
-    : options;
+  const { towns: matches, area } = useMemo(() => searchTowns(options, q), [options, q]);
   /* All 412 rows at once held up a phone's first visit by about a second,
      with the dialog itself waiting behind them. So the first screenful
      comes at once and the rest a moment later, drawn in the background
@@ -396,7 +391,9 @@ function TownPicker({ dm, onPick, onSkip }) {
             style={{ "--focus-ring": dm ? "#7FD3A8" : "#2D6A4F", width: "100%", boxSizing: "border-box", border: `1px solid ${c.inputBorder}`, borderRadius: 24, padding: "12px 18px", fontSize: 15, fontFamily: "inherit", background: c.inputBg, color: c.text, outline: "none" }}
           />
           <p style={{ fontSize: 12, color: c.muted, margin: "10px 2px 0" }}>
-            {q
+            {area
+              ? `No town has that name. Towns in that area \u2014 ${matches.length}`
+              : q
               ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}`
               : `Every municipality in Ontario \u2014 ${options.length}`}
           </p>
@@ -415,7 +412,8 @@ function TownPicker({ dm, onPick, onSkip }) {
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                 <span style={{ fontSize: 15.5, fontWeight: t.tier === "town" ? 600 : 500, color: t.tier === "province" ? c.muted : c.text }}>
                   {t.name}
-                  {alsoMatch(t) && !t.name.toLowerCase().includes(q) && <span style={{ fontWeight: 400, color: c.muted }}> (includes {alsoMatch(t)})</span>}
+                  {/* Toronto's old boroughs: which one matched, so "Scarborough" doesn't look ignored */}
+                  {t.via && <span style={{ fontWeight: 400, color: c.muted }}> (includes {t.via})</span>}
                 </span>
                 <span className="town-row-source" style={{ fontSize: 12, color: c.muted, textAlign: "right", flexShrink: 0, maxWidth: "58%" }}>
                   {t.tier === "town"

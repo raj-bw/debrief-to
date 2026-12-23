@@ -12,24 +12,34 @@ if (!archiveEnabled()) { console.error("Set REDIS_URL to a test Redis first."); 
 
 const HOUR = 3600e3;
 const words = ["Council", "Library", "Transit", "School board", "Housing", "Park", "Budget", "Hospital", "Festival", "Bridge"];
-const items = (host, n, everyHours, prefix = "local-news") => Array.from({ length: n }, (_, i) => ({
-  title: `${words[i % words.length]} update number ${i + 1}`,
-  link: `https://${host}/${prefix}/test-story-${i + 1}`,
-  isoDate: new Date(Date.now() - (i + 1) * everyHours * HOUR).toISOString(),
-  contentSnippet: `A made-up story for the site's own checks, number ${i + 1}.`,
-  enclosure: { url: `https://images.test/photo-${i % 5}.png` },
-}));
+/* Each story is about something of its own, in words no other story has. Two
+   newsrooms with one story between them would be folded into a single card. */
+const SYLLABLES = "ba ce di fo gu ha je ki lo mu na pe ri so tu va we yo zu ny".split(" ");
+const invented = (n) => {
+  const k = (n * 3797) % 8000;         // 3797 is prime, so no two n below 8000 give the same word
+  return [k % 20, Math.floor(k / 20) % 20, Math.floor(k / 400)].map((d) => SYLLABLES[d]).join("");
+};
+const items = (host, n, everyHours, newsroom, prefix = "local-news") => Array.from({ length: n }, (_, i) => {
+  const id = newsroom * 100 + i + 1;
+  return {
+    title: `${words[i % words.length]}: the ${invented(id)} and the ${invented(id + 4000)}`,
+    link: `https://${host}/${prefix}/test-story-${i + 1}`,
+    isoDate: new Date(Date.now() - (i + 1) * everyHours * HOUR).toISOString(),
+    contentSnippet: `Made up for the site's checks: somebody finds a ${invented(id + 2000)}.`,
+    enclosure: { url: `https://images.test/photo-${i % 5}.png` },
+  };
+});
 
 const town = resolveTown("newmarket");
 let added = 0;
 for (const src of town.feeds) {
   const host = new URL(src.urls?.[0] || "https://www.newmarkettoday.ca").host;
-  const built = buildArticles({ ...src, place: "home" }, items(host, 40, 15), { limit: 60 });
+  const built = buildArticles({ ...src, place: "home" }, items(host, 40, 15, SOURCES.length), { limit: 60 });
   added += (await storeArticles(bucketFor(src), src.name, built)).added;
 }
-for (const s of SOURCES) {
+for (const [k, s] of SOURCES.entries()) {
   const host = new URL(s.urls[0]).host;
-  added += (await storeArticles("shared", s.name, buildArticles(s, items(host, 3, 20, "news"), { limit: 60 }))).added;
+  added += (await storeArticles("shared", s.name, buildArticles(s, items(host, 3, 20, k, "news"), { limit: 60 }))).added;
 }
 // One story two standing sources both covered, which the feed folds into a
 // single card that links to the other's version

@@ -9,137 +9,211 @@ import PLACES from "./ontario-places.json";
    So matching stories are folded into one card, and the card says who else
    covered it.
 
-   How the matching works: not by how many words two headlines share, which
-   in testing matched "Toronto wants..." to "Toronto wants..." about entirely
-   unrelated things. It works on shared *rare* proper nouns. "Chow",
-   "Stronach", "Metrolinx" are signal. "Toronto", "Ontario", "York", "City"
-   are noise and caused every false match we saw. Rarity is measured against
-   the articles actually in front of us, so it adapts on its own: on a day
-   when everything is about one name, that name stops counting as rare.
+   How the matching works: by how much two stories have in common, headline
+   and summary together, each shared word counting for as much as it is
+   unusual that week. "Orangutan" says a lot about which story this is;
+   "police", "Toronto" and, in the week everyone writes about one, a
+   premier's name say little. The more hours lie between two stories, the
+   more they must share: newsrooms covering one event mostly publish within
+   a few hours of each other, and stories a day or two apart that sound
+   alike are usually two events.
 
-   Two headlines need two signals in common, a rare name and another name or
-   uncommon word, within 48 hours of each other, before they are called the
-   same story. One shared name is not enough — two unrelated stories can both
-   mention a premier. ---- */
+   It used to read headlines alone, and look for unusual names in both. Two
+   stories with "Christmas" and "tree" in the headline became one card, so
+   did a London COVID story and Toronto's mpox outbreak, and many stories
+   that several newsrooms really had covered stayed apart, each having put
+   it in its own words. Judged by hand on a month of real pages (December
+   2026), about one pairing in seven was wrong or loose. Now about one in
+   thirty is loose, two sides of one event for the most part, and none was
+   plainly wrong, in the eight towns this was tuned on or in eight others.
 
-// Words that look like proper nouns but tell us nothing about which story
-// this is. Places we cover, and the furniture of headline writing.
-const NOISE = new Set([
-  "toronto", "ontario", "york", "canada", "canadian", "canadians", "gta",
-  "newmarket", "aurora", "markham", "vaughan", "barrie", "ottawa", "hamilton",
-  "city", "town", "region", "regional", "council", "province", "provincial",
-  "federal", "national", "nation", "nations", "police", "siu", "opp", "rcmp", "court", "mayor", "premier", "minister",
-  "the", "a", "an", "new", "news", "this", "that", "what", "why", "how",
-  "here", "there", "after", "before", "first", "last", "next", "more", "most",
-  "opinion", "analysis", "update", "report", "reports", "says", "said",
-  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-  "january", "february", "march", "april", "may", "june", "july", "august",
-  "september", "october", "november", "december",
-  "street", "road", "avenue", "west", "east", "north", "south",
-  "project", "plan", "program", "budget", "government", "people", "residents",
-  // Ordinary words that only ever look like names because they start a headline
-  "report", "study", "video", "photos", "watch", "breaking", "exclusive",
-  "inside", "meet", "local", "man", "woman", "men", "women", "family",
-  "families", "students", "school", "schools", "hospital", "fire", "crash",
-  "driver", "home", "homes", "group", "board", "staff", "work", "world",
-  "year", "years", "week", "weeks", "day", "days", "time", "times",
-  "one", "two", "three", "four", "five", "six", "some", "many", "several",
-  "both", "all", "not", "now", "then", "later", "again", "still", "just",
-  "even", "also", "but", "and", "for", "with", "from", "into", "over",
-  "under", "about", "across", "among", "between", "during", "without",
-  "within", "around", "through", "when", "which", "who", "whose", "will",
-  "can", "could", "should", "would", "may", "might", "must", "has", "have",
-  "was", "were", "are", "its", "their", "your", "our", "his", "her",
-  // Election season: every race's headline has these, whatever the race
-  "election", "elections", "vote", "votes", "voters", "voting", "ballot",
-  "candidate", "candidates", "ward", "wards", "race", "campaign", "results",
-]);
+   A wrong match hides a story and a missed one only repeats it, so in doubt
+   two stories stay apart. ---- */
 
-// Every Ontario town, city and district is a place we cover, whatever the
-// reader's own ("London", "Thunder Bay"), so none of them says which story.
-const PLACE_NAMES = new Set([...PLACES.divisions, ...PLACES.places.map(([name]) => name)].map((p) => p.toLowerCase()));
+const HOUR = 3600 * 1000;
+const FORTY_EIGHT_HOURS = 48 * HOUR;   // further apart, only a word-for-word copy matches
+const ALIKE = 0.37;                    // how alike two stories must be, from 0 to 1...
+const PER_HOUR = 0.004;                // ...and this much more for each hour between them
+const ELSEWHERE = 0.15;                // ...and this much more when they name different towns
+const GROUP_ALIKE = 0.33;              // what two groups must average, story by story, to join
+const SUMMARY_WEIGHT = 0.6;            // a word in the summary alone, against one in the headline
+const WORDS_IN_COMMON = 3;             // fewer than this is chance (one more if either has no summary)
+const QUIET_STORIES = 400;             // see weigh()
 
-const FORTY_EIGHT_HOURS = 48 * 60 * 60 * 1000;
-const THIRTY_SIX_HOURS = 36 * 60 * 60 * 1000;
-// Headlines with no name in common: the same story only if they share at
-// least this many uncommon words, and those make up this much of the
-// shorter headline's.
-const WORDS_ALONE_MIN = 4;
-const WORDS_ALONE_SHARE = 0.75;
-// A name in more stories than this over a few days isn't one story's
-const RARE_AT_LEAST = 5;
-const RARE_AT_MOST = 12;
-const SAME_HEADLINE = 1000;
+// Words that say nothing about which story this is
+const FILLER = new Set(`a an the of to in on at by for from with and or but nor so as is are was were be been being
+  it its this that these those there here he she they them his hers her their our your my we you i who whom whose
+  which what when where why how not no do does did done has have had having can could will would shall should may
+  might must if then than too very just also more most much many some any all both each few other another such only
+  own same into over under about across after before again against between during without within through while up
+  down out off get gets got go goes going make makes made take takes took say says said tell told first last new
+  amid via per`.split(/\s+/));
 
-/* The names in a headline, as whole entities rather than loose words.
-   "Doug Ford" is one name, not two — counting it as two was enough on its own
-   to fold together two unrelated stories that happened to mention the same
-   premier.
+// "Two dead" and "2 dead", "$1.4B" and "$1.4 billion"
+const NUMBERS = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", second: "2nd", third: "3rd" };
+const SCALES = { b: "billion", bn: "billion", m: "million", k: "thousand" };
 
-   Consecutive capitalised words are joined into a single entity. A run longer
-   than three words is not a name at all, it is a headline written in Title
-   Case, so those are broken back up into individual words.
-
-   The first word of a headline counts like any other: "Stronach verdict
-   delivered..." carries its whole signal in the word that happens to start the
-   sentence. The noise list, plus the rarity test, is what keeps ordinary
-   sentence-starters ("Police", "Residents", "Report") out. */
-function properNouns(title) {
-  const tokens = String(title || "").split(/[^A-Za-z0-9'\u2019-]+/).filter(Boolean);
-  const out = new Set();
-  let run = [];
-  const flush = () => {
-    if (run.length === 0) return;
-    const kept = run.filter((w) => w.length >= 3 && !NOISE.has(w.toLowerCase()));
-    if (kept.length === 0) { run = []; return; }
-    if (run.length > 3) kept.forEach((w) => { if (!PLACE_NAMES.has(w.toLowerCase())) out.add(w.toLowerCase()); });  // Title Case headline
-    else {
-      const name = kept.map((w) => w.toLowerCase()).join(" ");
-      if (!PLACE_NAMES.has(name)) out.add(name);
-    }
-    run = [];
-  };
-  for (const w of tokens) {
-    if (/^[A-Z]/.test(w)) run.push(w);
-    else flush();
-  }
-  flush();
-  return out;
+// "Charged", "charges" and "charging" are one word here
+function stem(w) {
+  if (/^\d/.test(w)) return w;
+  const undouble = (x) => x.replace(/([bdfgmnprt])\1$/, "$1");
+  if (w.length > 4 && w.endsWith("ies")) w = w.slice(0, -3) + "y";
+  else if (w.length > 4 && /(ss|sh|ch|x)es$/.test(w)) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith("s") && !/(ss|us|is)$/.test(w)) w = w.slice(0, -1);
+  if (w.length > 5 && w.endsWith("ing")) w = undouble(w.slice(0, -3));
+  else if (w.length > 4 && w.endsWith("ed")) w = undouble(w.slice(0, -2));
+  return w.length > 4 && w.endsWith("e") ? w.slice(0, -1) : w;
 }
 
-// One headline's "Frank Stronach" is another's "Stronach"
-const surname = (name) => name.slice(name.lastIndexOf(" ") + 1);
-const sameName = (a, b) => a === b || (surname(a) === surname(b) && (!a.includes(" ") || !b.includes(" ")));
+function wordsIn(text) {
+  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/(\d),(?=\d{3})/g, "$1")
+    .replace(/(\d)\s?(bn|b|m|k)\b/g, (_, d, s) => `${d} ${SCALES[s]}`)
+    .replace(/(\d)\.(?=\d)/g, "$1_")
+    .replace(/['\u2019]s\b/g, "").replace(/['\u2019]/g, "")
+    .split(/[^a-z0-9_]+/)
+    .filter((w) => w && (w.length > 1 || /\d/.test(w)) && !FILLER.has(w))
+    .map((w) => NUMBERS[w] || stem(w));
+}
 
-/* The ordinary words of a headline — no capitals required — that are long
-   enough to carry meaning. These are the second signal. A shared name says
-   two headlines are about the same *person*; a shared subject word is what
-   says they are about the same *event*. "Doug Ford announces hospital
-   funding" and "Doug Ford defends highway plan" share the politician and
-   nothing else, and should not be folded together. */
-const COMMON = new Set([
-  "about", "after", "again", "against", "among", "another", "around", "because",
-  "before", "being", "between", "could", "during", "every", "first", "found",
-  "from", "further", "going", "great", "into", "issue", "issues", "large",
-  "later", "local", "makes", "making", "might", "more", "most", "moves", "never",
-  "other", "over", "people", "plans", "public", "really", "residents", "saying",
-  "says", "should", "since", "small", "some", "still", "such", "take", "takes",
-  "than", "that", "their", "them", "then", "there", "these", "they", "thing",
-  "things", "think", "this", "those", "three", "through", "time", "under",
-  "until", "using", "very", "want", "wants", "week", "were", "what", "when",
-  "where", "which", "while", "will", "with", "without", "would", "year", "years",
-  "could", "before", "already", "amid", "ahead", "across",
-]);
-function contentWords(title) {
-  const words = String(title || "").split(/[^A-Za-z0-9'\u2019-]+/).filter(Boolean);
-  const out = new Set();
-  for (const w of words) {
-    if (w.length < 5) continue;
-    const lower = w.toLowerCase();
-    if (COMMON.has(lower) || NOISE.has(lower) || PLACE_NAMES.has(lower)) continue;
-    out.add(lower);
+// WordPress ends its summaries with "The post <headline> appeared first on..."
+const summaryOf = (a) => String(a.description || "").replace(/\s*The post .*$/s, "");
+
+/* ---- Same thing, different town ----
+   Two Santa parades on one mild Saturday, or the police watchdog clearing
+   an officer in Kingston and one in Toronto, read almost alike. When each
+   story names a town and they have none in common, they must be more alike
+   still. A town and its region go together (Whitby and Durham), and so do
+   Toronto and its old boroughs.
+
+   Left out: townships whose names are everyday words or people's (Strong,
+   James, Erin), and any name followed by a street word or an institution's
+   ("Kingston Road" is in Toronto). */
+const NOT_PLACES = new Set(["King", "Prince", "Prince Edward", "Strong", "James", "Tiny", "Tay", "Lincoln", "Loyalist", "Armstrong",
+  "Johnson", "Russell", "Erin", "Marathon", "Spanish", "Dawson", "Hudson", "Harris", "Perry", "Casey", "Chisholm", "Harley", "Hilton",
+  "Horton", "O'Connor", "McDougall", "Coleman", "Baldwin", "Calvin", "Jocelyn", "Joly", "Laird", "Gauthier", "McGarry", "McKellar",
+  "Montague", "Kearney", "Whitestone", "Armour", "Cobalt", "Emo", "Limerick", "Faraday", "Dorion", "Billings", "The Nation", "Carling",
+  "Champlain", "Clearview", "Warwick", "Augusta", "Alberton", "Morley", "Wellesley", "Essex", "St. Clair", "St. Joseph", "Brant"]);
+const REGION_OF = new Map(PLACES.places.filter(([name]) => !NOT_PLACES.has(name)).map(([name, division]) => [name, PLACES.divisions[division]]));
+for (const borough of ["Scarborough", "Etobicoke", "North York", "East York"]) REGION_OF.set(borough, "Toronto");
+for (const name of ["Niagara", "Durham", "Peel", "Halton", "Muskoka", "Haliburton", "Northumberland",
+  "Quebec", "Montreal", "Gatineau", "Manitoba", "Winnipeg", "Saskatchewan", "Regina", "Saskatoon", "Alberta", "Calgary", "Edmonton",
+  "British Columbia", "B.C", "BC", "Vancouver", "Nova Scotia", "Halifax", "New Brunswick", "Newfoundland", "Nunavut", "Yukon"]) REGION_OF.set(name, name);
+const PLACE = new RegExp(`\\b(?:${[...REGION_OF.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`
+  + "(?!\\s+(?:Street|St\\b|Avenue|Ave\\b|Road|Rd\\b|Drive|Boulevard|Blvd|Parkway|Lane|Crescent|College|University))", "g");
+const placesIn = (a) => [...new Set(`${a.title} . ${summaryOf(a)}`.match(PLACE) || [])];
+const together = (p, q) => p === q || REGION_OF.get(p) === q || REGION_OF.get(q) === p;
+const elsewhere = (ps, qs) => ps.length > 0 && qs.length > 0 && !ps.some((p) => qs.some((q) => together(p, q)));
+
+/* ---- When a story has moved on ----
+   "Pedestrian injured by streetcar" and, the next day, "Pedestrian dead
+   after being struck by streetcar" are one matter, but the second is news.
+   Folded together, the card would lead with the first and hide it. So when
+   a later headline reports a death, an arrest or charge, a verdict or a
+   vote that the earlier story, summary included, doesn't, both keep a card.
+   What is only expected ("to be sentenced") hasn't happened yet. */
+const TURNS = [
+  /\b(?:dead|die[sd]|deaths?|kill(?:ed|s|ing)|fatal(?:ly)?|deadly|homicide|murder(?:ed)?|sla(?:in|ying))\b/i,
+  /\b(?:arrest(?:s|ed)?|charge[sd])\b/i,
+  /\b(?:guilty|acquitted|convicted|sentenced|jailed)\b/i,
+  /\b(?:pass(?:es|ed)|approve[sd]|reject(?:s|ed)|wins?|won|elect(?:s|ed))\b/i,
+];
+const EXPECTED = /\b(?:to|will|could|may|might|expected|set|due)\s+(?:to\s+)?(?:be\s+)?[a-z]+/gi;
+const TURN_AFTER = 2 * HOUR;           // sooner, it's one event as each newsroom had it
+const turnsIn = (text) => { const t = String(text || "").replace(EXPECTED, " "); return TURNS.reduce((bits, r, i) => bits | (r.test(t) ? 1 << i : 0), 0); };
+
+/* Daily lists differ only by date: "Niagara highway closures for planned
+   roadwork on Dec. 2" isn't Dec. 1's. */
+const butForDates = (title) => String(title || "").toLowerCase()
+  .replace(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december)\b\.?/g, "#")
+  .replace(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/g, "#").replace(/\d+/g, "#")
+  .replace(/[^a-z#]+/g, " ").replace(/#(?: #)+/g, "#").trim();
+
+// Where x would go in a list of numbers from low to high
+function spot(list, x) {
+  let lo = 0, hi = list.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid] < x) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/* How alike each two stories within 48 hours are, for those that share
+   anything much; and the ones that must not share a card whatever else
+   matches (`apart`). Both are keyed by the two stories' places in the list. */
+function compare(articles, times, key) {
+  // Newest first. Stories without a usable date aren't compared.
+  const order = articles.map((_, i) => i).filter((i) => Number.isFinite(times[i])).sort((x, y) => times[y] - times[x] || x - y);
+  const n = order.length;
+  const headline = order.map((i) => new Set(wordsIn(articles[i].title)));
+  const summary = order.map((i) => new Set(wordsIn(summaryOf(articles[i]))));
+
+  // Each word's stories, and each story's neighbours: from `near` up to `far`
+  const uses = new Map();
+  for (let p = 0; p < n; p++) {
+    for (const w of new Set([...headline[p], ...summary[p]])) {
+      if (!uses.has(w)) uses.set(w, []);
+      uses.get(w).push(p);
+    }
   }
-  return out;
+  const near = new Int32Array(n), far = new Int32Array(n);
+  for (let p = 0, a = 0, b = 0; p < n; p++) {
+    while (times[order[a]] - times[order[p]] > FORTY_EIGHT_HOURS) a++;
+    while (b < n && times[order[p]] - times[order[b]] <= FORTY_EIGHT_HOURS) b++;
+    near[p] = a; far[p] = b;
+  }
+
+  /* A word counts for as much as it is unusual among the stories of those
+     few days, not the whole view, so the answer is the same in Today, This
+     Week and This Month. A few hundred imagined stories without the word
+     are counted in, or on a thin day nothing would look common. */
+  const weigh = (w, p) => {
+    const list = uses.get(w);
+    return Math.log((far[p] - near[p] + QUIET_STORIES) / (spot(list, far[p]) - spot(list, near[p])));
+  };
+  const weights = order.map((_, p) => {
+    const v = new Map();
+    for (const w of headline[p]) v.set(w, weigh(w, p));
+    for (const w of summary[p]) if (!v.has(w)) v.set(w, SUMMARY_WEIGHT * weigh(w, p));
+    const size = Math.sqrt([...v.values()].reduce((sum, x) => sum + x * x, 0)) || 1;
+    for (const [w, x] of v) v.set(w, x / size);
+    return v;
+  });
+
+  const places = order.map((i) => placesIn(articles[i]));
+  const verbatim = order.map((i) => headlineKey(articles[i].title));
+  const dateless = order.map((i) => butForDates(articles[i].title));
+  const turned = order.map((i) => turnsIn(articles[i].title));
+  const known = order.map((i, p) => turned[p] | turnsIn(articles[i].description));
+  const least = (p, q) => WORDS_IN_COMMON + (summary[p].size && summary[q].size ? 0 : 1);
+
+  const alike = new Map(), apart = new Set();
+  const sum = new Float64Array(n), common = new Int32Array(n);
+  for (let p = 0; p < n; p++) {
+    // Word by word through the older stories that share it, rather than pair
+    // by pair through a month: the same answer for a fraction of the work
+    const met = [];
+    for (const [w, x] of weights[p]) {
+      const list = uses.get(w);
+      for (let k = spot(list, p + 1); k < list.length && list[k] < far[p]; k++) {
+        const q = list[k];
+        if (!common[q]) met.push(q);
+        sum[q] += x * weights[q].get(w);
+        common[q]++;
+      }
+    }
+    for (const q of met) {
+      const i = order[p], j = order[q], score = sum[q], shared = common[q];
+      sum[q] = 0; common[q] = 0;
+      if (score < 0.15 || shared < least(p, q)) continue;
+      if (articles[i].source === articles[j].source) continue;     // a newsroom doesn't corroborate itself
+      if (verbatim[p] && verbatim[p] === verbatim[q]) continue;    // word for word: clusterStories sees to those
+      const gap = times[i] - times[j];
+      const movedOn = gap >= TURN_AFTER && (turned[p] & ~known[q]) !== 0;
+      const anotherDay = dateless[p] === dateless[q] && dateless[p].includes("#");
+      if (movedOn || anotherDay) { apart.add(key(i, j)); continue; }
+      alike.set(key(i, j), score - PER_HOUR * (gap / HOUR) - (elsewhere(places[p], places[q]) ? ELSEWHERE : 0));
+    }
+  }
+  return { alike, apart };
 }
 
 /* How local a story is, for deciding which version of it to show.
@@ -157,95 +231,14 @@ function localness(article) {
 export function clusterStories(articles) {
   if (!Array.isArray(articles) || articles.length < 2) return articles || [];
 
-  const names = articles.map((a) => properNouns(a.title));
-  const words = articles.map((a) => contentWords(a.title));
   const times = articles.map((a) => new Date(a.pubDate).getTime());
-
-  /* How many stories of the same few days each token appears in. A token in
-     lots of them is that week's wallpaper, not one story. It used to be
-     counted over the whole view, and in a month of 1,500 stories a name in
-     90 of them still passed for rare. Only stories within 48 hours can
-     match, so those are the ones to count, and the answer is then the same
-     in Today, This Week and This Month. */
-  const order = articles.map((_, i) => i).filter((i) => Number.isFinite(times[i])).sort((x, y) => times[y] - times[x] || x - y);
-  const seenAt = new Map();      // token -> its stories' times, newest first
-  for (const i of order) {
-    for (const tok of new Set([...names[i], ...[...names[i]].map(surname), ...words[i]])) {
-      if (!seenAt.has(tok)) seenAt.set(tok, []);
-      seenAt.get(tok).push(times[i]);
-    }
-  }
-  const allTimes = order.map((i) => times[i]);
-  // Entries of a newest-first list within 48 hours of t
-  const near = (list, t) => {
-    const first = (limit, strict) => { let lo = 0, hi = list.length; while (lo < hi) { const m = (lo + hi) >> 1; if (strict ? list[m] >= limit : list[m] > limit) lo = m + 1; else hi = m; } return lo; };
-    return first(t - FORTY_EIGHT_HOURS, true) - first(t + FORTY_EIGHT_HOURS, false);
-  };
-  // The floor matters: a story five newsrooms covered puts its key names in
-  // five articles, and a tighter ceiling would rule out the very thing we're
-  // looking for.
-  const rareNames = names.map(() => new Set());
-  const rareWords = names.map(() => new Set());
-  for (const i of order) {
-    const ceiling = Math.max(RARE_AT_LEAST, Math.min(RARE_AT_MOST, Math.ceil(near(allTimes, times[i]) * 0.06)));
-    const isRare = (tok) => near(seenAt.get(tok), times[i]) <= ceiling;
-    // "Doug Ford" is no rarer than "Ford"
-    rareNames[i] = new Set([...names[i]].filter((n) => isRare(n) && isRare(surname(n))));
-    rareWords[i] = new Set([...words[i]].filter(isRare));
-  }
-
-  // Pairs of stories that match, with how strongly
-  const pairs = [];
-  /* Only stories within 48 hours of each other can match, so compare each
-     story with its neighbours in time rather than with every other story.
-     With a month of news (several thousand stories) comparing every pair was
-     most of the server's work on each page; this does the same matching for
-     a small fraction of it. Stories without a usable date aren't matched. */
-  const able = order.filter((i) => rareNames[i].size >= 1 || rareWords[i].size >= WORDS_ALONE_MIN);
-  for (let p = 0; p < able.length; p++) {
-    const i = able[p];
-    for (let q = p + 1; q < able.length; q++) {
-      const j = able[q];
-      if (times[i] - times[j] > FORTY_EIGHT_HOURS) break;            // everything further is older still
-      if (articles[i].source === articles[j].source) continue;      // a newsroom doesn't corroborate itself
-
-      // Two signals are needed, and usually one of them must be a name.
-      // A shared name alone means only that two stories mention the same
-      // person; a word or two in common is the loose word-overlap matching
-      // that produced nothing but false positives when we tested it.
-      const inNames = new Set();       // the words of the names they share
-      let sharedNames = 0;
-      for (const n of rareNames[i]) {
-        const same = [...rareNames[j]].find((m) => sameName(n, m));
-        if (same) { sharedNames++; `${n} ${same}`.split(" ").forEach((w) => inNames.add(w)); }
-      }
-      let sharedWords = 0;
-      // A name isn't a second signal for itself: "London" was counted once as
-      // a name and again as a word, so one shared name was a match.
-      for (const w of rareWords[i]) if (rareWords[j].has(w) && !inNames.has(w)) sharedWords++;
-      if (sharedNames > 0) {
-        if (sharedNames + sharedWords >= 2) pairs.push([i, j, sharedNames + sharedWords]);
-        continue;
-      }
-      /* No name in common: a provincial announcement written up by two
-         newsrooms ("Ontario environment minister hopes to burn more garbage,
-         build more landfills" / "Province should burn more garbage, build
-         more landfills, Ontario environment minister says") names nobody
-         rare. Those match only when nearly the whole headline is the same
-         uncommon words, and within a day and a half. */
-      if (times[i] - times[j] > THIRTY_SIX_HOURS) continue;
-      const shorter = Math.min(rareWords[i].size, rareWords[j].size);
-      if (sharedWords >= WORDS_ALONE_MIN && sharedWords >= WORDS_ALONE_SHARE * shorter) pairs.push([i, j, sharedWords]);
-    }
-  }
+  const key = (i, j) => (i < j ? i * articles.length + j : j * articles.length + i);
+  const { alike, apart } = compare(articles, times, key);
 
   /* Identical headlines from different newsrooms, within 48 hours, are one
-     story whatever words they use: a Canadian Press story carried word for
-     word ("Ontario to allow over-the-counter hearing aids for sale in the
-     province", in CBC and TorontoToday), or one Village Media feature on
-     several of its sites ("Is this the end of math as we know it?"). Neither
-     names anyone, so the rules above can't see it. Headlines under five
-     words ("Letters to the editor") are too generic to go on alone.
+     story whatever the summaries say: a Canadian Press story carried word for
+     word, or one Village Media feature on several of its sites. Headlines
+     under five words ("Letters to the editor") are too generic to go on alone.
 
      Further apart than 48 hours, an identical headline can be one newsroom
      republishing another's story days later (Village Media's sites carry Be
@@ -268,9 +261,9 @@ export function clusterStories(articles) {
       for (let b = a + 1; b < same.length; b++) {
         const i = same[a], j = same[b];
         if (articles[i].source === articles[j].source) continue;
-        if (Math.abs(times[i] - times[j]) <= FORTY_EIGHT_HOURS) { pairs.push([i, j, SAME_HEADLINE]); continue; }
+        if (Math.abs(times[i] - times[j]) <= FORTY_EIGHT_HOURS) { alike.set(key(i, j), 1); continue; }
         if (sameSummary(articles[i], articles[j])) {
-          pairs.push([i, j, SAME_HEADLINE]);
+          alike.set(key(i, j), 1);
           const [first, later] = times[i] <= times[j] ? [i, j] : [j, i];
           const known = copyOf.get(later);
           if (known === undefined || times[first] < times[known]) copyOf.set(later, first);
@@ -279,23 +272,22 @@ export function clusterStories(articles) {
     }
   }
 
-  /* Gather the clusters, strongest matches first. Two groups join only if
-     at least half their stories match each other: A matches B on one thing
-     and B matches C on another, and before this that made A and C one story,
-     and so on down the chain. And a card holds one story per newsroom, since
-     it links one: a newsroom's second story on an event used to be folded
-     in and lost, and now keeps its own card. */
-  const matches = new Set(pairs.map(([i, j]) => (i < j ? `${i},${j}` : `${j},${i}`)));
-  const matched = (i, j) => matches.has(i < j ? `${i},${j}` : `${j},${i}`);
+  /* Gather the groups, the most alike first. Two groups join only if their
+     stories are alike on the whole, each with each: A like B on one thing and
+     B like C on another doesn't make A and C one story. And a card holds one
+     story per newsroom, since it links one: a newsroom's second story on an
+     event keeps its own card. */
   const groupOf = articles.map((_, i) => [i]);
-  pairs.sort((x, y) => y[2] - x[2] || Math.abs(times[x[0]] - times[x[1]]) - Math.abs(times[y[0]] - times[y[1]]));
+  const pairs = [...alike].filter(([, score]) => score >= ALIKE)
+    .map(([k, score]) => [Math.floor(k / articles.length), k % articles.length, score])
+    .sort((x, y) => y[2] - x[2] || Math.abs(times[x[0]] - times[x[1]]) - Math.abs(times[y[0]] - times[y[1]]));
   for (const [i, j] of pairs) {
     const g = groupOf[i], h = groupOf[j];
     if (g === h) continue;
-    if (h.some((y) => g.some((x) => articles[x].source === articles[y].source))) continue;
-    let agree = 0;
-    for (const x of g) for (const y of h) if (matched(x, y)) agree++;
-    if (agree * 2 < g.length * h.length) continue;
+    if (h.some((y) => g.some((x) => articles[x].source === articles[y].source || apart.has(key(x, y))))) continue;
+    let total = 0;
+    for (const x of g) for (const y of h) total += alike.get(key(x, y)) || 0;
+    if (total < GROUP_ALIKE * g.length * h.length) continue;
     g.push(...h);
     for (const y of h) groupOf[y] = g;
   }

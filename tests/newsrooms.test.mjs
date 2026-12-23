@@ -9,7 +9,7 @@ import { SOURCES } from "../app/lib/sources.js";
 import { NEWSROOM_REGION, HOMEPAGE_OVERRIDE, REGION_ORDER } from "../app/lib/regions.js";
 import { PICKS } from "../app/lib/picks.js";
 import { isPaywalled } from "../app/lib/filters.js";
-import { UNMATCHED_SERVES, townOptions, pickerOptions, homeTab, resolveTown, publisherFeeds, localNewsrooms, PLACE_COUNT } from "../app/lib/towns.js";
+import { UNMATCHED_SERVES, townOptions, pickerOptions, searchTowns, homeTab, resolveTown, publisherFeeds, localNewsrooms, PLACE_COUNT } from "../app/lib/towns.js";
 
 const isHttps = (u) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
 const WAYS_IN = ["urls", "wp", "village", "blox"];
@@ -82,6 +82,39 @@ test("Toronto is in the picker once, found by its old boroughs too, and selects 
   }
   // Every other town's tab is its own label, or none
   for (const t of townOptions()) assert.equal(homeTab(resolveTown(t.slug)), resolveTown(t.slug).label, t.slug);
+});
+
+/* Typing in the town picker. It used to list every town whose region had the
+   word in it, alphabetically: "Ottawa" was fourteenth, under towns in the
+   Upper Ottawa Valley. */
+test("typing a town's name puts that town first", () => {
+  const options = pickerOptions();
+  const found = (q) => searchTowns(options, q).towns.map((t) => t.name);
+  const plain = (name) => name.normalize("NFD").replace(/[\u0300-\u036f.'\u2019]/g, "").replace(/[^A-Za-z0-9]+/g, " ").toLowerCase();
+  for (const t of options) {
+    for (const q of [t.name, ` ${t.name.toUpperCase()} `, plain(t.name)]) assert.equal(found(q)[0], t.name, q);
+    assert.ok(found(t.name.slice(0, 4)).includes(t.name), `${t.name} by its first letters`);
+  }
+  for (const q of ["Ottawa", "Windsor", "Peterborough", "London", "Hamilton"]) assert.deepEqual(found(q), [q]);
+  assert.deepEqual(found("perth"), ["Perth", "Perth East", "Perth South", "North Perth", "West Perth"], "the name itself, then names that start with it, then the rest");
+  for (const [q, name] of [["st catharines", "St. Catharines"], ["saint thomas", "St. Thomas"], ["Sault St Marie", "Sault Ste. Marie"], ["niagara on the lake", "Niagara-on-the-Lake"], ["stouffville", "Whitchurch-Stouffville"]]) assert.deepEqual(found(q), [name], q);
+  assert.deepEqual(found(""), options.map((t) => t.name), "nothing typed lists every town");
+  assert.deepEqual(found("zzzz"), []);
+});
+
+test("an old borough finds Toronto and says so, and a region finds its towns when no town has the name", () => {
+  const options = pickerOptions();
+  for (const q of ["Scarborough", "north york", "Etobicoke"]) {
+    const { towns, area } = searchTowns(options, q);
+    assert.deepEqual(towns.map((t) => t.name), ["Toronto"], q);
+    assert.equal(towns[0].via.toLowerCase(), q.toLowerCase());
+    assert.equal(area, false);
+  }
+  assert.equal(searchTowns(options, "Toronto").towns[0].via, undefined, "its own name needs no explaining");
+  const peel = searchTowns(options, "Peel");
+  assert.deepEqual(peel.towns.map((t) => t.name), ["Brampton", "Caledon", "Mississauga"]);
+  assert.equal(peel.area, true);
+  assert.equal(searchTowns(options, "Niagara").area, false, "Niagara Falls is a town's name");
 });
 
 test("an unknown town falls back to the default rather than failing", () => {

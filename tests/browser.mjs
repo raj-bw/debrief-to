@@ -383,6 +383,15 @@ async function run({ name, width, height, phone }) {
       const found = await rows.allTextContents();
       if (found.length !== 1 || !found[0].startsWith("Toronto")) return `"${q}" found ${found.length ? found.join(", ").slice(0, 120) : "nothing"}`;
     }
+    // A town comes up by its own name, not under others in a region named for it
+    await search.fill("ottawa");
+    await picker.getByText(/^1 match$/).waitFor({ timeout: 5000 });
+    if (!(await rows.first().textContent()).startsWith("Ottawa")) return `"ottawa" found ${(await rows.allTextContents()).join(", ").slice(0, 120)}`;
+    await search.fill("Peel");
+    await picker.getByText("No town has that name").waitFor({ timeout: 5000 });
+    if (!(await rows.first().textContent()).startsWith("Brampton")) return `"Peel" found ${(await rows.allTextContents()).join(", ").slice(0, 120)}`;
+    await search.fill("Scarborough");
+    await picker.getByText("includes Scarborough").waitFor({ timeout: 5000 });
     await rows.first().click();
     await picker.waitFor({ state: "hidden", timeout: 5000 });
     await page.getByRole("button", { name: "Change your town, currently Toronto" }).waitFor({ timeout: 10000 });

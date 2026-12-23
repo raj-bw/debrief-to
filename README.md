@@ -65,7 +65,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
    - Metroland/Torstar papers that refuse Vercel with "too many requests" are asked once more from GitHub's network (`scripts/second-network.mjs` → `app/api/deliver`).
 2. **Readers** (`app/api/feed`) read from Redis, not from newsrooms. A town is collected while someone has read it in the last 30 days. At most 25 new towns join per hour. Crawlers don't add towns.
 3. **Cleanup.** Stories older than 31 days are removed daily. So are newsrooms nobody reads (a week after their towns leave collection) and stories more than 15 presses of "Show more" deep in This Month, once over two weeks old (`app/lib/tidy.js`; `/api/health?tidy=1` shows what would go). If storage passes 85% full, older days are trimmed early, never below 21 days.
-4. **Story matching** (`app/lib/cluster.js`). The same story from several newsrooms becomes one card. A copy republished days later is marked "Republished from" (`app/lib/republished.js`).
+4. **Story matching** (`app/lib/cluster.js`). The same story from several newsrooms becomes one card. Headline and summary are compared together, and when a later story reports a death, an arrest, a verdict or a vote that the earlier one didn't, both keep a card. A copy republished days later is marked "Republished from" (`app/lib/republished.js`).
 5. **Council** (`app/api/council`) reads eSCRIBE and CivicWeb portals and Toronto Open Data, cached for one to six hours.
 6. **Health** (`/api/health`) reports which feeds answer, how many stories readers would get from each, and the state of the archive.
    - `?limit=0`: archive summary only (asks no newsroom).
