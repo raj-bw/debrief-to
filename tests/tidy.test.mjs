@@ -4,7 +4,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "redis";
-import { withinReach, tidyDeep, tidyUnread, UNREAD_KEEP_DAYS, MONTH_PRESSES } from "../app/lib/tidy.js";
+import { withinReach, tidyDeep, tidyUnread, UNREAD_KEEP_DAYS, MONTH_PRESSES, LEAVE_ALONE_DAYS } from "../app/lib/tidy.js";
 import { archiveEnabled, bucketFor, ACTIVE_DAYS } from "../app/lib/archive.js";
 import { resolveTown } from "../app/lib/towns.js";
 
@@ -53,7 +53,8 @@ test("in the database: only what nobody would scroll to goes, and a dry run remo
   r = await createClient({ url: process.env.REDIS_URL, RESP: 2 }).connect();
   const { buildFeed } = await import("../app/lib/feed.js");
   // A month of one very busy local newsroom, on a town no other test reads:
-  // 14 stories a day for 30 days, 420 in its tab
+  // 14 stories a day for 30 days, 420 in its tab. Days 10 and 20 have ten
+  // more, which the page's 15-a-day limit hides
   const slug = "leamington";
   const src = resolveTown(slug).feeds[0] || resolveTown(slug).regionFeeds[0];
   const bucket = bucketFor(src);
@@ -63,20 +64,28 @@ test("in the database: only what nobody would scroll to goes, and a dry run remo
     const t = real - d * DAY - (i + 1) * 60000;
     rows.push({ link: `https://example.test/news/${d}-${i}-tidy`, at: t, source: src.name, sourcePlace: "home", title: `Wabble${d}x${i} sprocket${d}y${i} holds`, pubDate: new Date(t).toISOString(), ...(d === 29 && i === 13 ? { undated: true } : {}) });
   }
+  const extra = (d) => Array.from({ length: 10 }, (_, i) => {
+    const t = real - d * DAY - (i + 15) * 60000;
+    return { link: `https://example.test/news/${d}-extra${i}-tidy`, at: t, source: src.name, sourcePlace: "home", title: `Wobble${d}x${i} gadget${d}y${i} turns`, pubDate: new Date(t).toISOString() };
+  });
+  const [recent, older] = [extra(10), extra(20)];
+  rows.push(...recent, ...older);
   await shelf(bucket, rows, real);
   const month = async () => (await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true })).body.articles.filter((a) => a.source === src.name).map((a) => a.link);
   const before = await month();
   const dry = await tidyDeep({ dryRun: true, towns: [slug] });
-  assert.equal(await r.zCard(`z:${bucket}`), 420, "a dry run removed something");
+  assert.equal(await r.zCard(`z:${bucket}`), rows.length, "a dry run removed something");
   const going = dry.most.find((s) => s.name === bucket)?.stories;
   // The days straddle midnight, so the page's 15-a-day limit may hide a few
-  assert.ok(going >= 30 && going <= 420 - deepest, `${going} would go`);
+  assert.ok(going >= 30 && going <= rows.length - deepest, `${going} would go`);
   await tidyDeep({ towns: [slug] });
   const left = new Set(await r.zRange(`z:${bucket}`, 0, -1));
-  assert.equal(left.size, 420 - going);
+  assert.equal(left.size, rows.length - going);
   assert.equal(await r.hLen(`h:${bucket}`), left.size);
   assert.ok(left.has(rows[419].link), "an undated story was removed");
-  assert.ok(rows.filter((x) => x.at > real - 8 * DAY).every((x) => left.has(x.link)), "a story from This Week was removed");
+  assert.ok(rows.filter((x) => x.at > real - LEAVE_ALONE_DAYS * DAY).every((x) => left.has(x.link)), "a story under two weeks old was removed");
+  assert.ok(recent.some((x) => !before.includes(x.link)), "the page should hide some of day 10");
+  assert.ok(older.some((x) => !left.has(x.link)), "what the page hides on day 20 should go");
   // What a reader can reach is exactly as it was
   assert.deepEqual((await month()).slice(0, deepest), before.slice(0, deepest));
 });

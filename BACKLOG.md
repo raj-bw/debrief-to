@@ -42,7 +42,7 @@ Last updated December 23, 2026.
 - **Metroland/Torstar papers turned away with "too many requests"** (429), from Vercel and from GitHub's network alike. We ask each paper once per run, slowly, so this is their limit and not to be worked around. 75 towns depend on one of these papers for their own news; when it has nothing in the week, their tab shows the region's newsroom instead.
 - **The collector.** Runs hourly at :47 (cron-job.org) and :17 (GitHub's schedule, often late), each in two parts of four minutes, so every publication is reached. The nightly stats report lists failures.
 - **Database space: talk it over with Raj after December 4.** 80% of the free 30 MB on December 2, 77% (23.0 MB) on December 22. At 85% the oldest days start being trimmed early.
-  - Since December 23, a daily tidy (app/lib/tidy.js) removes a newsroom's shelf a week after its towns leave collection, and stories over a week old that take more than 15 presses of "Show more" to reach in every tab (`MONTH_PRESSES`). `/api/health?tidy=1` says what it would remove now; `lastTidy` in the health report, what it last did.
+  - Since December 23, a daily tidy (app/lib/tidy.js) removes a newsroom's shelf a week after its towns leave collection, and stories over two weeks old that take more than 15 presses of "Show more" to reach in every tab (`MONTH_PRESSES`). `/api/health?tidy=1` says what it would remove now; `lastTidy` in the health report, what it last did.
   - The archive audit (`/api/health?shelves=1`) shows the effect: totals, and each newsroom's space.
 - **Toronto's council box** says the new council's schedule isn't published as open data yet. It fills on its own once the City publishes the 2026–2030 file.
 - **Quiet newsrooms.** On December 22 the Wiarton Echo and West Nipissing This Week had posted nothing for 10 days. Their feeds still answer; if they stay quiet, they join the list of newsrooms that show nothing.
@@ -53,7 +53,7 @@ Last updated December 23, 2026.
 
 ## Later, not now
 
-- **Which stories a busy newsroom gets on the page**: its newest 5 (or 15), not its most important. Raised by Raj as a worry about real news being buried. Stories over the limit are deleted once they're over a week old (app/lib/tidy.js), so if the limits are ever raised, older days can't be filled back in.
+- **Which stories a busy newsroom gets on the page**: its newest 5 (or 15), not its most important. Raised by Raj as a worry about real news being buried. Stories over the limit are deleted once they're over two weeks old (app/lib/tidy.js), so if the limits are ever raised, older days can't be filled back in.
 - **Store each story more compactly.** Raj: not now, keep in mind. Each story takes about 720 bytes, and a third of that is its web address, stored twice (once in the shelf's date index, once as the key to the story). Storing the address once and using shorter field names would give about 25% more room. Every stored story changes shape, so it needs a careful move of what's already there. Only worth it if space gets tight again after December 4.
 - **The same story on two shelves.** A Metroland town (Whitby, Oshawa...) is collected from both its own section and the whole region's feed, which repeat each other: about 3,400 stories stored twice on December 2.
 

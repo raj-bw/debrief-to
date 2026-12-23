@@ -41,13 +41,14 @@ export async function tidyUnread({ dryRun = false, now = Date.now() } = {}) {
 
 /* 2. Stories nobody would scroll to. This Month shows 24 stories, and 24
    more each time "Show more" is pressed. On December 23, 2026 the full list
-   took 32 to 39 presses, and 19 with only the Toronto tab on. A story over a
-   week old (so in This Month alone) goes when it takes more than this many
+   took 32 to 39 presses, and 19 with only the Toronto tab on. A story over
+   two weeks old goes when it takes more than this many
    presses to reach in every tab of every town someone reads.
 
    Fifteen presses, 384 stories, is about three and a half weeks of the
    busiest tab. Thirty is the whole month, and would remove nothing; ten is
-   about two weeks. Raj left the number to this measurement.
+   about two weeks. Raj left the number to this measurement, and
+   chose the two weeks: nothing younger goes, however deep it is.
 
    Every tab counts, not only the unfiltered list, because a weekly paper's
    issue or a small town's few stories sit deep in that list and at the top
@@ -56,7 +57,7 @@ export async function tidyUnread({ dryRun = false, now = Date.now() } = {}) {
    Undated stories are never removed: still in their newsroom's feed, they
    would be filed again as new. */
 export const MONTH_PRESSES = 15;
-export const LEAVE_ALONE_DAYS = 8;      // This Week, and a day's grace
+export const LEAVE_ALONE_DAYS = 14;
 const PAGE = 24;                        // PAGE_SIZE in app/home.js
 
 // Links a reader could get to on this page, in any one tab
