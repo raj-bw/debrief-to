@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { civicwebMeetings, spokenTime } from "../app/lib/civicweb.js";
-import { ESCRIBE, CIVICWEB, CIVICWEB_ON, councilPortal, councilSource } from "../app/lib/councils.js";
+import { ESCRIBE, CIVICWEB, councilPortal, councilSource } from "../app/lib/councils.js";
 import { pickerOptions } from "../app/lib/towns.js";
 
 const base = "https://example.civicweb.net";
@@ -42,7 +42,6 @@ test("every town with a council portal is a town on the site, on one system only
   for (const name of [...Object.keys(ESCRIBE), ...Object.keys(CIVICWEB)]) assert.ok(towns.has(name), `${name} isn't a town in the picker`);
   assert.deepEqual(Object.keys(CIVICWEB).filter((n) => ESCRIBE[n]), []);
   assert.equal(councilPortal("Brock"), "https://pub-townshipofbrock.escribemeetings.com");
-  // Only read once Raj has decided (see councils.js)
-  assert.equal(councilSource("Bancroft")?.system, CIVICWEB_ON ? "civicweb" : undefined);
+  assert.equal(councilSource("Bancroft").system, "civicweb");
   assert.equal(councilPortal("Nowhere"), null);
 });

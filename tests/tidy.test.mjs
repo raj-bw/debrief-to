@@ -4,37 +4,29 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "redis";
-import { pastLimits, tidyUnseen, tidyUnread, newsroomNamed, UNREAD_KEEP_DAYS, SETTLED_DAYS } from "../app/lib/tidy.js";
+import { withinReach, tidyDeep, tidyUnread, UNREAD_KEEP_DAYS, MONTH_PRESSES } from "../app/lib/tidy.js";
 import { archiveEnabled, bucketFor, ACTIVE_DAYS } from "../app/lib/archive.js";
 import { resolveTown } from "../app/lib/towns.js";
 
 const DAY = 86400000;
 const now = Date.parse("2026-12-20T17:00:00Z");   // noon in Toronto
 const at = (daysAgo, minute = 0) => now - daysAgo * DAY - minute * 60000;
-const day = (n, daysAgo, o = {}) => Array.from({ length: n }, (_, i) => ({ link: `https://example.ca/news/${daysAgo}-${i}`, at: at(daysAgo, i), source: "Some Paper", title: `Story ${i}`, ...o }));
-const paper = () => ({ name: "Some Paper" });
+const day = (n, daysAgo, o = {}) => Array.from({ length: n }, (_, i) => ({ link: `https://example.ca/news/${daysAgo}-${i}`, at: at(daysAgo, i), pubDate: new Date(at(daysAgo, i)).toISOString(), source: "Some Paper", title: `Story ${i}`, ...o }));
+const deepest = 24 * (MONTH_PRESSES + 1);
 
-test("only a settled day's stories past the limit go, the oldest of that day", () => {
-  assert.deepEqual(pastLimits(day(20, 10), 20, paper, now), []);
-  assert.deepEqual(pastLimits(day(22, 10), 20, paper, now), ["https://example.ca/news/10-20", "https://example.ca/news/10-21"]);
-  assert.deepEqual(pastLimits(day(50, SETTLED_DAYS), 20, paper, now), [], "a day still settling was touched");
-  assert.equal(pastLimits(day(50, SETTLED_DAYS + 1), 20, paper, now).length, 30);
+test("a story counts as reachable up to the last press, in any one tab", () => {
+  const list = day(deepest + 10, 10, { places: ["Toronto"], topics: [] });
+  const reach = withinReach(list, now);
+  assert.equal(reach.size, deepest);
+  assert.ok(reach.has(list[deepest - 1].link) && !reach.has(list[deepest].link));
+  // Deep in the full list, but at the top of its own town's tab
+  const weekly = { ...list[0], link: "https://example.ca/weekly", places: ["Temiskaming Shores"] };
+  assert.ok(withinReach([...list, weekly], now).has(weekly.link));
 });
 
-test("each newsroom and each day is counted on its own", () => {
-  const two = [...day(8, 10), ...day(8, 10, { source: "Other Paper" }), ...day(8, 11)].map((s, i) => ({ ...s, link: `https://example.ca/${i}` }));
-  assert.deepEqual(pastLimits(two, 8, (n) => ({ name: n }), now), []);
-});
-
-test("undated stories stay, and stories the filters hide are neither counted nor removed", () => {
-  assert.deepEqual(pastLimits(day(30, 10, { undated: true }), 20, paper, now), []);
-  const junk = day(10, 10).map((s) => ({ ...s, link: s.link.replace("/news/", "/video/"), at: s.at + 3600000 }));
-  assert.deepEqual(pastLimits([...junk, ...day(20, 10)], 20, paper, now), []);
-});
-
-test("a newsroom is found by the name on its stories, with its own rules", () => {
-  assert.equal(newsroomNamed("My Stratford Now").owner, "My Broadcasting Corporation");
-  assert.equal(newsroomNamed("CBC Toronto").name, "CBC Toronto");
+test("a story folded into a reachable card is reachable, and one past the month isn't", () => {
+  const card = { link: "a", pubDate: new Date(at(3)).toISOString(), alsoLinks: [{ source: "B", link: "b" }], republishedLink: "c" };
+  assert.deepEqual([...withinReach([card, { link: "old", pubDate: new Date(at(32)).toISOString() }], now)].sort(), ["a", "b", "c"]);
 });
 
 const skip = !process.env.REDIS_URL || !archiveEnabled() ? "no REDIS_URL" : false;
@@ -57,41 +49,36 @@ after(async () => {
   setTimeout(() => process.exit(process.exitCode || 0), 50).unref();
 });
 
-test("in the database: only what is on no page goes, and a dry run removes nothing", { skip }, async () => {
+test("in the database: only what nobody would scroll to goes, and a dry run removes nothing", { skip }, async () => {
   r = await createClient({ url: process.env.REDIS_URL, RESP: 2 }).connect();
-  const { SOURCES } = await import("../app/lib/sources.js");
   const { buildFeed } = await import("../app/lib/feed.js");
-  // One local newsroom's busy day, on a town no other test reads. Its two
-  // earliest stories are past the limit; another newsroom covered one.
+  // A month of one very busy local newsroom, on a town no other test reads:
+  // 14 stories a day for 30 days, 420 in its tab
   const slug = "leamington";
   const src = resolveTown(slug).feeds[0] || resolveTown(slug).regionFeeds[0];
   const bucket = bucketFor(src);
   const real = Date.now();
-  const noon = Date.parse(`${new Date(real - 6 * DAY).toISOString().slice(0, 10)}T17:00:00Z`);
-  const words = ["library", "bridge", "arena", "harbour", "museum", "school", "clinic", "market", "orchard", "station", "ferry", "theatre", "quarry", "pier", "farm", "greenhouse", "cemetery"];
-  const rows = words.map((w, i) => ({ link: `https://example.test/news/${w}-tidy`, at: noon - i * 60000, source: src.name, sourcePlace: "home", title: `Council delays the ${w} plan again`, pubDate: new Date(noon - i * 60000).toISOString() }));
-  rows[16].title = "Fire destroys historic Ruthven cemetery chapel near Leamington overnight";
-  await shelf(bucket, rows, real);
-  const cbc = SOURCES.find((s) => s.name === "CBC Toronto").name;
-  const other = { link: "https://example.test/cbc-chapel-tidy", at: noon - 3600000, source: cbc, sourcePlace: "Toronto", title: rows[16].title, pubDate: new Date(noon - 3600000).toISOString() };
-  await r.zAdd("z:shared", [{ score: other.at, value: other.link }]);
-  await r.hSet("h:shared", other.link, JSON.stringify({ ...other, link: undefined, at: undefined }));
-  try {
-    const page = async () => (await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true })).body.articles.map((a) => a.link).sort();
-    const before = await page();
-    const dry = await tidyUnseen({ dryRun: true, towns: [slug] });
-    assert.equal(await r.zCard(`z:${bucket}`), 17, "a dry run removed something");
-    assert.equal(dry.most.find((s) => s.name === bucket)?.stories, 1, "expected one story to go");
-    await tidyUnseen({ towns: [slug] });
-    const left = await r.zRange(`z:${bucket}`, 0, -1);
-    assert.equal(left.length, 16);
-    assert.ok(left.includes(rows[16].link), "a story other newsrooms covered too was removed");
-    assert.ok(!left.includes(rows[15].link));
-    assert.equal(await r.hLen(`h:${bucket}`), 16);
-    assert.deepEqual(await page(), before, "the page changed");
-  } finally {
-    await r.zRem("z:shared", other.link); await r.hDel("h:shared", other.link);
+  const rows = [];
+  for (let d = 0; d < 30; d++) for (let i = 0; i < 14; i++) {
+    const t = real - d * DAY - (i + 1) * 60000;
+    rows.push({ link: `https://example.test/news/${d}-${i}-tidy`, at: t, source: src.name, sourcePlace: "home", title: `Wabble${d}x${i} sprocket${d}y${i} holds`, pubDate: new Date(t).toISOString(), ...(d === 29 && i === 13 ? { undated: true } : {}) });
   }
+  await shelf(bucket, rows, real);
+  const month = async () => (await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true })).body.articles.filter((a) => a.source === src.name).map((a) => a.link);
+  const before = await month();
+  const dry = await tidyDeep({ dryRun: true, towns: [slug] });
+  assert.equal(await r.zCard(`z:${bucket}`), 420, "a dry run removed something");
+  const going = dry.most.find((s) => s.name === bucket)?.stories;
+  // The days straddle midnight, so the page's 15-a-day limit may hide a few
+  assert.ok(going >= 30 && going <= 420 - deepest, `${going} would go`);
+  await tidyDeep({ towns: [slug] });
+  const left = new Set(await r.zRange(`z:${bucket}`, 0, -1));
+  assert.equal(left.size, 420 - going);
+  assert.equal(await r.hLen(`h:${bucket}`), left.size);
+  assert.ok(left.has(rows[419].link), "an undated story was removed");
+  assert.ok(rows.filter((x) => x.at > real - 8 * DAY).every((x) => left.has(x.link)), "a story from This Week was removed");
+  // What a reader can reach is exactly as it was
+  assert.deepEqual((await month()).slice(0, deepest), before.slice(0, deepest));
 });
 
 test("in the database: shelves go a week after their towns leave collection, no sooner", { skip }, async () => {

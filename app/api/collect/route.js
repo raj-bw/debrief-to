@@ -24,8 +24,8 @@ import {
    What it collects: the standing sources, plus every publication — own and
    regional — of every town anyone has ever picked. Newmarket always.
 
-   Once a Toronto day it also applies the 33-day rule to every shelf, and
-   tidies away what no reader can see (app/lib/tidy.js).
+   Once a Toronto day it also applies the 31-day rule to every shelf, and
+   tidies away what no reader would reach (app/lib/tidy.js).
 
    Protection: if CRON_SECRET is set in Vercel, callers must send it (Vercel
    Cron does so automatically; the GitHub Action reads it from a repository
@@ -135,7 +135,7 @@ export async function GET(request) {
   })();
   await Promise.all([...Array.from({ length: CONCURRENCY }, worker), lane("blox"), lane("wordpress")]);
 
-  // The 33-day rule, once a day.
+  // The 31-day rule, once a day.
   let trimmed = null;
   const today = torontoDay();
   if (state.lastTrimDay !== today) {
@@ -144,7 +144,7 @@ export async function GET(request) {
       await setState({ lastTrimDay: today, retentionInForce: String(room?.retentionDays ?? RETENTION_DAYS) });
     }
     catch (err) { trimmed = { error: err?.message }; }
-    // Then the shelves nobody reads and the stories no page can show
+    // Then the shelves nobody reads and the stories no reader would reach
     // (it reads every active town's month: some seconds, so only with time left)
     let tidied;
     if (Date.now() - started > BUDGET_MS - 20000) tidied = { skipped: "no time left in this run; tomorrow's will" };

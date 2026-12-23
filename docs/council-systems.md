@@ -5,9 +5,9 @@ Surveyed December 21, 2026, for when council boxes are built for more towns
 
 ## Update, December 23, 2026
 
-- **CivicWeb is on hold.** Its calendar service answers, and the reader is
-  built (app/lib/civicweb.js) but switched off: robots.txt on its portals
-  asks every automated reader to stay out. Raj decides (BACKLOG.md).
+- **CivicWeb is on** (app/lib/civicweb.js). Its robots.txt asks automated
+  readers in general to stay out; Raj decided to read these public notices
+  all the same, lightly and under our own name (councils.js says how).
 - **Armstrong's portal is Armstrong, B.C.**, so 88 towns, not 89. The first
   20 portals (Addington Highlands to Deseronto) were read and the other 19
   are Ontario's; the rest still need their meeting places checked.

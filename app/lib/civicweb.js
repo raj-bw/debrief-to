@@ -10,8 +10,8 @@ import { notOverYet } from "./meetings";
        Published: true, ... }
 
    Times are the town's own, with no zone. Published says whether the agenda
-   is out; the meeting's page shows it. The reader asks once per town per
-   hour at most (the CDN keeps the answer), under our own name. */
+   is out; the meeting's page shows it. The reader asks once per town
+   every six hours at most (the CDN keeps the answer), under our own name. */
 const AGENT = "DebriefTO/1.0 (+https://debrief.to; free local news reader)";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

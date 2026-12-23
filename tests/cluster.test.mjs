@@ -57,6 +57,57 @@ test("headlines sharing a few words, and no name, stay apart", () => {
   assert.equal(out.filter((a) => a.alsoCoveredBy).length, 0);
 });
 
+/* From London's month on December 23, 2026: "London" alone joined dozens of
+   unrelated stories into one card, "also covered by" stories on other things. */
+test("a town's name, or any one shared name, doesn't join unrelated stories", () => {
+  const out = clusterStories([
+    story("London Free Press", "News of the day: London housing projects hindered, school board helps needy kids", 1, "home"),
+    story("CBC London", "London swimming pools and rinks: your guide to the holidays", 3, "home"),
+    story("Toronto Star", "Ontario chef from London killed on subway platform", 5),
+    story("National Observer", "Carney defends climate targets in year-end interview", 4),
+    story("CBC Toronto", "Carney greets hockey team at airport", 6),
+    story("Kingstonist", "Thunder Bay goalie signs with Frontenacs", 2),
+    story("TBNewsWatch", "Thunder Bay library extends weekend hours", 2),
+    ...filler(),
+  ]);
+  assert.deepEqual(out.filter((a) => a.alsoCoveredBy).map((a) => a.title), []);
+});
+
+test("a busy month in one town stays separate stories", () => {
+  const w = ["bridge", "library", "arena", "orchard", "museum", "ferries", "quarry", "clinic", "theatre", "harbour", "tunnel"];
+  const london = Array.from({ length: 55 }, (_, i) => story(i % 2 ? "London Free Press" : "CBC London", `Crews reopen London ${w[i % 11]} after ${w[(i * 3 + 1) % 11]} delay`, i * 8, "home"));
+  const rest = Array.from({ length: 950 }, (_, i) => story(`P${i % 20}`, `Wabble${i} sprocket${i} holds fast`, i * 0.7));
+  const left = clusterStories([...london, ...rest]).filter((a) => a.title.includes("London"));
+  assert.ok(left.length >= 50, `only ${left.length} of 55 left`);
+});
+
+test("three newsrooms on one event are one card, and none is lost without a mention", () => {
+  const out = clusterStories([
+    story("CBC Toronto", "Magna founder Frank Stronach found guilty of sexual assault", 2),
+    story("Toronto Star", "Frank Stronach guilty: judge delivers verdict in sexual assault trial", 3),
+    story("Newmarket Today", "Stronach verdict: auto parts magnate guilty of sexual assault", 1, "home"),
+    // The same newsroom's second story on it keeps a card of its own
+    story("Toronto Star", "Stronach guilty: what the sexual assault verdict means for Magna", 1),
+    ...filler(),
+  ]);
+  const about = out.filter((a) => /Stronach/.test(a.title));
+  const shown = about.flatMap((a) => [a.link, ...(a.alsoLinks || []).map((x) => x.link)]);
+  assert.equal(new Set(shown).size, 4, "a story vanished without being linked");
+  assert.equal(about.length, 2);
+  assert.deepEqual(about.find((a) => a.source === "Newmarket Today").alsoCoveredBy.sort(), ["CBC Toronto", "Toronto Star"]);
+});
+
+test("a chain of near matches doesn't make one card of different stories", () => {
+  const out = clusterStories([
+    story("A", "Metrolinx delays Finch opening after signal failure", 1),
+    story("B", "Metrolinx signal failure strands riders at Kennedy", 3),
+    story("C", "Kennedy riders demand elevator repairs", 5),
+    story("D", "Elevator repairs stall Kennedy condo sales", 7),
+    ...filler(),
+  ]);
+  assert.ok(out.filter((a) => a.alsoCoveredBy).every((a) => a.alsoCoveredBy.length < 3), "all four were chained");
+});
+
 test("a newsroom's weekly repeat of a headline shows once, the newest", () => {
   const week = (n, source = "Toronto Star") => story(source, "Where North York home break-ins were reported this week", n * 24 * 7);
   const out = newestPerHeadline([week(0), week(1), week(2), week(1, "CBC Toronto"), story("Toronto Star", "", 1), story("Toronto Star", "", 2)]);

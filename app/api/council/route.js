@@ -1,5 +1,5 @@
 import { resolveTown } from "../../lib/towns";
-import { councilSource, ESCRIBE, CIVICWEB, CIVICWEB_ON } from "../../lib/councils";
+import { councilSource, ESCRIBE, CIVICWEB } from "../../lib/councils";
 import { fetchCivicWeb, civicwebMeetings } from "../../lib/civicweb";
 import { takeTurn } from "../../lib/archive";
 import { torontoMeetings, torontoSourceCheck, TORONTO_PORTAL } from "../../lib/toronto-council";
@@ -27,6 +27,8 @@ export const dynamic = "force-dynamic";
 
 // Agendas change rarely and councils meet weekly at most, so an hour is plenty.
 const CDN_CACHE = "public, s-maxage=3600, stale-while-revalidate=7200";
+// CivicWeb would rather not be read by machines (see councils.js): less often
+const CDN_CACHE_CIVICWEB = "public, s-maxage=21600, stale-while-revalidate=21600";
 const DAYS_AHEAD = 21;
 const MAX_MEETINGS = 6;
 
@@ -120,7 +122,7 @@ async function checkPortals(system, offset) {
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const check = searchParams.get("check");
-  if ((check === "civicweb" && CIVICWEB_ON) || check === "escribe") {
+  if (check === "civicweb" || check === "escribe") {
     if (!(await takeTurn("council-check", 20000))) {
       return Response.json({ ok: false, error: "A check ran in the last 20 seconds. Try again shortly." }, { status: 429, headers: { "Retry-After": "20", "Cache-Control": "no-store" } });
     }
@@ -163,7 +165,7 @@ export async function GET(request) {
     const meetings = withoutRepeats(upcoming).slice(0, MAX_MEETINGS);
 
     return Response.json({ town: town.townName, available: true, portal: base, meetings, checkedAt: new Date().toISOString() },
-      { headers: { "Cache-Control": "public, max-age=0", "Vercel-CDN-Cache-Control": CDN_CACHE } });
+      { headers: { "Cache-Control": "public, max-age=0", "Vercel-CDN-Cache-Control": source.system === "civicweb" ? CDN_CACHE_CIVICWEB : CDN_CACHE } });
   } catch (err) {
     // A portal that doesn't answer just means no box today; don't cache that.
     return Response.json({ town: town.townName, available: true, portal: base, meetings: [], error: err?.message },

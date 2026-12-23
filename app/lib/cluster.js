@@ -1,3 +1,5 @@
+import PLACES from "./ontario-places.json";
+
 /* ---- Recognising when several newsrooms covered the same story ----
    When the Star, CBC and The Trillium all write up the same provincial
    announcement, three cards for one story is just noise. Worse, it hides the
@@ -15,9 +17,10 @@
    the articles actually in front of us, so it adapts on its own: on a day
    when everything is about one name, that name stops counting as rare.
 
-   Two headlines need to share at least two rare names, within 48 hours of
-   each other, before they are called the same story. One shared name is not
-   enough — two unrelated stories can both mention a premier. ---- */
+   Two headlines need two signals in common, a rare name and another name or
+   uncommon word, within 48 hours of each other, before they are called the
+   same story. One shared name is not enough — two unrelated stories can both
+   mention a premier. ---- */
 
 // Words that look like proper nouns but tell us nothing about which story
 // this is. Places we cover, and the furniture of headline writing.
@@ -52,6 +55,10 @@ const NOISE = new Set([
   "candidate", "candidates", "ward", "wards", "race", "campaign", "results",
 ]);
 
+// Every Ontario town, city and district is a place we cover, whatever the
+// reader's own ("London", "Thunder Bay"), so none of them says which story.
+const PLACE_NAMES = new Set([...PLACES.divisions, ...PLACES.places.map(([name]) => name)].map((p) => p.toLowerCase()));
+
 const FORTY_EIGHT_HOURS = 48 * 60 * 60 * 1000;
 const THIRTY_SIX_HOURS = 36 * 60 * 60 * 1000;
 // Headlines with no name in common: the same story only if they share at
@@ -59,6 +66,10 @@ const THIRTY_SIX_HOURS = 36 * 60 * 60 * 1000;
 // shorter headline's.
 const WORDS_ALONE_MIN = 4;
 const WORDS_ALONE_SHARE = 0.75;
+// A name in more stories than this over a few days isn't one story's
+const RARE_AT_LEAST = 5;
+const RARE_AT_MOST = 12;
+const SAME_HEADLINE = 1000;
 
 /* The names in a headline, as whole entities rather than loose words.
    "Doug Ford" is one name, not two — counting it as two was enough on its own
@@ -81,8 +92,11 @@ function properNouns(title) {
     if (run.length === 0) return;
     const kept = run.filter((w) => w.length >= 3 && !NOISE.has(w.toLowerCase()));
     if (kept.length === 0) { run = []; return; }
-    if (run.length > 3) kept.forEach((w) => out.add(w.toLowerCase()));  // Title Case headline
-    else out.add(kept.map((w) => w.toLowerCase()).join(" "));
+    if (run.length > 3) kept.forEach((w) => { if (!PLACE_NAMES.has(w.toLowerCase())) out.add(w.toLowerCase()); });  // Title Case headline
+    else {
+      const name = kept.map((w) => w.toLowerCase()).join(" ");
+      if (!PLACE_NAMES.has(name)) out.add(name);
+    }
     run = [];
   };
   for (const w of tokens) {
@@ -92,6 +106,10 @@ function properNouns(title) {
   flush();
   return out;
 }
+
+// One headline's "Frank Stronach" is another's "Stronach"
+const surname = (name) => name.slice(name.lastIndexOf(" ") + 1);
+const sameName = (a, b) => a === b || (surname(a) === surname(b) && (!a.includes(" ") || !b.includes(" ")));
 
 /* The ordinary words of a headline — no capitals required — that are long
    enough to carry meaning. These are the second signal. A shared name says
@@ -118,7 +136,7 @@ function contentWords(title) {
   for (const w of words) {
     if (w.length < 5) continue;
     const lower = w.toLowerCase();
-    if (COMMON.has(lower) || NOISE.has(lower)) continue;
+    if (COMMON.has(lower) || NOISE.has(lower) || PLACE_NAMES.has(lower)) continue;
     out.add(lower);
   }
   return out;
@@ -132,61 +150,62 @@ function localness(article) {
   return PLACE_RANK[p] !== undefined ? PLACE_RANK[p] : 3;
 }
 
-/* Union-find, so a three-way match ends up as one cluster rather than
-   two overlapping pairs. */
-function makeFinder(n) {
-  const parent = Array.from({ length: n }, (_, i) => i);
-  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
-  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
-  return { find, union };
-}
-
 /* Takes the articles, returns the same list with matched stories folded into
    a single card carrying `alsoCoveredBy` (the other newsrooms' names) and
-   `alsoLinks` (each one's version). Order is otherwise preserved.
-   `matched`, if given, is a Set that collects the links of every story that
-   was matched with another (see tidy.js). */
-export function clusterStories(articles, matched = null) {
+   `alsoLinks` (each one's version). Order is otherwise preserved. Every
+   story folded in is linked from its card: none leaves the page unnamed. */
+export function clusterStories(articles) {
   if (!Array.isArray(articles) || articles.length < 2) return articles || [];
 
   const names = articles.map((a) => properNouns(a.title));
   const words = articles.map((a) => contentWords(a.title));
   const times = articles.map((a) => new Date(a.pubDate).getTime());
 
-  // How many articles each token appears in. A token in lots of articles today
-  // is today's wallpaper, not today's story.
-  // Counted once per article, not once per list — a word that is both a name
-  // and a content word would otherwise look twice as common as it is, and the
-  // most important names in a story are exactly the ones that appear in both.
-  const df = new Map();
-  for (let i = 0; i < articles.length; i++) {
-    for (const tok of new Set([...names[i], ...words[i]])) {
-      df.set(tok, (df.get(tok) || 0) + 1);
+  /* How many stories of the same few days each token appears in. A token in
+     lots of them is that week's wallpaper, not one story. It used to be
+     counted over the whole view, and in a month of 1,500 stories a name in
+     90 of them still passed for rare. Only stories within 48 hours can
+     match, so those are the ones to count, and the answer is then the same
+     in Today, This Week and This Month. */
+  const order = articles.map((_, i) => i).filter((i) => Number.isFinite(times[i])).sort((x, y) => times[y] - times[x] || x - y);
+  const seenAt = new Map();      // token -> its stories' times, newest first
+  for (const i of order) {
+    for (const tok of new Set([...names[i], ...[...names[i]].map(surname), ...words[i]])) {
+      if (!seenAt.has(tok)) seenAt.set(tok, []);
+      seenAt.get(tok).push(times[i]);
     }
   }
-  // A token is "rare" if few of today's articles mention it. The floor of 3
-  // matters: a story three newsrooms covered puts its key names in three
-  // articles, and a tighter ceiling would rule out the very thing we're
+  const allTimes = order.map((i) => times[i]);
+  // Entries of a newest-first list within 48 hours of t
+  const near = (list, t) => {
+    const first = (limit, strict) => { let lo = 0, hi = list.length; while (lo < hi) { const m = (lo + hi) >> 1; if (strict ? list[m] >= limit : list[m] > limit) lo = m + 1; else hi = m; } return lo; };
+    return first(t - FORTY_EIGHT_HOURS, true) - first(t + FORTY_EIGHT_HOURS, false);
+  };
+  // The floor matters: a story five newsrooms covered puts its key names in
+  // five articles, and a tighter ceiling would rule out the very thing we're
   // looking for.
-  const rarityCeiling = Math.max(3, Math.ceil(articles.length * 0.06));
-  const isRare = (n) => (df.get(n) || 0) <= rarityCeiling;
-  const rareNames = names.map((set) => new Set([...set].filter(isRare)));
-  const rareWords = words.map((set) => new Set([...set].filter(isRare)));
+  const rareNames = names.map(() => new Set());
+  const rareWords = names.map(() => new Set());
+  for (const i of order) {
+    const ceiling = Math.max(RARE_AT_LEAST, Math.min(RARE_AT_MOST, Math.ceil(near(allTimes, times[i]) * 0.06)));
+    const isRare = (tok) => near(seenAt.get(tok), times[i]) <= ceiling;
+    // "Doug Ford" is no rarer than "Ford"
+    rareNames[i] = new Set([...names[i]].filter((n) => isRare(n) && isRare(surname(n))));
+    rareWords[i] = new Set([...words[i]].filter(isRare));
+  }
 
+  // Pairs of stories that match, with how strongly
+  const pairs = [];
   /* Only stories within 48 hours of each other can match, so compare each
      story with its neighbours in time rather than with every other story.
      With a month of news (several thousand stories) comparing every pair was
      most of the server's work on each page; this does the same matching for
-     a small fraction of it. Stories without a usable date aren't matched —
-     they never could be, as the 48-hour test always failed for them. */
-  const { find, union } = makeFinder(articles.length);
-  const order = articles.map((_, i) => i)
-    .filter((i) => Number.isFinite(times[i]) && (rareNames[i].size >= 1 || rareWords[i].size >= WORDS_ALONE_MIN))
-    .sort((x, y) => times[y] - times[x] || x - y);
-  for (let p = 0; p < order.length; p++) {
-    const i = order[p];
-    for (let q = p + 1; q < order.length; q++) {
-      const j = order[q];
+     a small fraction of it. Stories without a usable date aren't matched. */
+  const able = order.filter((i) => rareNames[i].size >= 1 || rareWords[i].size >= WORDS_ALONE_MIN);
+  for (let p = 0; p < able.length; p++) {
+    const i = able[p];
+    for (let q = p + 1; q < able.length; q++) {
+      const j = able[q];
       if (times[i] - times[j] > FORTY_EIGHT_HOURS) break;            // everything further is older still
       if (articles[i].source === articles[j].source) continue;      // a newsroom doesn't corroborate itself
 
@@ -194,12 +213,18 @@ export function clusterStories(articles, matched = null) {
       // A shared name alone means only that two stories mention the same
       // person; a word or two in common is the loose word-overlap matching
       // that produced nothing but false positives when we tested it.
+      const inNames = new Set();       // the words of the names they share
       let sharedNames = 0;
-      for (const n of rareNames[i]) if (rareNames[j].has(n)) sharedNames++;
+      for (const n of rareNames[i]) {
+        const same = [...rareNames[j]].find((m) => sameName(n, m));
+        if (same) { sharedNames++; `${n} ${same}`.split(" ").forEach((w) => inNames.add(w)); }
+      }
       let sharedWords = 0;
-      for (const w of rareWords[i]) if (rareWords[j].has(w)) sharedWords++;
+      // A name isn't a second signal for itself: "London" was counted once as
+      // a name and again as a word, so one shared name was a match.
+      for (const w of rareWords[i]) if (rareWords[j].has(w) && !inNames.has(w)) sharedWords++;
       if (sharedNames > 0) {
-        if (sharedNames + sharedWords >= 2) union(i, j);
+        if (sharedNames + sharedWords >= 2) pairs.push([i, j, sharedNames + sharedWords]);
         continue;
       }
       /* No name in common: a provincial announcement written up by two
@@ -210,7 +235,7 @@ export function clusterStories(articles, matched = null) {
          uncommon words, and within a day and a half. */
       if (times[i] - times[j] > THIRTY_SIX_HOURS) continue;
       const shorter = Math.min(rareWords[i].size, rareWords[j].size);
-      if (sharedWords >= WORDS_ALONE_MIN && sharedWords >= WORDS_ALONE_SHARE * shorter) union(i, j);
+      if (sharedWords >= WORDS_ALONE_MIN && sharedWords >= WORDS_ALONE_SHARE * shorter) pairs.push([i, j, sharedWords]);
     }
   }
 
@@ -243,9 +268,9 @@ export function clusterStories(articles, matched = null) {
       for (let b = a + 1; b < same.length; b++) {
         const i = same[a], j = same[b];
         if (articles[i].source === articles[j].source) continue;
-        if (Math.abs(times[i] - times[j]) <= FORTY_EIGHT_HOURS) { union(i, j); continue; }
+        if (Math.abs(times[i] - times[j]) <= FORTY_EIGHT_HOURS) { pairs.push([i, j, SAME_HEADLINE]); continue; }
         if (sameSummary(articles[i], articles[j])) {
-          union(i, j);
+          pairs.push([i, j, SAME_HEADLINE]);
           const [first, later] = times[i] <= times[j] ? [i, j] : [j, i];
           const known = copyOf.get(later);
           if (known === undefined || times[first] < times[known]) copyOf.set(later, first);
@@ -254,20 +279,32 @@ export function clusterStories(articles, matched = null) {
     }
   }
 
-  // Gather the clusters
-  const groups = new Map();
-  for (let i = 0; i < articles.length; i++) {
-    const root = find(i);
-    if (!groups.has(root)) groups.set(root, []);
-    groups.get(root).push(i);
+  /* Gather the clusters, strongest matches first. Two groups join only if
+     at least half their stories match each other: A matches B on one thing
+     and B matches C on another, and before this that made A and C one story,
+     and so on down the chain. And a card holds one story per newsroom, since
+     it links one: a newsroom's second story on an event used to be folded
+     in and lost, and now keeps its own card. */
+  const matches = new Set(pairs.map(([i, j]) => (i < j ? `${i},${j}` : `${j},${i}`)));
+  const matched = (i, j) => matches.has(i < j ? `${i},${j}` : `${j},${i}`);
+  const groupOf = articles.map((_, i) => [i]);
+  pairs.sort((x, y) => y[2] - x[2] || Math.abs(times[x[0]] - times[x[1]]) - Math.abs(times[y[0]] - times[y[1]]));
+  for (const [i, j] of pairs) {
+    const g = groupOf[i], h = groupOf[j];
+    if (g === h) continue;
+    if (h.some((y) => g.some((x) => articles[x].source === articles[y].source))) continue;
+    let agree = 0;
+    for (const x of g) for (const y of h) if (matched(x, y)) agree++;
+    if (agree * 2 < g.length * h.length) continue;
+    g.push(...h);
+    for (const y of h) groupOf[y] = g;
   }
 
   // Pick the card to keep: most local wins, and among equals whoever
   // published first — they broke it.
   const winnerOf = new Map();
-  for (const members of groups.values()) {
+  for (const members of new Set(groupOf)) {
     if (members.length === 1) { winnerOf.set(members[0], members[0]); continue; }
-    if (matched) for (const m of members) matched.add(articles[m].link);
     const best = members.slice().sort((x, y) =>
       localness(articles[x]) - localness(articles[y]) || times[x] - times[y]
     )[0];
@@ -281,7 +318,7 @@ export function clusterStories(articles, matched = null) {
     if (winner !== i) continue;              // folded into someone else's card
     if (emitted.has(winner)) continue;
     emitted.add(winner);
-    const members = groups.get(find(i)) || [i];
+    const members = groupOf[i];
     /* A republished story names where it came from, and links to the
        original when that is in view; the original isn't then listed as
        having "also covered" its own story. */
