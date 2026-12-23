@@ -12,9 +12,10 @@
    - A town becomes active the first time anyone picks it, and stays active.
      From then on its publications are collected every run, every day.
 
-   - Each publication has its own shelf. Anything older than 33 days is
+   - Each publication has its own shelf. Anything older than 31 days is
      removed from that publication's shelf once a day, so storage stays
-     bounded however long the site runs.
+     bounded however long the site runs. So are shelves nobody reads and
+     stories too deep in This Month for anyone to reach (see tidy.js).
 
    Why Redis and not Vercel Blob: the free Blob plan allows 2,000 writes a
    month and switches Blob off for 30 days if that's exceeded. The previous
@@ -25,8 +26,8 @@
 
    The limit that matters is size: the free Redis plan is 30 MB. A story
    takes about 850 bytes stored (measured), so that's roughly 30,000
-   stories — the standing sources plus roughly 20 busy towns at the 33
-   days kept (just over the Month tab's 31-day window). If it ever fills past 85%, the collector trims the oldest days early (never
+   stories — the standing sources plus roughly 20 busy towns at the 31
+   days kept (33 until December 2026), which is what the Month tab shows. If it ever fills past 85%, the collector trims the oldest days early (never
    below three weeks) rather than let writes fail; /api/health shows how
    full it is and what retention is actually in force.
 
@@ -43,7 +44,7 @@
 
 import { TOPIC_RULES_VERSION } from "./topics";
 
-export const RETENTION_DAYS = 33;
+export const RETENTION_DAYS = 31;      // the Month tab's reach
 const DAY = 86400000;
 
 /* ---- Where the database is ----
@@ -179,7 +180,7 @@ export function bucketFor(src) {
   // Papers that share a feed and keep their own categories (Grant Haven's)
   // were filed with each other's stories until October 2026 (see
   // fetcherForRun). They start on clean shelves; the old, mixed ones are no
-  // longer read and empty themselves under the 33-day rule.
+  // longer read and empty themselves under the 31-day rule.
   if (src.onlyCategories?.length) key += "|2";
   return `f${hash(key, 2166136261)}${hash(key, 374761393)}`;
 }
@@ -425,9 +426,9 @@ export async function activeTowns(now = Date.now()) {
   }
 }
 
-/* ---- The 33-day rule ----
+/* ---- The 31-day rule ----
    Once a day, every publication's shelf loses anything published more than
-   33 days ago (a little over the Month tab), and a shelf left empty is forgotten entirely. */
+   31 days ago (the Month tab's reach), and a shelf left empty is forgotten entirely. */
 export async function trimAll(days = RETENTION_DAYS) {
   if (!archiveEnabled()) return { removed: 0 };
   const cutoff = Date.now() - days * DAY;
@@ -451,6 +452,50 @@ export async function trimAll(days = RETENTION_DAYS) {
     if (empty.length) await pipeline([["HDEL", "archive:buckets", ...empty], ...empty.map((b) => ["DEL", `h:${b}`])]);
   }
   return { removed };
+}
+
+/* ---- For the daily tidy (tidy.js) ----
+   These throw if the archive doesn't answer, so a tidy stops rather than
+   work from half a picture. */
+export async function shelfList() {
+  if (!archiveEnabled()) return [];
+  const [map] = await pipeline([["HGETALL", "archive:buckets"]]);
+  const shelves = [];
+  for (let i = 0; i < (map || []).length; i += 2) {
+    let meta = {};
+    try { meta = JSON.parse(map[i + 1]) || {}; } catch { meta = {}; }
+    shelves.push({ bucket: map[i], label: meta.name || null, lastAdded: meta.lastAdded || null });
+  }
+  const sizes = shelves.length ? await pipeline(shelves.map((s) => ["ZCARD", `z:${s.bucket}`])) : [];
+  return shelves.map((s, i) => ({ ...s, stories: Number(sizes[i]) || 0 }));
+}
+// Every story on a shelf: { link, at } (at: when it was published, ms)
+export async function shelfIndex(bucket) {
+  const [flat] = await pipeline([["ZRANGE", `z:${bucket}`, 0, -1, "WITHSCORES"]]);
+  const out = [];
+  for (let i = 0; i < (flat || []).length; i += 2) out.push({ link: flat[i], at: Number(flat[i + 1]) });
+  return out;
+}
+// The same rows with the stories themselves; one with no readable body is left out
+export async function shelfStories(bucket, rows) {
+  const out = [];
+  for (let i = 0; i < rows.length; i += 500) {
+    const slice = rows.slice(i, i + 500);
+    const [bodies] = await pipeline([["HMGET", `h:${bucket}`, ...slice.map((r) => r.link)]]);
+    slice.forEach((r, j) => { try { const a = JSON.parse(bodies[j]); if (a) out.push({ ...a, ...r }); } catch { /* left alone */ } });
+  }
+  return out;
+}
+export async function removeStories(bucket, links) {
+  for (let i = 0; i < links.length; i += 500) {
+    const slice = links.slice(i, i + 500);
+    await pipeline([["HDEL", `h:${bucket}`, ...slice], ["ZREM", `z:${bucket}`, ...slice]]);
+  }
+  readMemo.clear();
+}
+export async function removeShelves(buckets) {
+  await pipeline([["HDEL", "archive:buckets", ...buckets], ...buckets.flatMap((b) => [["DEL", `z:${b}`], ["DEL", `h:${b}`]])]);
+  readMemo.clear();
 }
 
 /* ---- How full is it ----
@@ -712,6 +757,8 @@ export async function archiveStats() {
       // Newsrooms the collector visits that have stopped answering or gone quiet.
       feedWatch: feeds,
       lastTrimDay: st.lastTrimDay || null,
+      // What the last daily tidy removed (see tidy.js)
+      lastTidy: (() => { try { return JSON.parse(st.lastTidy || "null"); } catch { return null; } })(),
     };
   } catch (err) {
     return { enabled: true, backend: archiveBackend(), error: err?.message };

@@ -216,7 +216,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
      when they were saved — otherwise a rule change (a new chip, a wider
      topic) would only ever reach new stories. The same goes for what is left
      out: a story filed before a filter rule existed is checked against it
-     again here, so a new rule takes effect at once instead of after 33
+     again here, so a new rule takes effect at once instead of after 31
      days. Stories from the town's own shelves are the town's local news.
      "National" was the old name for the Canada place. */
   const homeBuckets = new Set(townBuckets);
@@ -224,7 +224,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   const srcByName = new Map([...allSources, ...regionSources].map((s) => [s.name, s]));
   /* A newsroom taken off the standing list (The Conversation Canada, in
      December 2026) leaves the page at once, rather than as its stories
-     on the shared shelf expire over 33 days. */
+     on the shared shelf expire over 31 days. */
   const standingNames = new Set(SOURCES.map((s) => s.name));
   const stillWanted = (a) => {
     if (a.bucket === "shared" && !standingNames.has(a.source)) return false;

@@ -1,11 +1,18 @@
 /* ---- Where each town's council publishes its agendas ----
-   119 Ontario municipalities publish their council and committee meetings
+   118 Ontario municipalities publish their council and committee meetings
    through eSCRIBE, at pub-<name>.escribemeetings.com. Found on 22 September
    2026 by trying every municipality's name against that pattern, then
    opening the portals whose names are shared with places elsewhere and
    reading the meeting locations. Three were dropped on that check:
    pub-cityofdawson is Dawson City, Yukon; pub-cochrane is Cochrane, Alberta;
    and Kingsville's portal exists but holds no meetings.
+
+   Checked again on 23 December 2026 (/api/council?check=escribe): Brock and
+   The North Shore were added, on eSCRIBE under longer names. Moonbeam, North
+   Glengarry and Perth East were taken off, and Kingsville's second portal
+   (pub-townofkingsville) left out: all four held not one meeting in six
+   months, so their boxes would have said "No meetings posted" of councils
+   that do meet.
 
    This is public record — the agenda a council is legally required to
    publish before it meets. It is shown as exactly that, never as news. */
@@ -24,6 +31,7 @@ export const ESCRIBE = {
   "Brampton": "brampton",
   "Brant": "brant",
   "Brantford": "brantford",
+  "Brock": "townshipofbrock",
   "Brockton": "brockton",
   "Caledon": "caledon",
   "Cambridge": "cambridge",
@@ -75,11 +83,9 @@ export const ESCRIBE = {
   "Lincoln": "lincoln",
   "London": "london",
   "Lucan Biddulph": "lucanbiddulph",
-  "Moonbeam": "moonbeam",
   "Newmarket": "newmarket",
   "North Bay": "northbay",
   "North Dundas": "northdundas",
-  "North Glengarry": "northglengarry",
   "North Grenville": "northgrenville",
   "North Middlesex": "northmiddlesex",
   "North Perth": "northperth",
@@ -88,7 +94,6 @@ export const ESCRIBE = {
   "Oshawa": "oshawa",
   "Ottawa": "ottawa",
   "Owen Sound": "owensound",
-  "Perth East": "pertheast",
   "Peterborough": "peterborough",
   "Pickering": "pickering",
   "Point Edward": "pointedward",
@@ -116,6 +121,7 @@ export const ESCRIBE = {
   "Thames Centre": "thamescentre",
   "The Archipelago": "thearchipelago",
   "The Nation": "thenation",
+  "The North Shore": "townshipofthenorthshore",
   "Thorold": "thorold",
   "Thunder Bay": "thunderbay",
   "Tillsonburg": "tillsonburg",
@@ -132,7 +138,114 @@ export const ESCRIBE = {
   "Whitby": "whitby",
 };
 
+/* ---- And through CivicWeb ----
+   <name>.civicweb.net, found on 21 December 2026 the same way (see
+   docs/council-systems.md). Read by app/lib/civicweb.js. Every portal's
+   meeting places were read on 23 December 2026: Armstrong's is Armstrong,
+   B.C., Hudson's an American city's and Tecumseh's Tecumseh, Michigan, so
+   those three were dropped.
+
+   CivicWeb's robots.txt asks automated readers in general to stay out. Raj
+   decided on December 23, 2026 to read the calendars all the same: they are
+   public notices councils must publish, and a town's is read only when
+   someone opens that town, at most every six hours, under our own name. If
+   CivicWeb ever refuses us, that is its answer: the box goes, and we don't
+   look for a way round. */
+export const CIVICWEB = {
+  "Addington Highlands": "addingtonhighlands",
+  "Algonquin Highlands": "algonquinhighlands",
+  "Alnwick/Haldimand": "alnwickhaldimand",
+  "Atikokan": "atikokan",
+  "Aylmer": "aylmer",
+  "Bancroft": "bancroft",
+  "Bluewater": "bluewater",
+  "Brighton": "brighton",
+  "Brockville": "brockville",
+  "Brooke-Alvinston": "brookealvinston",
+  "Callander": "callander",
+  "Central Elgin": "centralelgin",
+  "Central Huron": "centralhuron",
+  "Centre Hastings": "centrehastings",
+  "Centre Wellington": "centrewellington",
+  "Chapple": "chapple",
+  "Cochrane": "cochrane",
+  "Deep River": "deepriver",
+  "Deseronto": "deseronto",
+  "Dysart et al": "dysartetal",
+  "East Gwillimbury": "eastgwillimbury",
+  "Elizabethtown-Kitley": "elizabethtownkitley",
+  "Faraday": "faraday",
+  "Fauquier-Strickland": "fauquierstrickland",
+  "Fort Frances": "fortfrances",
+  "French River": "frenchriver",
+  "Georgian Bay": "georgianbay",
+  "Gore Bay": "gorebay",
+  "Greater Madawaska": "greatermadawaska",
+  "Greater Napanee": "greaternapanee",
+  "Greenstone": "greenstone",
+  "Grey Highlands": "greyhighlands",
+  "Hastings Highlands": "hastingshighlands",
+  "Hearst": "hearst",
+  "Highlands East": "highlandseast",
+  "Hornepayne": "townshipofhornepayne",
+  "Ignace": "ignace",
+  "Ingersoll": "ingersoll",
+  "Innisfil": "innisfil",
+  "Kapuskasing": "kapuskasing",
+  "Lake of Bays": "lakeofbays",
+  "Limerick": "limerick",
+  "Loyalist": "loyalist",
+  "Madawaska Valley": "madawaskavalley",
+  "Manitouwadge": "manitouwadge",
+  "Mapleton": "mapleton",
+  "Marmora and Lake": "marmoraandlake",
+  "McNab/Braeside": "mcnabbraeside",
+  "Meaford": "meaford",
+  "Midland": "midland",
+  "Minden Hills": "mindenhills",
+  "Mono": "mono",
+  "Muskoka Lakes": "muskokalakes",
+  "New Tecumseth": "newtecumseth",
+  "Niagara Falls": "niagarafalls",
+  "North Frontenac": "northfrontenac",
+  "North Stormont": "northstormont",
+  "Northern Bruce Peninsula": "northernbrucepeninsula",
+  "Oliver Paipoonge": "oliverpaipoonge",
+  "Orillia": "orillia",
+  "Oro-Medonte": "oromedonte",
+  "Otonabee–South Monaghan": "otonabeesouthmonaghan",
+  "Perth": "perth",
+  "Perth South": "perthsouth",
+  "Petrolia": "petrolia",
+  "Quinte West": "quintewest",
+  "Ramara": "ramara",
+  "Sarnia": "sarnia",
+  "Schreiber": "schreiber",
+  "Severn": "severn",
+  "Shuniah": "shuniah",
+  "Smooth Rock Falls": "townofsmoothrockfalls",
+  "South Frontenac": "southfrontenac",
+  "Springwater": "springwater",
+  "Stone Mills": "stonemills",
+  "Tay": "tay",
+  "Terrace Bay": "terracebay",
+  "Timmins": "timmins",
+  "Tiny": "tiny",
+  "Trent Hills": "trenthills",
+  "Tyendinaga": "tyendinagatownship",
+  "Warwick": "warwick",
+  "Wawa": "wawa",
+  "West Perth": "westperth",
+  "Wollaston": "wollaston",
+  "Zorra": "zorra",
+};
+
+// { system, base } for a town's meeting portal, or null
+export function councilSource(townName) {
+  if (ESCRIBE[townName]) return { system: "escribe", base: `https://pub-${ESCRIBE[townName]}.escribemeetings.com` };
+  if (CIVICWEB[townName]) return { system: "civicweb", base: `https://${CIVICWEB[townName]}.civicweb.net` };
+  return null;
+}
 export function councilPortal(townName) {
-  const sub = ESCRIBE[townName];
-  return sub ? `https://pub-${sub}.escribemeetings.com` : null;
+  return councilSource(townName)?.base ?? null;
 }

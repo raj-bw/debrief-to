@@ -129,6 +129,21 @@ test("obituaries are left out from independents too, by address, headline or the
   assert.equal(skip(plain, "https://www.baytoday.ca/local-news/womens-and-education-advocate-eunice-saari-passes-at-96-13057101", "Women's and education advocate, Eunice Saari passes at 96"), false);
 });
 
+test("a family's death notice with nothing to mark it is told by its name-only headline and its wording together", () => {
+  const speaker = { name: "The Temiskaming Speaker" };
+  const s = (title, description) => shouldSkip(speaker, { link: "https://speaker.northernontario.ca/x/", title, description });
+  const berni = "Surrounded by the love of her family, Bernadette ‘Berni’ Norum (nee Beauchamp) passed away peacefully in St. Albert on November 16, 2026, at the age of 86.";
+  assert.equal(s("Bernadette ‘Berni’ Norum", berni), true);
+  assert.equal(s("LABELLE, RACHEL", "Rachel passed away peacefully at home."), true);
+  assert.equal(s("IKOLA, Geri (Geraldine) Lois (nee Williamson)", "Predeceased by her husband."), true);
+  // News, and features headed with a name, stay
+  assert.equal(s("Women's and education advocate, Eunice Saari passes at 96", "Saari passed away peacefully on Tuesday, her family said."), false);
+  assert.equal(s("Former mayor passed away peacefully, family says", berni), false);
+  assert.equal(s("Bernadette Norum", "The curler talks about 40 years on the ice."), false);
+  assert.equal(s("Cobalt Council", "Council meets Tuesday."), false);
+  assert.equal(s("GIVING SEASON", undefined), false);
+});
+
 test("Toronto Star's highway closures and weekly crime maps, TBNewsWatch's newscast, APTN's French items, NO's event ads", () => {
   const star = { name: "Toronto Star" };
   assert.equal(skip(star, "https://www.thestar.com/news/gta/local-crime/where-auto-thefts-in-etobicoke-were-reported-this-week/article_1.html", "Where auto thefts in Etobicoke were reported this week"), true);
