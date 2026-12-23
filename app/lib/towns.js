@@ -1,4 +1,5 @@
 import PLACES from "./ontario-places.json";
+import { communitiesOf } from "./communities";
 import { PUBLISHERS, KINGSTONIST_API } from "./publishers";
 import { SOURCES } from "./sources";
 
@@ -464,12 +465,6 @@ export function townOptions() {
 
 export const PLACE_COUNT = PLACES.places.length;
 
-/* Toronto isn't a hometown, but plenty of readers live there. So the picker
-   offers it, and choosing it selects the Toronto tab, which is their local
-   tab. That way it's one chip, not two. People still call the old boroughs
-   by name, so those names find it too. */
-const TORONTO_ALSO = ["Scarborough", "Etobicoke", "North York", "East York"];
-
 // The chip a reader's town selects: its local tab, or for Toronto, the
 // Toronto tab. Null when a town has neither (no newsroom covers it yet).
 export function homeTab(town) {
@@ -495,7 +490,10 @@ export function newsroomList(slug, max = 3) {
 }
 
 /* What the picker lists, and what gets its own page: every hometown, plus
-   Toronto. */
+   Toronto. Toronto isn't a hometown, but plenty of readers live there. So the
+   picker offers it, and choosing it selects the Toronto tab, which is their
+   local tab. That way it's one chip, not two. `also` is the communities in
+   each town that people know by name, for the search below. */
 export function pickerOptions() {
   const names = torontoNewsrooms().map((s) => s.name);
   const toronto = {
@@ -503,9 +501,61 @@ export function pickerOptions() {
     tier: "town", hasOwn: true, toronto: true,
     sourceName: names.length > 2 ? `${names.slice(0, 2).join(", ")} and more` : names.join(" and "),
     regionName: "Toronto",
-    also: TORONTO_ALSO,
   };
-  return [...townOptions(), toronto].sort((a, b) => a.name.localeCompare(b.name));
+  return [...townOptions(), toronto]
+    .map((t) => ({ ...t, also: communitiesOf(t.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/* ---- Finding a town by typing ----
+   The list answers to a town's own name, best match first: the name itself,
+   then names that start with what was typed, then names with a word that
+   does. It used to look at the region each town sits in as well, all in one
+   alphabetical list, so "Ottawa" came fourteenth of sixteen, below towns in
+   the Upper Ottawa Valley.
+
+   Next come the towns with a community that matches the same way
+   (communities.js): "Kanata" finds Ottawa. `via` is the community, for the
+   row to name.
+
+   When no town has the name, what was typed may be a region, so its towns
+   follow: "Peel" finds Brampton, Caledon and Mississauga, and "Durham" finds
+   West Grey, where there's a village of Durham, and then Durham Region's
+   towns. `area` is how many are there for their region.
+
+   Only when nothing starts that way does it look inside words ("burg").
+
+   Accents, periods, hyphens and "Saint" don't matter: "St Catharines",
+   "sault saint marie", "orleans" and "niagara on the lake" all work. */
+const typed = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f'\u2019]/g, "").toLowerCase()
+  .replace(/[^a-z0-9]+/g, " ").replace(/\b(?:saint|sainte|ste)\b/g, "st").trim();
+const NAME = 0, STARTS = 1, WORD = 2, INSIDE = 3, NO = 4;
+function howClose(name, q) {
+  const n = typed(name);
+  if (n === q) return NAME;
+  if (n.startsWith(q)) return STARTS;
+  if (` ${n}`.includes(` ${q}`)) return WORD;
+  return n.includes(q) ? INSIDE : NO;
+}
+
+export function searchTowns(options, query) {
+  const q = typed(query);
+  if (!q) return { towns: options, area: 0 };
+  const found = options.map((town) => {
+    const [via, also] = (town.also || [])
+      .map((name) => [name, howClose(name.replace(/^part of /, ""), q)])
+      .sort((a, b) => a[1] - b[1])[0] || [null, NO];
+    return { town, own: howClose(town.name, q), via, also };
+  });
+  const matching = (limit) => [
+    ...found.filter((f) => f.own <= limit).sort((a, b) => a.own - b.own).map((f) => f.town),
+    ...found.filter((f) => f.own > limit && f.also <= limit).sort((a, b) => a.also - b.also).map((f) => ({ ...f.town, via: f.via })),
+  ];
+  const towns = matching(WORD);
+  if (towns.length && !towns[0].via) return { towns, area: 0 };   // some town has the name
+  const near = options.filter((t) => howClose(t.regionName, q) <= WORD && !towns.some((m) => m.slug === t.slug));
+  if (towns.length || near.length) return { towns: [...towns, ...near], area: near.length };
+  return { towns: matching(INSIDE), area: 0 };
 }
 
 /* Who owns the local newsrooms, across the whole province — for the About

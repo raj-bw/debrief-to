@@ -16,7 +16,7 @@ Local news is spread across hundreds of websites, and on social media it compete
 
 ## What it does
 
-- **Your town's news.** Covers 413 Ontario towns and cities through 142 local newsrooms, plus six in Toronto. If your town has no newsroom on our list, you get the one covering your region. Every town has its own page, like [debrief.to/kingston](https://debrief.to/kingston).
+- **Your town's news.** Covers 413 Ontario towns and cities through 142 local newsrooms, plus six in Toronto. Type your town or your community: Kanata finds Ottawa, and Bowmanville finds Clarington. If your town has no newsroom on our list, you get the one covering your region. Every town has its own page, like [debrief.to/kingston](https://debrief.to/kingston).
 - **Toronto, Ontario and Canada.** A fixed set of city, provincial and national newsrooms that every reader sees.
 - **Topics.** Environment, Investigative, National Politics, and Urbanism & Transit, assigned story by story.
 - **Today, This Week, This Month.** Stories are kept for 31 days in every town someone reads, so the longer views stay complete after stories drop out of a newsroom's own feed.
@@ -39,6 +39,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
 
 **Public data.**
 - Council schedules come from each town's official eSCRIBE or CivicWeb meeting portal, and from the [City of Toronto Open Data](https://open.toronto.ca/dataset/city-council-and-committees-meeting-schedule-reports/) portal (Open Government Licence – Toronto).
+- The communities in the town search were checked against [Overture Maps](https://overturemaps.org), which is built from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, Open Database License).
 - Regions follow [Statistics Canada's economic regions](https://www23.statcan.gc.ca/imdb/p3VD.pl?Function=getVDStruct&TVD=131938&CVD=138862&CPV=35&CST=01012006&CLV=1&MLV=4) for Ontario.
 
 **Claude.** Much of the code was written with [Claude](https://claude.ai), Anthropic's AI assistant, working from the project's direction and decisions. That includes the feed pipeline, the archive, the council integrations and the testing. Editorial decisions, including which newsrooms are carried, the Editor's Picks and the rules for what is shown, are made by a person.
@@ -65,7 +66,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
    - Metroland/Torstar papers that refuse Vercel with "too many requests" are asked once more from GitHub's network (`scripts/second-network.mjs` → `app/api/deliver`).
 2. **Readers** (`app/api/feed`) read from Redis, not from newsrooms. A town is collected while someone has read it in the last 30 days. At most 25 new towns join per hour. Crawlers don't add towns.
 3. **Cleanup.** Stories older than 31 days are removed daily. So are newsrooms nobody reads (a week after their towns leave collection) and stories more than 15 presses of "Show more" deep in This Month, once over two weeks old (`app/lib/tidy.js`; `/api/health?tidy=1` shows what would go). If storage passes 85% full, older days are trimmed early, never below 21 days.
-4. **Story matching** (`app/lib/cluster.js`). The same story from several newsrooms becomes one card. A copy republished days later is marked "Republished from" (`app/lib/republished.js`).
+4. **Story matching** (`app/lib/cluster.js`). The same story from several newsrooms becomes one card. Headline and summary are compared together, and when a later story reports a death, an arrest, a verdict or a vote that the earlier one didn't, both keep a card. A copy republished days later is marked "Republished from" (`app/lib/republished.js`).
 5. **Council** (`app/api/council`) reads eSCRIBE and CivicWeb portals and Toronto Open Data, cached for one to six hours.
 6. **Health** (`/api/health`) reports which feeds answer, how many stories readers would get from each, and the state of the archive.
    - `?limit=0`: archive summary only (asks no newsroom).
@@ -91,6 +92,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
 | `app/privacy/` | The privacy page |
 | `app/lib/sources.js` | Toronto, Ontario and Canada newsrooms |
 | `app/lib/publishers.js`, `app/lib/towns.js` | Local newsrooms and the towns they serve |
+| `app/lib/communities.js` | Communities the town search knows, and the town each is part of |
 | `app/lib/picks.js` | Editor's Picks |
 | `app/lib/filters.js`, `app/lib/topics.js` | What's left out, and how topics and places are assigned |
 | `app/lib/cluster.js`, `app/lib/republished.js` | One card per story; "Republished from" |

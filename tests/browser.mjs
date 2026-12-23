@@ -182,7 +182,7 @@ async function run({ name, width, height, phone }) {
       if (first.shown !== "hidden") return "the light page showed before the code ran";
     });
 
-    await check("on a phone the council box is one line, and opens on tap", async () => {
+    await check("on a phone the council box is only its heading, and opens on tap", async () => {
       const meetings = (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ town: "Newmarket", available: true, portal: "https://pub-newmarket.escribemeetings.com", checkedAt: new Date().toISOString(), meetings: [
         { name: "Committee of Adjustment", when: "Wednesday, November 25, 2026 @ 9:30 AM", start: "2026/11/25 09:30:00", agenda: "https://pub-newmarket.escribemeetings.com/a" },
         { name: "Council", when: "Thursday, November 26, 2026 @ 1:00 PM", start: "2026/11/26 13:00:00", agenda: "https://pub-newmarket.escribemeetings.com/b" }] }) });
@@ -199,9 +199,44 @@ async function run({ name, width, height, phone }) {
       const expanded = await toggle.getAttribute("aria-expanded");
       await page.unroute(/\/api\/council/, meetings);
       await page.evaluate(() => localStorage.setItem("cp_categories", "[]"));
-      if (closed > 80) return `closed box is ${Math.round(closed)}px, more than one line`;
+      if (closed > 70) return `closed box is ${Math.round(closed)}px, more than its heading`;
       if (!agendaHidden) return "the meetings show before the box is opened";
       if (!opened || expanded !== "true") return "tapping didn't open the box";
+    });
+
+    await check("a long council name shows in full on a phone, and the box keeps its height as the calendar loads", async () => {
+      let town, answer;
+      const calendar = async (r) => { await answer; return r.fulfill({ json: { town, available: true, portal: "https://example.test/council", meetings: [], checkedAt: new Date().toISOString() } }); };
+      await page.route(/\/api\/council/, calendar);
+      await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", "[]"); });
+      try {
+        for (const [name, width] of [["Newmarket", 390], ["Bradford West Gwillimbury", 390], ["Alnwick/Haldimand", 360], ["Northern Bruce Peninsula", 344]]) {
+          // The calendar is held back until the waiting box has been measured
+          let go; answer = new Promise((done) => { go = done; }); town = name;
+          await page.setViewportSize({ width, height });
+          await page.goto(BASE + "/", { waitUntil: "load" });
+          const box = page.locator(".council-box").first();
+          await box.locator(".council-toggle", { hasText: "Checking" }).waitFor({ timeout: 10000 });
+          const before = await box.evaluate((e) => e.getBoundingClientRect().height);
+          go();
+          await page.locator(".council-box", { hasText: `${name} council` }).locator(".council-toggle", { hasText: "None this week" }).waitFor({ timeout: 10000 });
+          const got = await box.evaluate((e) => {
+            const title = e.querySelector(".council-title"), text = document.createRange();
+            text.selectNodeContents(title);
+            return {
+              after: e.getBoundingClientRect().height, shown: title.innerText,
+              cut: title.scrollWidth > title.clientWidth + 1,
+              touching: text.getBoundingClientRect().right > e.querySelector(".council-toggle").getBoundingClientRect().left - 4,
+            };
+          });
+          if (got.shown !== `${name} council` || got.cut) return `"${name} council" is cut off at ${width}px`;
+          if (got.touching) return `"${name} council" runs into its button at ${width}px`;
+          if (got.after !== before) return `${name} at ${width}px: the box went from ${before}px to ${got.after}px`;
+        }
+      } finally {
+        await page.setViewportSize({ width, height });
+        await page.unroute(/\/api\/council/, calendar);
+      }
     });
 
     await check("no sideways scrolling on a 320px screen", async () => {
@@ -383,6 +418,15 @@ async function run({ name, width, height, phone }) {
       const found = await rows.allTextContents();
       if (found.length !== 1 || !found[0].startsWith("Toronto")) return `"${q}" found ${found.length ? found.join(", ").slice(0, 120) : "nothing"}`;
     }
+    // A town comes up by its own name, not under others in a region named for it
+    await search.fill("ottawa");
+    await picker.getByText(/^1 match$/).waitFor({ timeout: 5000 });
+    if (!(await rows.first().textContent()).startsWith("Ottawa")) return `"ottawa" found ${(await rows.allTextContents()).join(", ").slice(0, 120)}`;
+    await search.fill("Peel");
+    await picker.getByText("No town has that name").waitFor({ timeout: 5000 });
+    if (!(await rows.first().textContent()).startsWith("Brampton")) return `"Peel" found ${(await rows.allTextContents()).join(", ").slice(0, 120)}`;
+    await search.fill("Scarborough");
+    await picker.getByText("includes Scarborough").waitFor({ timeout: 5000 });
     await rows.first().click();
     await picker.waitFor({ state: "hidden", timeout: 5000 });
     await page.getByRole("button", { name: "Change your town, currently Toronto" }).waitFor({ timeout: 10000 });
@@ -393,6 +437,34 @@ async function run({ name, width, height, phone }) {
     if (boxes !== 1) return `${boxes} council boxes, expected Toronto's alone`;
     const saved = await page.evaluate(() => [localStorage.getItem("cp_town"), localStorage.getItem("cp_categories")]);
     if (saved[0] !== "toronto" || saved[1] !== JSON.stringify(["Toronto"])) return `saved as ${saved.join(" ")}`;
+  }));
+
+  await check("a community's name finds its town, and choosing it sets that town", () => asNewReader(async () => {
+    await page.evaluate(() => localStorage.setItem("cp_showSources", "true"));
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await picker.waitFor({ state: "visible", timeout: 15000 });
+    const search = page.getByLabel("Search for your town");
+    const rows = picker.locator("button.town-row");
+    for (const [q, count, first] of [
+      ["Kanata", "1 match", "Ottawa (includes Kanata)"],
+      ["bowmanville", "1 match", "Clarington (includes Bowmanville)"],
+      ["Thornhill", "2 matches", "Markham (includes part of Thornhill)"],
+      ["Durham", "1 match, and 8 towns in the region of that name", "West Grey (includes Durham)"],
+      ["Little Current", "1 match", "Northeastern Manitoulin and the Islands (includes Little Current)"],
+      ["Holland Landing", "1 match", "East Gwillimbury (includes Holland Landing)"],
+    ]) {
+      await search.fill(q);
+      await rows.filter({ hasText: first }).first().waitFor({ timeout: 5000 });
+      const top = await rows.first().textContent();
+      if (!top.startsWith(first)) return `"${q}" puts ${top} first`;
+      if (!(await picker.getByText(count, { exact: true }).count())) return `"${q}" doesn't say "${count}"`;
+    }
+    await rows.first().click();
+    await picker.waitFor({ state: "hidden", timeout: 5000 });
+    // (East Gwillimbury's tab is named "York Region" while its own newsroom has nothing this week: see seed.mjs)
+    await page.getByRole("button", { name: /^Change your town, currently (East Gwillimbury|York Region)$/ }).waitFor({ timeout: 10000 });
+    const saved = await page.evaluate(() => localStorage.getItem("cp_town"));
+    if (saved !== "east-gwillimbury") return `saved as ${saved}`;
   }));
 
   await check("debrief.to/toronto opens on the Toronto tab, under its own title", () => asNewReader(async () => {

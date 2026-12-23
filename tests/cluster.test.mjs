@@ -1,16 +1,31 @@
 /* The same story from several newsrooms is folded into one card. These are
-   real headlines from October 2026, the ones that taught the rules. */
+   real headlines and summaries from October to December 2026, the ones that
+   taught the rules. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clusterStories, newestPerHeadline, originalsIndex, markCopies } from "../app/lib/cluster.js";
 
 let n = 0;
-const story = (source, title, hoursAgo = 1, sourcePlace = "Toronto") => ({
-  source, title, sourcePlace, link: `https://example.test/${++n}`,
+const story = (source, title, hoursAgo = 1, sourcePlace = "Toronto", description = "") => ({
+  source, title, sourcePlace, description, link: `https://example.test/${++n}`,
   pubDate: new Date(Date.now() - hoursAgo * 3600e3).toISOString(),
 });
-// Unrelated stories around them, as in a real feed, so rarity means something
-const filler = () => Array.from({ length: 30 }, (_, i) => story(`Paper ${i}`, `Bakery ${i} wins award for sourdough number ${i}`, i));
+/* Four days of unrelated stories around them. The words every newsroom uses
+   are as common here as on a real page, or "police" and "Toronto" would
+   look as telling as a name. */
+const EVERYDAY = `police Toronto Ontario man woman charged city council says new home school hospital fire crash shooting dead
+  community province government premier Ford Carney health Christmas holiday weekend street winter family mayor budget report
+  court driver downtown vehicle highway`.split(/\s+/);
+const filler = () => Array.from({ length: 240 }, (_, i) => {
+  const w = (k) => EVERYDAY[(i * 7 + k * k * 5 + k * 11) % EVERYDAY.length];
+  return story(`Paper ${i % 12}`, `${w(1)} ${w(2)} wabble${i} sprocket${i} ${w(3)}`, i * 0.4, "Toronto", `The ${w(4)} grommet${i} and the ${w(5)} flange${i} at ${w(6)} widget${i}`);
+});
+// The cards that hold several of these stories, as sorted lists of newsrooms
+const cards = (stories) => {
+  const links = new Map(stories.map((a) => [a.link, a.source]));
+  return clusterStories([...stories, ...filler()]).filter((a) => a.alsoLinks && links.has(a.link))
+    .map((a) => [a.link, ...a.alsoLinks.map((x) => x.link)].map((l) => links.get(l) || "a stranger").sort().join(" + ")).sort();
+};
 
 test("a provincial announcement written up twice, naming nobody, is one card", () => {
   const out = clusterStories([
@@ -75,12 +90,114 @@ test("a town's name, or any one shared name, doesn't join unrelated stories", ()
   assert.deepEqual(out.filter((a) => a.alsoCoveredBy).map((a) => a.title), []);
 });
 
-test("a busy month in one town stays separate stories", () => {
-  const w = ["bridge", "library", "arena", "orchard", "museum", "ferries", "quarry", "clinic", "theatre", "harbour", "tunnel"];
-  const london = Array.from({ length: 55 }, (_, i) => story(i % 2 ? "London Free Press" : "CBC London", `Crews reopen London ${w[i % 11]} after ${w[(i * 3 + 1) % 11]} delay`, i * 8, "home"));
-  const rest = Array.from({ length: 950 }, (_, i) => story(`P${i % 20}`, `Wabble${i} sprocket${i} holds fast`, i * 0.7));
-  const left = clusterStories([...london, ...rest]).filter((a) => a.title.includes("London"));
-  assert.ok(left.length >= 50, `only ${left.length} of 55 left`);
+/* Four days of London, December 2026. Both newsrooms had the pedestrian and
+   the arson; everything else is its own story, much of it about the same
+   few places, courts and streets. (Both had Sanctuary London's closing too,
+   in words so different that it stays two cards. That is the safe way to be
+   wrong: a missed match repeats a story, a false one hides it.) */
+test("a busy week in one town stays separate stories, but for those both newsrooms had", () => {
+  const cbc = (h, title, text) => story("CBC London", title, h, "home", text), lfp = (h, title, text) => story("London Free Press", title, h, "home", text);
+  const london = [
+    cbc(2, "Sanctuary London feeds hundreds of people per week. It's being forced to close", "Sanctuary London, which has offered food and community programs in downtown London for nearly two decades, will have to stop its work after an insurance dispute leaves the organization without a home"),
+    lfp(14, "Insurance issues force charity\u2019s free-meal program from London church", "Sanctuary London will no longer hold its Monday lunch and Wednesday community dinner at Talbot Street Church after Dec. 31."),
+    cbc(2.5, "London's Victoria Park all dressed up in lights for Lighting of the Lights ceremony", "It may not look like December outside, but London\u2019s Victoria Park will be getting into the Christmas spirit regardless with the return of the annual Lighting of the Lights ceremony on Friday."),
+    cbc(3, "Brain cancer diagnosis inspires London dad to record original Christmas song and \u2018choose joy\u2019", "Keith Merker wrote a Christmas song about a decade ago for his wife, Lindsay, to cheer her up during chemotherapy."),
+    lfp(12, "Unique downtown shop set to close, ending 15-year run", "Uber Cool Stuff on Dundas Street will close on Dec. 31."),
+    lfp(15, "Re-trial ends in manslaughter conviction for man who stabbed friend to death", "Karl Hallman raised his arms in happiness just moments after the judge began her decision."),
+    lfp(16, "Charges laid after woman assaulted by stranger in apartment lobby: London police", "A 38-year-old faces a raft of charges, including assault by suffocation."),
+    lfp(18, "Fixing Downtown London: What you told us about safety jitters", "A startling finding in a London police survey made us wonder. A city councillor\u2019s response made us ask: Do you feel safe downtown?"),
+    cbc(19, "London paramedics introduce Ontario's first Type 2 ambulances", "Middlesex-London Paramedic Service has introduced Ontario's first two Type 2 ambulances."),
+    lfp(19.5, "What changing heritage rules mean for a handful of historic London buildings", "Several old buildings are set to lose their interim safeguards as Ontario changes heritage rules."),
+    cbc(27, "After $14M spent in federal incentive money, here's how London is doing with office-to-residential conversions", "Thanks to money from a federal housing accelerator fund, London has been able to help developers convert empty office space into new residential spaces in the downtown core."),
+    lfp(33, "Man sentenced to four years for role in teen\u2019s stabbing death", "Treyton Hoffman was convicted of manslaughter in the death of a 16-year-old who was ambushed outside a London apartment"),
+    lfp(34, "Closing arguments heard in trial of man charged in friend\u2019s fiery death", "Bradley Joudrey is charged in the 2022 death of his friend Jonathan Graham."),
+    lfp(39, "Average London-area home sale price hits four-year low, new figures show", "A total of 480 homes were sold across the London area in November, newly released figures show."),
+    cbc(46, "Pedestrian killed in collision on Highbury Avenue north of London", "A 61-year-old London resident has died after being struck by a vehicle on Highbury Avenue North in Middlesex Centre on Tuesday night."),
+    lfp(46.5, "Pedestrian from London killed in crash north of city: OPP", "The single-vehicle collision took place at about 11:30 p.m. Tuesday on Highbury Avenue between Nine Mile and Ten Mile roads"),
+    cbc(47, "Woman charged with arson after fire at heritage home in London's Old East Village", "A 29-year-old London woman has been charged with arson after a fire at a heritage-designated home in Old East Village over the weekend. Police say the accused was taken to hospital with minor"),
+    lfp(63, "Woman, 29, charged with arson after Old East house fire", "It was shortly before 7 a.m. on Saturday when officers and firefighters were called to a blaze at a home on Princess Avenue."),
+    lfp(59, "Accused testifies at murder trial that brother\u2019s strangulation was \u2018an accident\u2019", "The Mitchell brothers cared for each other like family, but as roommates, they had some issues."),
+    cbc(59.5, "Council committee rejects heritage designation for London synagogue amid safety concerns", "London City Council's planning committee voted against heritage designation for a north-end synagogue after its leaders argued the restrictions could interfere with security upgrades"),
+    lfp(60, "Politicians eye pause on wrecking-ball request for heritage building", "City politicians want to see what could be next for a prime piece of downtown real estate before giving their blessing to raze a horse-and-buggy-era heritage building."),
+    cbc(74, "Queen's Bridge to close for 5 days as London crews pour new concrete deck", "Queen's Bridge in downtown London will be closed to vehicle traffic from Wednesday to Sunday as crews pour a new concrete bridge deck."),
+    lfp(84, "Downtown councillor: We need to know more about toll of core\u2019s woes on businesses", "Politicians are interested in how city hall can lend a hand to a London Chamber of Commerce-led push for closer ties between businesses and social service agencies."),
+    lfp(90, "Cameras installed in London police cruisers", "\u201cOfficer and community safety are always at the centre of what we do\u201d"),
+  ];
+  assert.deepEqual(cards(london), Array(2).fill("CBC London + London Free Press"));
+  const about = (word) => clusterStories([...london, ...filler()]).filter((a) => `${a.title} ${a.description}`.includes(word)).length;
+  for (const word of ["Highbury", "arson"]) assert.equal(about(word), 1, word);
+});
+
+/* All were on one card on December 23, 2026: a word or a name in common,
+   and nothing else. */
+test("stories that share a few words stay apart", () => {
+  assert.deepEqual(cards([
+    story("CBC Toronto", "How Christmas tree farmers are adapting to extreme weather to keep trees green", 30, "Toronto", "Extreme weather, warmer winters and even hotter summers have made it more difficult for farmers to keep their crop alive"),
+    story("Dundas Today", "Check Christmas trees, firewood for invasive spotted lanternfly eggs", 4, "home", "The Invasive Species Centre says community members can help prevent further spread this holiday season"),
+    story("London Free Press", "New COVID variant behind 40% of London area cases: Health unit", 40, "home", "The variant, known as PJ.2.1, is being transmitted across the province, says Andrew Lam of the Middlesex-London Health Unit"),
+    story("Toronto Star", "Toronto Public Health declares mpox outbreak as 113 cases confirmed since September", 12, "Toronto", "Six people have been hospitalized as health officials urge eligible residents to get vaccinated amid a rise in mpox cases in the city."),
+    story("TorontoToday", "TTC announces 2 single-day Line 2 subway closures this weekend", 25, "Toronto", "Shuttle buses will replace subway service between Victoria Park and Kennedy stations on Saturday"),
+    story("Toronto Star", "Metrolinx CEO on uploading the TTC, those soaring Ontario Line costs \u2014 and the use of transit consultants", 8, "Toronto", "In a one-on-one interview with the Star, Metrolinx CEO Michael Lindsay spoke about safety and skyrocketing transit costs."),
+    story("London Free Press", "University student dead after London house fire", 20, "home", "A Western University student has died following a fire in northwest London last week."),
+    story("IJF", "University Canada West operator lobbying B.C. government on student loan freeze", 6, "Canada", "B.C. government suddenly paused financial aid to students at private universities this month"),
+    story("National Observer", "BC charity on CRA radar for decades loses status after failed legal challenge", 9, "Canada"),
+    story("IJF", "CRA suspends pro-Israel media \u2018watchdog\u2019 charity", 8, "Canada", "Charity connected to HonestReporting Canada sanctioned amid legal challenges to attempted revocation"),
+  ]), []);
+});
+
+test("the same kind of event in two towns is two stories", () => {
+  assert.deepEqual(cards([
+    story("Toronto Star", "Mild weather draws big crowds to Toronto's Santa Claus Parade", 14, "Toronto", "Visitors and longtime spectators lined the route on Sunday, some marking milestones and family traditions."),
+    story("Kingston Whig-Standard", "Mild weather, festive spirit draw crowds to Kingston\u2019s Nighttime Santa Parade", 3, "home", "Temperatures hovered around 12 C during much of the parade"),
+    story("CBC Ottawa", "SIU clears 2 Kingston police officers in August shooting of man", 2, "home", "Ontario's police watchdog says it has found no reasonable grounds to charge two Kingston police officers over a shooting incident that left a 28-year-old man seriously injured earlier this year."),
+    story("TorontoToday", "Toronto officer had no choice in shooting incident that left a man dead: SIU", 14, "Toronto", "Ontario's police watchdog says a Toronto police officer had no choice but to use his firearm in an incident that left a man dead."),
+  ]), []);
+  // A street or a college named after a town isn't the town
+  assert.deepEqual(cards([
+    story("Toronto Star", "Cyclist dead after being struck by school bus on Kingston Road", 3, "Toronto", "Toronto police say the cyclist was pinned under the bus on Tuesday afternoon"),
+    story("CBC Toronto", "Cyclist dead after being pinned under school bus in Scarborough", 2, "Toronto", "The cyclist was struck by the school bus on Tuesday afternoon, police say"),
+  ]), ["CBC Toronto + Toronto Star"]);
+});
+
+test("a daily list under another date is another day's", () => {
+  const list = (source, day, h) => story(source, `Niagara highway closures for planned roadwork on Dec. ${day}`, h, "home", "Highway 420, Highway 58 and Queen Elizabeth Way are affected");
+  assert.deepEqual(cards([list("St. Catharines Standard", 23, 2), list("Niagara This Week", 22, 26)]), []);
+  assert.deepEqual(cards([list("St. Catharines Standard", 23, 2), list("Niagara This Week", 23, 3)]), ["Niagara This Week + St. Catharines Standard"]);
+  // The same day, set down differently, is the same list
+  const plain = story("Niagara This Week", "Niagara highway closures for planned roadwork on Dec 23", 3, "home", "Highway 420, Highway 58 and Queen Elizabeth Way are affected");
+  assert.deepEqual(cards([list("St. Catharines Standard", 23, 2), plain]), ["Niagara This Week + St. Catharines Standard"]);
+});
+
+/* All were separate cards before December 23, 2026: each newsroom's own
+   words, and no unusual name in every headline. */
+test("one event in each newsroom's own words is one card", () => {
+  assert.deepEqual(cards([
+    story("Newmarket Today", "Woman found dead after Richmond Hill encampment fire", 2, "home", "On Sunday morning, police and fire crews responded to reports of an explosion in a forested area believed to be used as an encampment"),
+    story("Toronto Star", "Woman found dead following explosion, fire at Richmond Hill encampment, police say", 3, "Toronto", "Emergency services responded to the area following multiple reports of an explosion on Sunday, police said."),
+    story("CBC Toronto", "Woman found dead after explosion at Richmond Hill believed to be encampment site: police", 2.2, "Toronto", "A 25-year-old woman is dead after an explosion on Sunday in an area of Richmond Hill believed to be an encampment, York police say."),
+  ]), ["CBC Toronto + Newmarket Today + Toronto Star"]);
+  assert.deepEqual(cards([
+    story("Toronto Star", "Two dead, two injured in crash on Highway 10 in Caledon: OPP", 1.5, "Toronto", "CALEDON - Ontario Provincial Police say two people died and two others were seriously injured in a collision in the town of Caledon."),
+    story("CBC Toronto", "2 dead after multi-vehicle crash in Caledon, OPP say", 10, "Toronto", "Two people are dead after a three-vehicle crash in Caledon, Ont. on Friday morning, Ontario Provincial Police say."),
+    // The same evening, a crash in another province
+    story("APTN News", "Keeseekoose First Nation woman one of two dead, seven injured in multi-vehicle crash on rural Saskatchewan highway", 1, "Canada", "Two people died and seven were injured after a highway crash in rural Saskatchewan, RCMP..."),
+  ]), ["CBC Toronto + Toronto Star"]);
+});
+
+test("when a story has moved on, the earlier headline doesn't hide the news", () => {
+  assert.deepEqual(cards([
+    story("TorontoToday", "Pedestrian injured after struck by TTC streetcar on St. Clair West", 29, "Toronto", "A woman in her 70's was struck by a streetcar at Weston Road and St. Clair Avenue and sustained serious injuries"),
+    story("CBC Toronto", "Woman, 70, dies after being struck by TTC streetcar: police", 2, "Toronto", "A woman in her 70s has died after being struck by a TTC streetcar Saturday morning, according to Toronto police."),
+  ]), []);
+  // What is only expected hasn't happened: the sentence is news
+  const before = story("Waterloo Region Record", "Driver in 2025 crash that killed Ontario father of three expected to be sentenced", 8, "home", "A driver in a head-on crash that killed a father of three last year is expected to be sentenced today");
+  const after = story("CityNews Kitchener", "Driver in 2025 crash that killed Ontario father of three sentenced to 6.5 years in prison", 5, "home", "The driver in a head-on crash that killed a father of three last year will serve his sentence in a federal prison");
+  assert.deepEqual(cards([before, after]), []);
+  // Two newsrooms on the same arrest, hours apart, are still one story
+  assert.deepEqual(cards([
+    story("Toronto Star", "Two arrested in $200K Mississauga retail theft probe", 9, "Toronto", "Peel police say two people were arrested and stolen goods recovered"),
+    story("CBC Toronto", "2 arrested, $200K in stolen goods recovered after investigation: Peel police", 3, "Toronto", "Two people were arrested in a retail theft investigation in Mississauga, Peel police say"),
+  ]), ["CBC Toronto + Toronto Star"]);
 });
 
 test("three newsrooms on one event are one card, and none is lost without a mention", () => {
@@ -108,6 +225,27 @@ test("a chain of near matches doesn't make one card of different stories", () =>
     ...filler(),
   ]);
   assert.ok(out.filter((a) => a.alsoCoveredBy).every((a) => a.alsoCoveredBy.length < 3), "all four were chained");
+});
+
+test("WordPress's closing line isn't part of a summary, and the post office is", () => {
+  // Two APTN-style summaries on different matters, alike only in that line
+  const wp = (source, title, text, h) => story(source, title, h, "Canada", `${text} The post ${title} appeared first on ${source}.`.slice(0, 190) + "\u2026");
+  assert.deepEqual(cards([
+    wp("APTN News", "Elders open a language camp near Pikangikum", "Children will spend the month learning on the land.", 3),
+    wp("The Breach", "Tenants win a rent freeze in Parkdale", "A two-year campaign has ended.", 2),
+  ]), []);
+  const text = "The post office on Brock Street in Uxbridge will close its doors on Friday after ninety years, Canada Post says";
+  assert.deepEqual(cards([
+    story("Toronto Star", "End of an era for a small-town mail counter", 3, "Toronto", text),
+    story("CBC Toronto", "Uxbridge loses its downtown mail service", 2, "Toronto", text),
+  ]), ["CBC Toronto + Toronto Star"]);
+});
+
+test("stories without a date, a headline or a summary come through as they are", () => {
+  const odd = [{ source: "A", link: "https://example.test/x" }, { source: "B", title: null, description: null, pubDate: "never", link: "https://example.test/y" }, { source: "C", title: "", pubDate: new Date().toISOString(), link: "https://example.test/z" }];
+  assert.deepEqual(clusterStories(odd), odd);
+  assert.equal(clusterStories([...odd, ...filler()]).length, 243);
+  assert.deepEqual(clusterStories([]), []);
 });
 
 test("a newsroom's weekly repeat of a headline shows once, the newest", () => {
