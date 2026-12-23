@@ -3,6 +3,23 @@
 Surveyed December 21, 2026, for when council boxes are built for more towns
 (BACKLOG.md, "Council meetings for towns not on eSCRIBE").
 
+## Update, December 23, 2026
+
+- **CivicWeb is on hold.** Its calendar service answers, and the reader is
+  built (app/lib/civicweb.js) but switched off: robots.txt on its portals
+  asks every automated reader to stay out. Raj decides (BACKLOG.md).
+- **Armstrong's portal is Armstrong, B.C.**, so 88 towns, not 89. The first
+  20 portals (Addington Highlands to Deseronto) were read and the other 19
+  are Ontario's; the rest still need their meeting places checked.
+- **Brock and The North Shore are on the site.** Kingsville isn't: its
+  second portal holds no meetings either, contrary to what is said below.
+- **Moonbeam, North Glengarry and Perth East came off the site.** Their
+  eSCRIBE portals had not one meeting in six months, so the box told
+  readers "No meetings posted" of councils that do meet.
+
+`/api/council?check=escribe&offset=0` lists what each portal holds, twenty at
+a time, for the next such check.
+
 ## What was checked
 
 Of the 413 towns and cities, **120 have a council box**: 119 on eSCRIBE

@@ -141,6 +141,19 @@ const UNIVERSAL_SKIP_TITLES = [
   /^enter (for a chance )?to win\b/i, /^tgif:\s*win\b/i, /\bgiveaway!\s*$/i,
 ];
 
+/* A family's death notice filed among the news with nothing to mark it: no
+   obituary section, category or headline word (The Temiskaming Speaker's).
+   Two things together give it away: the headline is only a person's name
+   ("Bernadette ‘Berni’ Norum", "LABELLE, RACHEL"), and the summary is in the
+   words families use. Either alone is news: "Eunice Saari passes at 96" is a
+   reporter's obituary and stays, and so does a profile headed with a name. */
+const NOTICE_WORDS = /\b(passed away (peacefully|suddenly|unexpectedly)|peacefully passed away|surrounded by (the love of )?(his|her|their) (loving )?family|predeceased by|survived by (his|her|their)|loving (wife|husband|mother|father) of)\b/i;
+const NAME_PART = /^[("“‘']*(?:(?:nee|née|de|du|van|von|der|la|le|of)|\p{Lu}[\p{L}.'’-]*)[)"”’',.]*$/u;
+export function isDeathNotice(title = "", description = "") {
+  const words = title.trim().split(/\s+/);
+  return words.length >= 2 && words.length <= 8 && words.every((w) => NAME_PART.test(w)) && NOTICE_WORDS.test(description || "");
+}
+
 /* Lottery jackpots and winners ("Lotto Max reaches historic $85-million
    jackpot", "Brampton man wins $1M OLG prize"), from every newsroom.
    A headline is left out when it names one of the games, or pairs the
@@ -250,6 +263,7 @@ export function shouldSkip(src, article) {
   if (src.desk && !path.startsWith(`/news/canada/${src.desk}/`)) return true;
   if (UNIVERSAL_SKIP_TITLES.some((re) => re.test(article.title))) return true;
   if (isLotteryWin(article.title)) return true;
+  if (isDeathNotice(article.title, article.description)) return true;
   if ((SKIP_PATHS[src.name] || []).some((p) => path.includes(p))) return true;
   if ((SKIP_TITLES[src.name] || []).some((re) => re.test(article.title))) return true;
   return false;
