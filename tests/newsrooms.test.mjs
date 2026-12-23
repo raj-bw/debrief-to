@@ -9,7 +9,8 @@ import { SOURCES } from "../app/lib/sources.js";
 import { NEWSROOM_REGION, HOMEPAGE_OVERRIDE, REGION_ORDER } from "../app/lib/regions.js";
 import { PICKS } from "../app/lib/picks.js";
 import { isPaywalled } from "../app/lib/filters.js";
-import { COMMUNITIES, communitiesOf } from "../app/lib/communities.js";
+import { KNOWN } from "../app/lib/communities.js";
+import { councilPortal } from "../app/lib/councils.js";
 import { UNMATCHED_SERVES, townOptions, pickerOptions, searchTowns, homeTab, resolveTown, publisherFeeds, localNewsrooms, PLACE_COUNT } from "../app/lib/towns.js";
 
 const isHttps = (u) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
@@ -67,12 +68,11 @@ test("every municipality gets at least one newsroom", () => {
   assert.deepEqual(bare.map((t) => t.name), []);
 });
 
-test("Toronto is in the picker once, found by its old boroughs too, and selects the Toronto tab", () => {
+test("Toronto is in the picker once, and selects the Toronto tab", () => {
   const options = pickerOptions();
   assert.equal(options.length, PLACE_COUNT, "every municipality, Toronto included");
   const toronto = options.filter((t) => t.slug === "toronto");
   assert.equal(toronto.length, 1);
-  for (const name of ["Scarborough", "Etobicoke", "North York", "East York", "York"]) assert.ok(toronto[0].also.includes(name), name);
   assert.match(toronto[0].sourceName, /CBC Toronto/);
   // Picking it, or arriving with an old borough's name, gives the Toronto tab,
   // never a second Toronto chip
@@ -88,86 +88,112 @@ test("Toronto is in the picker once, found by its old boroughs too, and selects 
 /* Typing in the town picker. It used to list every town whose region had the
    word in it, alphabetically: "Ottawa" was fourteenth, under towns in the
    Upper Ottawa Valley. */
+const options = pickerOptions();
+const search = (q) => searchTowns(options, q, KNOWN);
+const rows = (q) => search(q).towns.map((t) => t.name + (t.via ? ` (${t.via})` : ""));
+// As someone might type it on a phone: no accents, periods, hyphens or capitals
+const plain = (name) => name.normalize("NFD").replace(/[\u0300-\u036f.'\u2019]/g, "").replace(/[^A-Za-z0-9]+/g, " ").toLowerCase();
+const placeOf = (listed) => listed.replace(/^(?:part of|near) /, "");
+
 test("typing a town's name puts that town first", () => {
-  const options = pickerOptions();
-  const found = (q) => searchTowns(options, q).towns.map((t) => t.name);
-  const plain = (name) => name.normalize("NFD").replace(/[\u0300-\u036f.'\u2019]/g, "").replace(/[^A-Za-z0-9]+/g, " ").toLowerCase();
+  const found = (q) => search(q).towns.map((t) => t.name);
   for (const t of options) {
     for (const q of [t.name, ` ${t.name.toUpperCase()} `, plain(t.name)]) assert.equal(found(q)[0], t.name, q);
     assert.ok(found(t.name.slice(0, 4)).includes(t.name), `${t.name} by its first letters`);
   }
-  for (const q of ["Ottawa", "Windsor", "Peterborough", "London", "Hamilton"]) assert.deepEqual(found(q), [q]);
-  assert.deepEqual(found("perth"), ["Perth", "Perth East", "Perth South", "North Perth", "West Perth"], "the name itself, then names that start with it, then the rest");
-  for (const [q, name] of [["st catharines", "St. Catharines"], ["saint thomas", "St. Thomas"], ["Sault St Marie", "Sault Ste. Marie"], ["niagara on the lake", "Niagara-on-the-Lake"], ["stouffville", "Whitchurch-Stouffville"]]) assert.deepEqual(found(q), [name], q);
+  for (const q of ["Ottawa", "Windsor", "Peterborough", "London", "Toronto"]) assert.deepEqual(rows(q), [q]);
+  // The name itself, then names that start with it, then the rest; then towns near it, and a hamlet
+  assert.deepEqual(rows("perth"), ["Perth", "Perth East", "Perth South", "North Perth", "West Perth",
+    "Drummond/North Elmsley (near Perth)", "Tay Valley (near Perth)", "South Frontenac (Perth Road Village)"]);
+  for (const [q, name] of [["st catharines", "St. Catharines"], ["Sault St Marie", "Sault Ste. Marie"], ["niagara on the lake", "Niagara-on-the-Lake"], ["stouffville", "Whitchurch-Stouffville"]]) assert.deepEqual(found(q), [name], q);
   assert.deepEqual(found(""), options.map((t) => t.name), "nothing typed lists every town");
   assert.deepEqual(found("zzzz"), []);
 });
 
-test("a community finds the town it is part of, and the row says why", () => {
-  const options = pickerOptions();
-  const rows = (q) => searchTowns(options, q).towns.map((t) => t.name + (t.via ? ` (${t.via})` : ""));
+test("both Hamiltons are in the list, the city first", () => {
+  assert.deepEqual(rows("Hamilton"), ["Hamilton", "Hamilton Township"]);
+  assert.deepEqual(rows("Bewdley"), ["Hamilton Township (Bewdley)"]);
+  const township = resolveTown("hamilton-township"), city = resolveTown("hamilton");
+  assert.equal(homeTab(township), "Hamilton Township");
+  assert.equal(township.regionName, "Northumberland County");
+  assert.ok(township.feeds.length && !township.feeds.some((f) => city.feeds.some((g) => g.name === f.name)), "the city's newsrooms aren't the township's");
+  assert.equal(councilPortal("Hamilton Township"), "https://hamilton.civicweb.net");
+  assert.equal(councilPortal("Hamilton"), "https://pub-hamilton.escribemeetings.com");
+});
+
+test("a community or hamlet finds the town it is part of, and the row says why", () => {
   for (const [q, shows] of [
     ["Kanata", ["Ottawa (Kanata)"]], ["Bowmanville", ["Clarington (Bowmanville)"]], ["ancaster", ["Hamilton (Ancaster)"]],
     ["keswick", ["Georgina (Keswick)"]], ["orleans", ["Ottawa (Orl\u00e9ans)"]], ["jacksons point", ["Georgina (Jackson's Point)"]],
-    ["Scarborough", ["Toronto (Scarborough)"]], ["north york", ["Toronto (North York)"]],
+    ["Scarborough", ["Toronto (Scarborough)"]], ["Ravenswood", ["Lambton Shores (Ravenswood)"]], ["punkeydoodles", ["East Zorra-Tavistock (part of Punkeydoodles Corners)", "Perth East (part of Punkeydoodles Corners)", "Wilmot (part of Punkeydoodles Corners)"]],
     // On both sides of a boundary: both towns, and it says so
     ["Thornhill", ["Markham (part of Thornhill)", "Vaughan (part of Thornhill)"]],
+    // Over the boundary, but what people there write too: after the town it's in
+    ["Eganville", ["Bonnechere Valley (Eganville)", "North Algona Wilberforce (near Eganville)"]], ["Nobel", ["McDougall (Nobel)", "Carling (near Nobel)"]],
+    ["Bancroft", ["Bancroft", "Carlow/Mayo (near Bancroft)", "Faraday (near Bancroft)", "Hastings Highlands (near Bancroft)"]],
     // A town's own name comes before a community's, even an exact one
     ["Richmond", ["Richmond Hill", "Ottawa (Richmond)"]], ["Madoc", ["Madoc", "Centre Hastings (Madoc)"]],
     ["Dundas", ["North Dundas", "South Dundas", "Hamilton (Dundas)"]],
+    // The exact name before one that only starts that way
+    ["Bright", ["Brighton", "Blandford-Blenheim (Bright)", "Sarnia (Bright's Grove)", "Lanark Highlands (Brightside)"]],
   ]) assert.deepEqual(rows(q), shows, q);
-  // Half typed is enough
-  assert.ok(rows("bowm").includes("Clarington (Bowmanville)"));
-  assert.equal(searchTowns(options, "Toronto").towns[0].via, undefined, "its own name needs no explaining");
+  assert.ok(rows("bowm").includes("Clarington (Bowmanville)"), "half typed is enough");
 });
 
-test("every community in the list belongs to a town we have, and typing it finds that town", () => {
-  const options = pickerOptions();
-  const names = new Set(options.map((t) => t.name));
-  const plain = (name) => name.normalize("NFD").replace(/[\u0300-\u036f.'\u2019]/g, "").replace(/[^A-Za-z0-9]+/g, " ").toLowerCase();
-  const where = new Map();
-  for (const town of Object.keys(COMMUNITIES)) {
-    assert.ok(names.has(town), `${town} isn't a municipality in ontario-places.json`);
-    const list = communitiesOf(town);
-    assert.equal(new Set(list).size, list.length, `${town} lists a place twice`);
-    for (const listed of list) {
-      assert.match(listed, /^(part of )?\p{Lu}[\p{L}'.\- ]+$/u, `${town}: "${listed}"`);
-      const place = listed.replace(/^part of /, "");
-      where.set(place, [...(where.get(place) || []), { town, listed }]);
-      for (const q of [place, plain(place), place.toUpperCase()]) {
-        const { towns } = searchTowns(options, q);
-        const row = towns.find((t) => t.name === town);
-        assert.ok(row, `"${q}" should find ${town}`);
-        assert.equal(row.via, listed, q);
-        // Nothing stands before it but towns with the word in their own name
-        const above = towns.slice(0, towns.indexOf(row)).filter((t) => !t.via);
-        assert.ok(above.every((t) => ` ${plain(t.name)}`.includes(` ${plain(place)}`)), `"${q}" lists ${above.map((t) => t.name)} first`);
+test("every place in the lists belongs to a town we have, and typing it finds that town", () => {
+  const names = new Set(options.map((t) => t.name)), where = new Map();
+  assert.ok(KNOWN.every((list) => Object.keys(list).every((town) => names.has(town))), `not in ontario-places.json: ${KNOWN.flatMap((l) => Object.keys(l)).filter((t) => !names.has(t))}`);
+  for (const town of names) {
+    const listed = KNOWN.flatMap((list) => list[town] || []);
+    assert.equal(new Set(listed.map((x) => plain(placeOf(x)))).size, listed.length, `${town} lists a place twice`);
+    for (const x of listed) {
+      assert.match(x, /^(?:part of |near )?\p{Lu}[\p{L}'.,/\- ]+$/u, `${town}: "${x}"`);
+      where.set(placeOf(x), [...(where.get(placeOf(x)) || []), { town, x }]);
+      for (const q of [placeOf(x), plain(placeOf(x)), `${placeOf(x).toUpperCase()}, ON`]) {
+        const { towns, guess } = search(q), row = towns.find((t) => t.name === town);
+        assert.ok(row && !guess, `"${q}" should find ${town}`);
+        assert.equal(row.via, x, q);
+        // Before it come only towns with the word in their own name, or another place of exactly this name
+        for (const above of towns.slice(0, towns.indexOf(row))) assert.ok(above.via ? plain(placeOf(above.via)) === plain(placeOf(x)) : ` ${plain(above.name)}`.includes(` ${plain(placeOf(x))}`), `"${q}" lists ${above.name} (${above.via}) before ${town}`);
       }
     }
   }
-  // "part of" means there is another part, in another town we also list
-  for (const [place, list] of where) if (list.some((x) => x.listed !== place)) assert.ok(list.length > 1 && list.every((x) => x.listed === `part of ${place}`), place);
+  for (const [place, list] of where) {
+    // "part of" means there is another part, in another town we also list
+    if (list.some(({ x }) => x.startsWith("part of "))) assert.ok(list.filter(({ x }) => x === `part of ${place}`).length > 1, `the other part of ${place}`);
+    // "near" means it is in some other town, or is one
+    if (list.some(({ x }) => x.startsWith("near "))) assert.ok(options.some((t) => ` ${plain(t.name)} `.includes(` ${plain(place)} `)) || list.some(({ x }) => !x.startsWith("near ")), `where ${place} is`);
+  }
 });
 
 test("a region's name finds its towns when no town has it, after any community that does", () => {
-  const options = pickerOptions();
-  const peel = searchTowns(options, "Peel");
+  const peel = search("Peel");
   assert.deepEqual(peel.towns.map((t) => t.name), ["Brampton", "Caledon", "Mississauga"]);
   assert.equal(peel.area, 3);
   // A village in West Grey, and the region
-  const durham = searchTowns(options, "Durham");
-  assert.deepEqual(durham.towns.map((t) => t.name), ["West Grey", "Ajax", "Brock", "Clarington", "Oshawa", "Pickering", "Scugog", "Uxbridge", "Whitby"]);
-  assert.equal(durham.towns[0].via, "Durham");
-  assert.equal(durham.area, 8);
-  // Part of Toronto, and the region north of it
-  const york = searchTowns(options, "York");
-  assert.deepEqual(york.towns.map((t) => t.name), ["Toronto", "Aurora", "East Gwillimbury", "Georgina", "King", "Markham", "Newmarket", "Richmond Hill", "Vaughan", "Whitchurch-Stouffville"]);
-  assert.equal(york.area, 9);
+  assert.deepEqual(rows("Durham"), ["West Grey (Durham)", "Ajax", "Brock", "Clarington", "Oshawa", "Pickering", "Scugog", "Uxbridge", "Whitby"]);
+  assert.equal(search("Durham").area, 8);
+  // Part of Toronto, a hamlet on the Grand River, and the region
+  assert.deepEqual(rows("York"), ["Toronto (York)", "Haldimand (York)", "Aurora", "East Gwillimbury", "Georgina", "King", "Markham", "Newmarket", "Richmond Hill", "Vaughan", "Whitchurch-Stouffville"]);
+  assert.equal(search("York").area, 9);
   // In the region and matched already: listed once
-  const haliburton = searchTowns(options, "Haliburton");
-  assert.deepEqual(haliburton.towns.map((t) => t.name), ["Dysart et al", "Algonquin Highlands", "Highlands East", "Minden Hills"]);
-  assert.equal(haliburton.area, 3);
-  for (const q of ["Niagara", "Ottawa", "Peterborough", "Kanata", "zzzz", ""]) assert.equal(searchTowns(options, q).area, 0, `"${q}" is not a region here`);
+  assert.deepEqual(rows("Haliburton"), ["Dysart et al (Haliburton)", "Algonquin Highlands", "Highlands East", "Minden Hills"]);
+  assert.equal(search("Haliburton").area, 3);
+  // A region of one town is that town
+  assert.deepEqual([rows("Prince Edward County"), search("Prince Edward County").area], [["Prince Edward"], 0]);
+  for (const q of ["Niagara", "Ottawa", "Peterborough", "Kanata", "zzzz", ""]) assert.equal(search(q).area, 0, `"${q}" is not a region here`);
+});
+
+test("the kind of place, the province and small slips don't get in the way", () => {
+  for (const [q, first] of [["Norfolk County", "Norfolk"], ["Township of King", "King"], ["Town of the Blue Mountains", "The Blue Mountains"], ["Mississauga, Ontario", "Mississauga"], ["Kanata, ON", "Ottawa (Kanata)"], ["Hamilton Twp", "Hamilton"]]) {
+    assert.equal(rows(q)[0], first, q);
+    assert.ok(!search(q).guess, `"${q}" isn't a slip`);
+  }
+  for (const [q, shows] of [["St. Catherines", "St. Catharines"], ["Missisauga", "Mississauga"], ["Ottowa", "Ottawa"], ["Vaughn", "Vaughan"], ["Kitchner", "Kitchener"], ["New Market", "Newmarket"], ["stoufville", "Whitchurch-Stouffville"], ["Lodnon", "London"], ["Stony Creek, ON", "Hamilton (Stoney Creek)"]]) {
+    assert.deepEqual(rows(q), [shows], q);
+    assert.equal(search(q).guess, true, `"${q}" is owned up to as a guess`);
+  }
+  for (const q of ["qqqqq", "xx", "Montreal"]) assert.deepEqual(rows(q), [], q);
 });
 
 test("an unknown town falls back to the default rather than failing", () => {

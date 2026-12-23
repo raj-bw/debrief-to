@@ -347,7 +347,18 @@ function TownPicker({ dm, onPick, onSkip }) {
   const q = query.trim();
   // Every town, always — the list scrolls. Showing only the first handful made
   // it look like those were the only places on offer.
-  const { towns: matches, area } = useMemo(() => searchTowns(options, q), [options, q]);
+  /* The communities and hamlets people write instead of their town are a list
+     of their own, which only this search needs, so it loads when this opens.
+     Until it has, a town's own name works, and nothing is called missing. */
+  const [known, setKnown] = useState(null);
+  useEffect(() => {
+    let open = true;
+    import("./lib/communities").then((m) => { if (open) setKnown(m.KNOWN); }, () => { if (open) setKnown([]); });
+    return () => { open = false; };
+  }, []);
+  const { towns, area, guess } = useMemo(() => searchTowns(options, q, known || []), [options, q, known]);
+  const looking = q && !known && (guess || !towns.length);
+  const matches = looking ? [] : towns;
   /* All 412 rows at once held up a phone's first visit by about a second,
      with the dialog itself waiting behind them. So the first screenful
      comes at once and the rest a moment later, drawn in the background
@@ -391,7 +402,11 @@ function TownPicker({ dm, onPick, onSkip }) {
             style={{ "--focus-ring": dm ? "#7FD3A8" : "#2D6A4F", width: "100%", boxSizing: "border-box", border: `1px solid ${c.inputBorder}`, borderRadius: 24, padding: "12px 18px", fontSize: 15, fontFamily: "inherit", background: c.inputBg, color: c.text, outline: "none" }}
           />
           <p style={{ fontSize: 12, color: c.muted, margin: "10px 2px 0" }}>
-            {area === matches.length && area > 0
+            {looking
+              ? "Looking\u2026"
+              : guess
+              ? `Nothing is spelled that way. Closest \u2014 ${matches.length}`
+              : area === matches.length && area > 0
               ? `No town has that name. Towns in that area \u2014 ${area}`
               : q
               ? `${matches.length - area} ${matches.length - area === 1 ? "match" : "matches"}${area ? `, and ${area} ${area === 1 ? "town" : "towns"} in the region of that name` : ""}`
@@ -400,7 +415,7 @@ function TownPicker({ dm, onPick, onSkip }) {
         </div>
 
         <div style={{ overflowY: "auto", padding: "0 12px", flex: 1, minHeight: 180, WebkitOverflowScrolling: "touch" }}>
-          {matches.length === 0 ? (
+          {matches.length === 0 ? !looking && (
             <p style={{ fontSize: 14, color: c.muted, padding: "18px 12px 24px", lineHeight: 1.6, margin: 0 }}>
               Nothing matches that. Try fewer letters, or a bigger place nearby.
             </p>
@@ -413,7 +428,7 @@ function TownPicker({ dm, onPick, onSkip }) {
                 <span style={{ fontSize: 15.5, fontWeight: t.tier === "town" ? 600 : 500, color: t.tier === "province" ? c.muted : c.text }}>
                   {t.name}
                   {/* Which community matched, so "Kanata" doesn't look ignored in Ottawa's row */}
-                  {t.via && <span style={{ fontWeight: 400, color: c.muted }}> (includes {t.via})</span>}
+                  {t.via && <span style={{ fontWeight: 400, color: c.muted }}> ({t.via.startsWith("near ") ? "" : "includes "}{t.via})</span>}
                 </span>
                 <span className="town-row-source" style={{ fontSize: 12, color: c.muted, textAlign: "right", flexShrink: 0, maxWidth: "58%" }}>
                   {t.tier === "town"
@@ -843,7 +858,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
             </div>
           ))}
           <p style={{ fontSize: 13, color: c.muted, margin: "16px 0 0", fontStyle: "italic" }}>
-            Regions follow Statistics Canada&apos;s economic regions for Ontario. The communities in the town search were checked on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style={{ color: "inherit" }}>OpenStreetMap</a> (© OpenStreetMap contributors).
+            Regions follow Statistics Canada&apos;s economic regions for Ontario. The communities and hamlets in the town search come from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style={{ color: "inherit" }}>OpenStreetMap</a> (© OpenStreetMap contributors), and were checked against Statistics Canada&apos;s National Address Register.
           </p>
         </section>
 

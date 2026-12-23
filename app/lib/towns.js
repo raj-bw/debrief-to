@@ -1,18 +1,19 @@
 import PLACES from "./ontario-places.json";
-import { communitiesOf } from "./communities";
 import { PUBLISHERS, KINGSTONIST_API } from "./publishers";
 import { SOURCES } from "./sources";
 
 /* ---- Where the reader lives ----
    Two separate things, deliberately kept apart:
 
-   1. WHICH PLACES EXIST. Every municipality in Ontario — 413 of them — with
-      the census division it belongs to. This is public record, it barely
-      changes, and it ships as a file (app/lib/ontario-places.json, 8 KB).
-      No API, no key, no per-keystroke billing, and nothing about the reader
-      is sent anywhere to look their town up. That last point matters: the
-      About page promises their town never leaves their browser, and a
-      third-party autocomplete would quietly break that promise.
+   1. WHICH PLACES EXIST. Every municipality in Ontario — 414 of them — with
+      the census division it belongs to. Two are called Hamilton: the city, and
+      a township by Cobourg, listed as Hamilton Township. This is public
+      record, it barely changes, and it ships as a file
+      (app/lib/ontario-places.json, 8 KB). No API, no key, no per-keystroke
+      billing, and nothing about the reader is sent anywhere to look their
+      town up. That last point matters: the About page promises their town
+      never leaves their browser, and a third-party autocomplete would quietly
+      break that promise.
 
    2. WHO COVERS THEM. Which newsroom actually reports on a place. Nobody
       publishes this — it is editorial work, and it is the part that is
@@ -492,8 +493,7 @@ export function newsroomList(slug, max = 3) {
 /* What the picker lists, and what gets its own page: every hometown, plus
    Toronto. Toronto isn't a hometown, but plenty of readers live there. So the
    picker offers it, and choosing it selects the Toronto tab, which is their
-   local tab. That way it's one chip, not two. `also` is the communities in
-   each town that people know by name, for the search below. */
+   local tab. That way it's one chip, not two. */
 export function pickerOptions() {
   const names = torontoNewsrooms().map((s) => s.name);
   const toronto = {
@@ -502,9 +502,7 @@ export function pickerOptions() {
     sourceName: names.length > 2 ? `${names.slice(0, 2).join(", ")} and more` : names.join(" and "),
     regionName: "Toronto",
   };
-  return [...townOptions(), toronto]
-    .map((t) => ({ ...t, also: communitiesOf(t.name) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return [...townOptions(), toronto].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /* ---- Finding a town by typing ----
@@ -514,48 +512,87 @@ export function pickerOptions() {
    alphabetical list, so "Ottawa" came fourteenth of sixteen, below towns in
    the Upper Ottawa Valley.
 
-   Next come the towns with a community that matches the same way
-   (communities.js): "Kanata" finds Ottawa. `via` is the community, for the
-   row to name.
+   Next come the towns with a place that matches the same way: "Kanata" finds
+   Ottawa. `known` is the lists of those places (KNOWN in communities.js), and
+   `via` the one that matched, for the row to name.
 
    When no town has the name, what was typed may be a region, so its towns
    follow: "Peel" finds Brampton, Caledon and Mississauga, and "Durham" finds
    West Grey, where there's a village of Durham, and then Durham Region's
    towns. `area` is how many are there for their region.
 
-   Only when nothing starts that way does it look inside words ("burg").
+   When nothing starts that way, it looks inside words ("burg"), then without
+   the kind of place or the province ("Norfolk County", "Kanata, ON"), then
+   for a name one letter away ("St. Catherines"), which `guess` owns up to.
 
    Accents, periods, hyphens and "Saint" don't matter: "St Catharines",
    "sault saint marie", "orleans" and "niagara on the lake" all work. */
 const typed = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f'\u2019]/g, "").toLowerCase()
   .replace(/[^a-z0-9]+/g, " ").replace(/\b(?:saint|sainte|ste)\b/g, "st").trim();
+// Each name is compared at every keystroke, so its typed form is kept
+const PLAIN = new Map();
+function plain(name) {
+  if (!PLAIN.has(name)) PLAIN.set(name, typed(name.replace(/^(?:part of|near) /, "")));
+  return PLAIN.get(name);
+}
 const NAME = 0, STARTS = 1, WORD = 2, INSIDE = 3, NO = 4;
 function howClose(name, q) {
-  const n = typed(name);
+  const n = plain(name);
   if (n === q) return NAME;
   if (n.startsWith(q)) return STARTS;
   if (` ${n}`.includes(` ${q}`)) return WORD;
   return n.includes(q) ? INSIDE : NO;
 }
+const NOT_THE_NAME = /^(?:city|town|township|municipality|village|county) of (?:the )?|(?: (?:county|township|twp|region|municipality|on|ont|ontario|canada))+$/g;
 
-export function searchTowns(options, query) {
+// Is one of these the other with a letter missing, extra, wrong, or swapped with the next?
+function oneSlip(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+// What was typed against the start of each word of a name: "stoufville"
+const nearly = (name, q) => plain(name).split(" ").some((_, i, words) => {
+  const from = words.slice(i).join(" ");
+  return [-1, 0, 1].some((d) => oneSlip(q, from.slice(0, q.length + d)));
+});
+
+export function searchTowns(options, query, known = []) {
   const q = typed(query);
   if (!q) return { towns: options, area: 0 };
   const found = options.map((town) => {
-    const [via, also] = (town.also || [])
-      .map((name) => [name, howClose(name.replace(/^part of /, ""), q)])
-      .sort((a, b) => a[1] - b[1])[0] || [null, NO];
-    return { town, own: howClose(town.name, q), via, also };
+    // Its best place: the closest name, a well-known one before a hamlet, and
+    // one in the town before one near it
+    let via = null, rank = Infinity;
+    known.forEach((list, tier) => (list[town.name] || []).forEach((place) => {
+      const r = howClose(place, q) * known.length + tier + (place.startsWith("near ") ? 0.5 : 0);
+      if (r < rank) [via, rank] = [place, r];
+    }));
+    return { town, own: howClose(town.name, q), via, rank };
   });
   const matching = (limit) => [
     ...found.filter((f) => f.own <= limit).sort((a, b) => a.own - b.own).map((f) => f.town),
-    ...found.filter((f) => f.own > limit && f.also <= limit).sort((a, b) => a.also - b.also).map((f) => ({ ...f.town, via: f.via })),
+    ...found.filter((f) => f.own > limit && f.rank < (limit + 1) * known.length).sort((a, b) => a.rank - b.rank).map((f) => ({ ...f.town, via: f.via })),
   ];
   const towns = matching(WORD);
   if (towns.length && !towns[0].via) return { towns, area: 0 };   // some town has the name
   const near = options.filter((t) => howClose(t.regionName, q) <= WORD && !towns.some((m) => m.slug === t.slug));
-  if (towns.length || near.length) return { towns: [...towns, ...near], area: near.length };
-  return { towns: matching(INSIDE), area: 0 };
+  // A region of one town is that town: "Prince Edward County"
+  if (towns.length || near.length) return { towns: [...towns, ...near], area: !towns.length && near.length === 1 ? 0 : near.length };
+  const inside = matching(INSIDE);
+  if (inside.length) return { towns: inside, area: 0 };
+  const name = q.replace(NOT_THE_NAME, "");
+  if (name && name !== q) return searchTowns(options, name, known);
+  if (q.length < 5) return { towns: [], area: 0 };
+  const slips = [
+    ...options.filter((t) => nearly(t.name, q)),
+    ...known.flatMap((list) => options.filter((t) => !nearly(t.name, q)).flatMap((t) => {
+      const via = (list[t.name] || []).find((place) => nearly(place, q));
+      return via ? [{ ...t, via }] : [];
+    })),
+  ].filter((t, i, all) => all.findIndex((o) => o.slug === t.slug) === i);
+  return { towns: slips, area: 0, guess: slips.length > 0 };
 }
 
 /* Who owns the local newsrooms, across the whole province — for the About

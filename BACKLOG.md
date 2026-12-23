@@ -7,7 +7,7 @@ Last updated December 23, 2026.
 
 - **Google Search Console and Bing Webmaster Tools** (about 10 minutes each).
   - Google: add a Domain property for `debrief.to`, verified with a TXT record at Porkbun (blank host).
-  - Then submit `sitemap.xml`, which lists 415 pages.
+  - Then submit `sitemap.xml`, which lists 416 pages.
   - Bing: use "Import from Google Search Console".
 - **Account security.** Two-factor login on Porkbun, GitHub, Vercel, the Redis host and the email behind them; auto-renew and Domain Lock on at Porkbun; a rule for `main` in GitHub (pull requests and passing checks required); Dependabot alerts on (still off on December 22).
 - **The newest Editor's Pick in the main feed.** Live since pull request #53 (December 21) as a preview: keep it, or take it off?
@@ -23,7 +23,7 @@ Last updated December 23, 2026.
 ## Ready when Raj says go
 
 - **Test every town, 25 at a time, and find the missing owners.** Not started; Raj will say when.
-  - A read-only check of what readers see in each of the 413 towns this week, on a preview copy, without signing towns up for collection or asking Metroland's papers directly. About 20 minutes to build, then 17 batches of 1 to 2 minutes. Per town:
+  - A read-only check of what readers see in each of the 414 towns this week, on a preview copy, without signing towns up for collection or asking Metroland's papers directly. About 20 minutes to build, then 17 batches of 1 to 2 minutes. Per town:
     - stories this week, and how many come from the town's own newsroom rather than the region's
     - errors, and the council box
     - quality: junk of the kinds the archive audit flags (`/api/health?shelves=1`), the same story twice on the page, and how old the newest story is

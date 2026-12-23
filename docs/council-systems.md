@@ -11,6 +11,10 @@ Surveyed December 21, 2026, for when council boxes are built for more towns
 - **86 CivicWeb towns, not 89.** Every portal's meeting places were read.
   Armstrong's is Armstrong, B.C., Hudson's an American city's, and
   Tecumseh's Tecumseh, Michigan; those three are left out.
+- **Hamilton Township, by Cobourg, is on the site** since December 23. It was
+  missing from the list of towns, because the city has the same name. Its
+  website says its agendas are at `hamilton.civicweb.net`; the city's are on
+  eSCRIBE. That makes 118 towns on eSCRIBE and 87 on CivicWeb.
 - **Brock and The North Shore are on the site.** Kingsville isn't: its
   second portal holds no meetings either, contrary to what is said below.
 - **Moonbeam, North Glengarry and Perth East came off the site.** Their

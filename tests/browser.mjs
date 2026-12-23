@@ -445,9 +445,13 @@ async function run({ name, width, height, phone }) {
     await picker.waitFor({ state: "visible", timeout: 15000 });
     const search = page.getByLabel("Search for your town");
     const rows = picker.locator("button.town-row");
-    for (const [q, count, first] of [
+    for (const [q, count, first, also] of [
       ["Kanata", "1 match", "Ottawa (includes Kanata)"],
       ["bowmanville", "1 match", "Clarington (includes Bowmanville)"],
+      ["Ravenswood", "1 match", "Lambton Shores (includes Ravenswood)"],
+      ["Hamilton", "2 matches", "Hamilton", "Hamilton Township"],
+      ["Bancroft", "4 matches", "Bancroft", "Hastings Highlands (near Bancroft)"],
+      ["St. Catherines", "Nothing is spelled that way. Closest \u2014 1", "St. Catharines"],
       ["Thornhill", "2 matches", "Markham (includes part of Thornhill)"],
       ["Durham", "1 match, and 8 towns in the region of that name", "West Grey (includes Durham)"],
       ["Little Current", "1 match", "Northeastern Manitoulin and the Islands (includes Little Current)"],
@@ -458,6 +462,7 @@ async function run({ name, width, height, phone }) {
       const top = await rows.first().textContent();
       if (!top.startsWith(first)) return `"${q}" puts ${top} first`;
       if (!(await picker.getByText(count, { exact: true }).count())) return `"${q}" doesn't say "${count}"`;
+      if (also && !(await rows.filter({ hasText: also }).count())) return `"${q}" doesn't list ${also}`;
     }
     await rows.first().click();
     await picker.waitFor({ state: "hidden", timeout: 5000 });
@@ -465,6 +470,25 @@ async function run({ name, width, height, phone }) {
     await page.getByRole("button", { name: /^Change your town, currently (East Gwillimbury|York Region)$/ }).waitFor({ timeout: 10000 });
     const saved = await page.evaluate(() => localStorage.getItem("cp_town"));
     if (saved !== "east-gwillimbury") return `saved as ${saved}`;
+  }));
+
+  await check("the list of communities and hamlets loads with the town search, not with every page", () => asNewReader(async () => {
+    const holds = () => page.evaluate(async () => {
+      const files = [...new Set([...performance.getEntriesByType("resource").map((r) => r.name), ...[...document.scripts].map((x) => x.src)])]
+        .filter((u) => u.startsWith(`${location.origin}/_next/`) && /\.js(?:$|\?)/.test(u));   // the site's own, not analytics
+      const text = await Promise.all(files.map((u) => fetch(u).then((r) => r.text())));
+      return { files: files.length, with: text.filter((t) => t.includes("Punkeydoodles")).length };
+    });
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_townAsked", "1"); localStorage.setItem("cp_showSources", "true"); });
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    const before = await holds();
+    if (!before.files) return "found no scripts to look in";
+    if (before.with) return "a page without the town search loaded the list";
+    await page.getByRole("button", { name: /^Change your town/ }).click();
+    await picker.waitFor({ state: "visible", timeout: 5000 });
+    await page.getByLabel("Search for your town").fill("Punkeydoodles Corners");
+    await picker.getByText("part of Punkeydoodles Corners").first().waitFor({ timeout: 5000 });
+    if (!(await holds()).with) return "the town search didn't load the list from a file of its own";
   }));
 
   await check("debrief.to/toronto opens on the Toronto tab, under its own title", () => asNewReader(async () => {
