@@ -76,8 +76,15 @@ function wordsIn(text) {
     .map((w) => NUMBERS[w] || stem(w));
 }
 
-// WordPress ends its summaries with "The post <headline> appeared first on..."
-const summaryOf = (a) => String(a.description || "").replace(/\s*The post .*$/s, "");
+// WordPress ends its summaries with "The post <headline> appeared first on
+// <site>", often cut short. ("The post office..." isn't that.)
+function summaryOf(a) {
+  const text = String(a.description || ""), title = String(a.title || "");
+  const at = text.lastIndexOf("The post ");
+  if (at < 0) return text;
+  const rest = text.slice(at + "The post ".length).replace(/(?:\u2026|\.\.\.)$/, "");
+  return rest.startsWith(title.slice(0, 12)) || title.startsWith(rest) ? text.slice(0, at) : text;
+}
 
 /* ---- Same thing, different town ----
    Two Santa parades on one mild Saturday, or the police watchdog clearing

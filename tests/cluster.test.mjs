@@ -227,6 +227,20 @@ test("a chain of near matches doesn't make one card of different stories", () =>
   assert.ok(out.filter((a) => a.alsoCoveredBy).every((a) => a.alsoCoveredBy.length < 3), "all four were chained");
 });
 
+test("WordPress's closing line isn't part of a summary, and the post office is", () => {
+  // Two APTN-style summaries on different matters, alike only in that line
+  const wp = (source, title, text, h) => story(source, title, h, "Canada", `${text} The post ${title} appeared first on ${source}.`.slice(0, 190) + "\u2026");
+  assert.deepEqual(cards([
+    wp("APTN News", "Elders open a language camp near Pikangikum", "Children will spend the month learning on the land.", 3),
+    wp("The Breach", "Tenants win a rent freeze in Parkdale", "A two-year campaign has ended.", 2),
+  ]), []);
+  const text = "The post office on Brock Street in Uxbridge will close its doors on Friday after ninety years, Canada Post says";
+  assert.deepEqual(cards([
+    story("Toronto Star", "End of an era for a small-town mail counter", 3, "Toronto", text),
+    story("CBC Toronto", "Uxbridge loses its downtown mail service", 2, "Toronto", text),
+  ]), ["CBC Toronto + Toronto Star"]);
+});
+
 test("stories without a date, a headline or a summary come through as they are", () => {
   const odd = [{ source: "A", link: "https://example.test/x" }, { source: "B", title: null, description: null, pubDate: "never", link: "https://example.test/y" }, { source: "C", title: "", pubDate: new Date().toISOString(), link: "https://example.test/z" }];
   assert.deepEqual(clusterStories(odd), odd);
