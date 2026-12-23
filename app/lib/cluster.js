@@ -143,8 +143,10 @@ function makeFinder(n) {
 
 /* Takes the articles, returns the same list with matched stories folded into
    a single card carrying `alsoCoveredBy` (the other newsrooms' names) and
-   `alsoLinks` (each one's version). Order is otherwise preserved. */
-export function clusterStories(articles) {
+   `alsoLinks` (each one's version). Order is otherwise preserved.
+   `matched`, if given, is a Set that collects the links of every story that
+   was matched with another (see tidy.js). */
+export function clusterStories(articles, matched = null) {
   if (!Array.isArray(articles) || articles.length < 2) return articles || [];
 
   const names = articles.map((a) => properNouns(a.title));
@@ -265,6 +267,7 @@ export function clusterStories(articles) {
   const winnerOf = new Map();
   for (const members of groups.values()) {
     if (members.length === 1) { winnerOf.set(members[0], members[0]); continue; }
+    if (matched) for (const m of members) matched.add(articles[m].link);
     const best = members.slice().sort((x, y) =>
       localness(articles[x]) - localness(articles[y]) || times[x] - times[y]
     )[0];

@@ -4,7 +4,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "redis";
-import { pastLimits, tidyPastLimits, tidyUnread, newsroomNamed, UNREAD_KEEP_DAYS, SETTLED_DAYS } from "../app/lib/tidy.js";
+import { pastLimits, tidyUnseen, tidyUnread, newsroomNamed, UNREAD_KEEP_DAYS, SETTLED_DAYS } from "../app/lib/tidy.js";
 import { archiveEnabled, bucketFor, ACTIVE_DAYS } from "../app/lib/archive.js";
 import { resolveTown } from "../app/lib/towns.js";
 
@@ -57,16 +57,41 @@ after(async () => {
   setTimeout(() => process.exit(process.exitCode || 0), 50).unref();
 });
 
-test("in the database: a dry run removes nothing, a real one only what it said", { skip }, async () => {
+test("in the database: only what is on no page goes, and a dry run removes nothing", { skip }, async () => {
   r = await createClient({ url: process.env.REDIS_URL, RESP: 2 }).connect();
-  await shelf("test-tidy-busy", day(26, 10), now);
-  const dry = await tidyPastLimits({ dryRun: true, now });
-  assert.equal(dry.most.find((s) => s.name === "test-tidy-busy").stories, 6);
-  assert.equal(await r.zCard("z:test-tidy-busy"), 26);
-  await tidyPastLimits({ now });
-  assert.equal(await r.zCard("z:test-tidy-busy"), 20);
-  assert.equal(await r.hLen("h:test-tidy-busy"), 20);
-  assert.equal((await tidyPastLimits({ now })).most.find((s) => s.name === "test-tidy-busy"), undefined, "a second run found more");
+  const { SOURCES } = await import("../app/lib/sources.js");
+  const { buildFeed } = await import("../app/lib/feed.js");
+  // One local newsroom's busy day, on a town no other test reads. Its two
+  // earliest stories are past the limit; another newsroom covered one.
+  const slug = "leamington";
+  const src = resolveTown(slug).feeds[0] || resolveTown(slug).regionFeeds[0];
+  const bucket = bucketFor(src);
+  const real = Date.now();
+  const noon = Date.parse(`${new Date(real - 6 * DAY).toISOString().slice(0, 10)}T17:00:00Z`);
+  const words = ["library", "bridge", "arena", "harbour", "museum", "school", "clinic", "market", "orchard", "station", "ferry", "theatre", "quarry", "pier", "farm", "greenhouse", "cemetery"];
+  const rows = words.map((w, i) => ({ link: `https://example.test/news/${w}-tidy`, at: noon - i * 60000, source: src.name, sourcePlace: "home", title: `Council delays the ${w} plan again`, pubDate: new Date(noon - i * 60000).toISOString() }));
+  rows[16].title = "Fire destroys historic Ruthven cemetery chapel near Leamington overnight";
+  await shelf(bucket, rows, real);
+  const cbc = SOURCES.find((s) => s.name === "CBC Toronto").name;
+  const other = { link: "https://example.test/cbc-chapel-tidy", at: noon - 3600000, source: cbc, sourcePlace: "Toronto", title: rows[16].title, pubDate: new Date(noon - 3600000).toISOString() };
+  await r.zAdd("z:shared", [{ score: other.at, value: other.link }]);
+  await r.hSet("h:shared", other.link, JSON.stringify({ ...other, link: undefined, at: undefined }));
+  try {
+    const page = async () => (await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true })).body.articles.map((a) => a.link).sort();
+    const before = await page();
+    const dry = await tidyUnseen({ dryRun: true, towns: [slug] });
+    assert.equal(await r.zCard(`z:${bucket}`), 17, "a dry run removed something");
+    assert.equal(dry.most.find((s) => s.name === bucket)?.stories, 1, "expected one story to go");
+    await tidyUnseen({ towns: [slug] });
+    const left = await r.zRange(`z:${bucket}`, 0, -1);
+    assert.equal(left.length, 16);
+    assert.ok(left.includes(rows[16].link), "a story other newsrooms covered too was removed");
+    assert.ok(!left.includes(rows[15].link));
+    assert.equal(await r.hLen(`h:${bucket}`), 16);
+    assert.deepEqual(await page(), before, "the page changed");
+  } finally {
+    await r.zRem("z:shared", other.link); await r.hDel("h:shared", other.link);
+  }
 });
 
 test("in the database: shelves go a week after their towns leave collection, no sooner", { skip }, async () => {

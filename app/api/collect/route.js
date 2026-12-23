@@ -145,8 +145,10 @@ export async function GET(request) {
     }
     catch (err) { trimmed = { error: err?.message }; }
     // Then the shelves nobody reads and the stories no page can show
+    // (it reads every active town's month: some seconds, so only with time left)
     let tidied;
-    try { tidied = await tidyArchive(); } catch (err) { tidied = { error: err?.message }; }
+    if (Date.now() - started > BUDGET_MS - 20000) tidied = { skipped: "no time left in this run; tomorrow's will" };
+    else try { tidied = await tidyArchive(); } catch (err) { tidied = { error: err?.message }; }
     trimmed = { ...trimmed, tidied };
     await setState({ lastTidy: { at: new Date().toISOString(), ...tidied } }).catch(() => {});
   }

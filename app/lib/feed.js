@@ -20,7 +20,11 @@ import { PER_SOURCE_PER_DAY, HOME_PER_DAY, BLOTTER_PER_DAY, RANGE_DAYS } from ".
    archiveOnly: read the archive and nothing else. No publisher is asked,
    no town joins collection, nothing is filed. For pages drawn on the
    server, which search engines fetch too: a crawl of every town's page
-   must never put every town into collection. ---- */
+   must never put every town into collection.
+
+   used: a Set to fill with the link of every story this page shows or folds
+   into another's card. The daily tidy asks this of every town's month
+   (tidy.js), so what it removes is judged by the page itself. ---- */
 
 /* How many stories to take from each shelf. The standing sources share one
    shelf, so a month of them is a few thousand; the per-day caps below cut
@@ -121,7 +125,7 @@ function rehydrate(a, colorBySource) {
   };
 }
 
-export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false } = {}) {
+export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false, used = null } = {}) {
   const days = RANGE_DAYS[rangeKey] || 1;
 
   // The reader's local tab: their town if it has a publisher, otherwise the
@@ -296,7 +300,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   // 0. a newsroom's recurring headline shows once, its newest edition
   articles = newestPerHeadline(articles);
   // 1. fold stories several newsrooms covered into a single card
-  articles = clusterStories(articles);
+  articles = clusterStories(articles, used);
   // 2. no newsroom gets more than PER_SOURCE_PER_DAY stories on any given day
   {
     const seen = new Map();
@@ -311,6 +315,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   const blotterKept = capPerDay(articles.filter(isBlotter), () => "blotter", BLOTTER_PER_DAY);
   const blotterSet = new Set(blotterKept.map((a) => a.link));
   articles = articles.filter((a) => !isBlotter(a) || blotterSet.has(a.link));
+  if (used) for (const a of articles) used.add(a.link);
   // 4. every newsroom gets a turn before anyone gets a second slot
   articles = fairShare(articles);
   spreadOutSources(articles);

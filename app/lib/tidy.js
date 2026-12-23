@@ -1,7 +1,8 @@
 import { shouldSkip } from "./filters";
 import { SOURCES } from "./sources";
 import { resolveTown, publisherFeeds, DEFAULT_TOWN } from "./towns";
-import { bucketFor, townsLastRead, shelfList, shelfIndex, shelfStories, removeStories, removeShelves, ACTIVE_DAYS } from "./archive";
+import { buildFeed } from "./feed";
+import { bucketFor, townsLastRead, activeTowns, shelfList, shelfIndex, shelfStories, removeStories, removeShelves, ACTIVE_DAYS } from "./archive";
 import { PER_SOURCE_PER_DAY, HOME_PER_DAY } from "./feed-caps";
 
 /* ---- Tidying the archive, once a day ----
@@ -38,9 +39,13 @@ export async function tidyUnread({ dryRun = false, now = Date.now() } = {}) {
   return { newsrooms: gone.length, stories, names: gone.map((s) => s.label) };
 }
 
-/* 2. Stories past the daily limits. A page shows at most 5 stories a day
-   from a Toronto, Ontario or Canada newsroom and 15 from a local one, in
-   every tab, so the rest of a busy day was stored for no one.
+/* 2. Stories no reader can see. A page shows at most 5 stories a day from a
+   Toronto, Ontario or Canada newsroom and 15 from a local one, in every
+   tab, so most of the rest of a busy day was stored for no one. Not all of
+   it: a story over the limit can still be part of a card ("Also covered
+   by..."), and taking those away cost a town's month some thirty stories
+   when it was tried. So every town's month is put together, and only what
+   is over the limit and has no part in any of them goes.
 
    Why not cut deeper for older days? Few readers can reach them (in This
    Month a story over a week old sits some 10 to 27 presses of "Show more"
@@ -48,12 +53,9 @@ export async function tidyUnread({ dryRun = false, now = Date.now() } = {}) {
    weekly paper puts its whole issue out on one day. Five a day down to
    three would save about 0.1 MB.
 
-   A few more than the limit are kept, because a story folded into another
-   newsroom's card, or a repeated headline, gives its place to the next one
-   down. The last three days are left alone: they are still filling, and a
-   story still in its newsroom's feed would only be filed again. Undated
-   stories are never removed: filed again, they would come back as new. */
-export const SPARE = { shared: 3, local: 5 };
+   The last three days are left alone: they are still filling, and a story
+   still in its newsroom's feed would only be filed again. Undated stories
+   are never removed: filed again, they would come back as new. */
 export const SETTLED_DAYS = 3;
 
 const TORONTO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -77,7 +79,7 @@ export function pastLimits(stories, keep, feedOf, now = Date.now()) {
   return out;
 }
 
-const keepFor = (bucket) => (bucket === "shared" ? PER_SOURCE_PER_DAY + SPARE.shared : HOME_PER_DAY + SPARE.local);
+const keepFor = (bucket) => (bucket === "shared" ? PER_SOURCE_PER_DAY : HOME_PER_DAY);
 let feedsByName = null;
 export function newsroomNamed(name) {
   feedsByName ||= new Map([
@@ -87,10 +89,26 @@ export function newsroomNamed(name) {
   return feedsByName.get(name);
 }
 
-export async function tidyPastLimits({ dryRun = false, now = Date.now() } = {}) {
+// Links with a part in some town's month, and the shelves those months read
+async function usedByPages(slugs) {
+  const used = new Set();
+  const shelves = new Set(["shared"]);
+  for (const slug of slugs) {
+    const { archiveOk } = await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true, used });
+    if (!archiveOk) throw new Error("the archive stopped answering");
+    const t = resolveTown(slug);
+    for (const f of [...(t.feeds || []), ...(t.regionFeeds || [])]) shelves.add(bucketFor(f));
+  }
+  if (!used.size) throw new Error("the pages came out empty");
+  return { used, shelves };
+}
+
+export async function tidyUnseen({ dryRun = false, now = Date.now(), towns = null } = {}) {
+  const { used, shelves } = await usedByPages(towns || new Set([DEFAULT_TOWN, "toronto", ...(await activeTowns(now))]));
   let removed = 0;
   const byShelf = [];
   for (const { bucket, label } of await shelfList()) {
+    if (!shelves.has(bucket)) continue;   // on no page now: tidyUnread's to judge
     const keep = keepFor(bucket);
     // The index alone says which days are over the limit; only those days'
     // stories are read in full
@@ -102,7 +120,8 @@ export async function tidyPastLimits({ dryRun = false, now = Date.now() } = {}) 
     }
     const busy = [...perDay.values()].filter((rows) => rows.length > keep).flat();
     if (!busy.length) continue;
-    const links = pastLimits(await shelfStories(bucket, busy), keep, newsroomNamed, now);
+    const links = pastLimits(await shelfStories(bucket, busy), keep, newsroomNamed, now)
+      .filter((link) => !used.has(link));
     if (!links.length) continue;
     if (!dryRun) await removeStories(bucket, links);
     removed += links.length;
@@ -113,5 +132,5 @@ export async function tidyPastLimits({ dryRun = false, now = Date.now() } = {}) 
 }
 
 export async function tidyArchive(opts) {
-  return { unread: await tidyUnread(opts), pastLimits: await tidyPastLimits(opts) };
+  return { unread: await tidyUnread(opts), unseen: await tidyUnseen(opts) };
 }

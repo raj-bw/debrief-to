@@ -1,11 +1,18 @@
 /* ---- Where each town's council publishes its agendas ----
-   119 Ontario municipalities publish their council and committee meetings
+   118 Ontario municipalities publish their council and committee meetings
    through eSCRIBE, at pub-<name>.escribemeetings.com. Found on 22 September
    2026 by trying every municipality's name against that pattern, then
    opening the portals whose names are shared with places elsewhere and
    reading the meeting locations. Three were dropped on that check:
    pub-cityofdawson is Dawson City, Yukon; pub-cochrane is Cochrane, Alberta;
    and Kingsville's portal exists but holds no meetings.
+
+   Checked again on 23 December 2026 (/api/council?check=escribe): Brock and
+   The North Shore were added, on eSCRIBE under longer names. Moonbeam, North
+   Glengarry and Perth East were taken off, and Kingsville's second portal
+   (pub-townofkingsville) left out: all four held not one meeting in six
+   months, so their boxes would have said "No meetings posted" of councils
+   that do meet.
 
    This is public record — the agenda a council is legally required to
    publish before it meets. It is shown as exactly that, never as news. */
@@ -68,7 +75,6 @@ export const ESCRIBE = {
   "Kincardine": "kincardine",
   "King": "king",
   "Kingston": "cityofkingston",
-  "Kingsville": "townofkingsville",
   "Kitchener": "kitchener",
   "LaSalle": "lasalle",
   "Lakeshore": "lakeshore",
@@ -77,11 +83,9 @@ export const ESCRIBE = {
   "Lincoln": "lincoln",
   "London": "london",
   "Lucan Biddulph": "lucanbiddulph",
-  "Moonbeam": "moonbeam",
   "Newmarket": "newmarket",
   "North Bay": "northbay",
   "North Dundas": "northdundas",
-  "North Glengarry": "northglengarry",
   "North Grenville": "northgrenville",
   "North Middlesex": "northmiddlesex",
   "North Perth": "northperth",
@@ -90,7 +94,6 @@ export const ESCRIBE = {
   "Oshawa": "oshawa",
   "Ottawa": "ottawa",
   "Owen Sound": "owensound",
-  "Perth East": "pertheast",
   "Peterborough": "peterborough",
   "Pickering": "pickering",
   "Point Edward": "pointedward",
