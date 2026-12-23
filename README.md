@@ -97,7 +97,8 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
 | `app/lib/filters.js`, `app/lib/topics.js` | What's left out, and how topics and places are assigned |
 | `app/lib/cluster.js`, `app/lib/republished.js` | One card per story; "Republished from" |
 | `app/lib/archive.js`, `app/lib/collect-jobs.js` | Redis storage, the 31-day rule, which towns are collected |
-| `app/lib/councils.js`, `app/lib/toronto-council.js` | Council meeting sources |
+| `app/lib/councils.js`, `app/lib/escribe.js`, `app/lib/civicweb.js`, `app/lib/toronto-council.js` | Council meeting sources, and reading them |
+| `app/lib/meetings.js` | What the council box lists as a meeting |
 
 ### Run it locally
 

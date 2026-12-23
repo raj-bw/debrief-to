@@ -359,7 +359,7 @@ function TownPicker({ dm, onPick, onSkip }) {
   const { towns, area, guess } = useMemo(() => searchTowns(options, q, known || []), [options, q, known]);
   const looking = q && !known && (guess || !towns.length);
   const matches = looking ? [] : towns;
-  /* All 412 rows at once held up a phone's first visit by about a second,
+  /* All 414 rows at once held up a phone's first visit by about a second,
      with the dialog itself waiting behind them. So the first screenful
      comes at once and the rest a moment later, drawn in the background
      (a transition, which React does in small steps between taps and

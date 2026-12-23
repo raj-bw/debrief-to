@@ -189,7 +189,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
     // A reader's visit keeps the town in hourly collection (see activateTown).
     // A crawler's doesn't: it is shown the town's news like anyone, but with
     // a page for every town in the sitemap, one crawl would otherwise put
-    // all 412 into collection. What it was shown isn't filed either.
+    // all 414 into collection. What it was shown isn't filed either.
     // archiveOnly (a page drawn on the server) never does either.
     const isNew = town.label && townSources.length && !crawler && !archiveOnly ? await activateTown(town.slug) : false;
     const storedHome = stored.articles.some((a) => townBuckets.includes(a.bucket));

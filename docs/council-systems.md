@@ -15,6 +15,12 @@ Surveyed December 21, 2026, for when council boxes are built for more towns
   missing from the list of towns, because the city has the same name. Its
   website says its agendas are at `hamilton.civicweb.net`; the city's are on
   eSCRIBE. That makes 118 towns on eSCRIBE and 87 on CivicWeb.
+- **Entries that aren't meetings are left out.** All 205 calendars were read:
+  31 held some, mostly the week's mail to council (Barrie's "Circulation
+  List", Guelph's "Information Items"), also proclamations, notices, minutes
+  and test entries. isMeeting in app/lib/meetings.js names them;
+  `/api/council?check=escribe&names=1` lists what the box shows and leaves
+  out at each portal, to catch new kinds.
 - **Brock and The North Shore are on the site.** Kingsville isn't: its
   second portal holds no meetings either, contrary to what is said below.
 - **Moonbeam, North Glengarry and Perth East came off the site.** Their

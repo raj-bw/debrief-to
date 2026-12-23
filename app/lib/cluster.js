@@ -252,9 +252,12 @@ export function clusterStories(articles) {
      republishing another's story days later (Village Media's sites carry Be
      Giant's features a week or more after Be Giant runs them), but it can
      also be a new announcement under a stock headline ("Province announces
-     new funding for long-term care homes"). So the summary must match too:
-     then it's one card, and the later copy is marked as republished from the
-     first. */
+     new funding for long-term care homes"). If the summary matches too, it's
+     one card, and the later copy is marked as republished from the first. If
+     only the headline does, but it's ten words or more, too particular to be
+     a stock one, it's one card without that label: the Whig-Standard runs
+     Kingstonist's stories days later under a summary of its own ("Haaima
+     verdict pushed to September 2027 as delays impact other trials: ..."). */
   const byHeadline = new Map();
   for (let i = 0; i < articles.length; i++) {
     if (!Number.isFinite(times[i])) continue;
@@ -264,7 +267,8 @@ export function clusterStories(articles) {
     byHeadline.get(words).push(i);
   }
   const copyOf = new Map();    // index of a later copy -> index of the first
-  for (const same of byHeadline.values()) {
+  for (const [headline, same] of byHeadline) {
+    const particular = headline.split(" ").length >= 10;
     for (let a = 0; a < same.length; a++) {
       for (let b = a + 1; b < same.length; b++) {
         const i = same[a], j = same[b];
@@ -275,7 +279,7 @@ export function clusterStories(articles) {
           const [first, later] = times[i] <= times[j] ? [i, j] : [j, i];
           const known = copyOf.get(later);
           if (known === undefined || times[first] < times[known]) copyOf.set(later, first);
-        }
+        } else if (particular) alike.set(key(i, j), 1);
       }
     }
   }

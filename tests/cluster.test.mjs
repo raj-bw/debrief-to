@@ -295,18 +295,29 @@ test("short or distant identical headlines stay apart", () => {
   assert.equal(out.filter((a) => a.alsoCoveredBy || a.republishedFrom).length, 0);
 });
 
+test("a long, particular headline from two newsrooms is one story, even days apart", () => {
+  // Kingston, December 2026: the Whig-Standard carries Kingstonist's reporting with its own summary
+  const title = "Haaima verdict pushed to September 2027 as delays impact other trials: ‘This matter has gone on long enough’";
+  const original = { ...story("Kingstonist", title, 24 * 6), description: "A verdict in the trial of Michael Haaima has been delayed yet again, this time to September 2027." };
+  const copy = { ...story("Kingston Whig-Standard", title, 24 * 2), description: "Haaima has been in custody since his arrest on April 6, 2022" };
+  const out = clusterStories([copy, original, ...filler()]);
+  const cards = out.filter((a) => a.title === title);
+  assert.equal(cards.length, 1);
+  assert.deepEqual([cards[0].source, cards[0].alsoLinks?.map((x) => x.link)], ["Kingstonist", [copy.link]]);
+});
+
 test("a story carried word for word days later is one card, marked as republished", () => {
   const dek = "De Havilland's Canadair has been the plane of choice for fighting wildfires from the air for decades";
   const original = { ...story("Be Giant", "How a Canadian-made, ugly-duckling water bomber cornered the world market", 24 * 8, "Canada"), description: dek };
   const copy = { ...story("Newmarket Today", "How a Canadian-made, ugly-duckling water bomber cornered the world market", 3, "home"), description: dek + " and now" };
-  const stock = { ...story("CBC Toronto", "How a Canadian-made, ugly-duckling water bomber cornered the world market", 24 * 4), description: "A different story under the same headline, about something else entirely" };
-  const out = clusterStories([copy, stock, original, ...filler()]);
+  const other = { ...story("CBC Toronto", "How a Canadian-made, ugly-duckling water bomber cornered the world market", 24 * 4), description: "A summary of its own under the same headline, written by another newsroom" };
+  const out = clusterStories([copy, other, original, ...filler()]);
   const card = out.find((a) => a.source === "Newmarket Today");
   assert.equal(card.republishedFrom, "Be Giant");
   assert.equal(card.republishedLink, original.link, "the label links to the original");
   assert.ok(!out.some((a) => a.source === "Be Giant"), "the original is folded into the card");
   assert.ok(!(card.alsoCoveredBy || []).includes("Be Giant"), "the original isn't listed as also covering it");
-  assert.ok(out.some((a) => a.source === "CBC Toronto"), "a different summary stays its own card");
+  assert.deepEqual(card.alsoCoveredBy, ["CBC Toronto"], "so particular a headline is one story, but only a matching summary makes a copy");
 });
 
 test("the collector files a town paper's copy of a standing newsroom's story already labelled", () => {
