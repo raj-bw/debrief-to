@@ -52,7 +52,7 @@ export async function GET(request) {
   // A reader's visit keeps the town in hourly collection (see activateTown).
   // A crawler's doesn't: it is shown the town's news like anyone, but with
   // a page for every town in the sitemap, one crawl would otherwise put
-  // all 412 into collection. What it was shown isn't filed either.
+  // all 414 into collection. What it was shown isn't filed either.
   const crawler = CRAWLER.test(request.headers.get("user-agent") || "");
   const { body, archiveOk } = await buildFeed({ townSlug, rangeKey, crawler });
   const { articles } = body;

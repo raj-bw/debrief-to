@@ -1,9 +1,11 @@
 import { resolveTown } from "../../lib/towns";
 import { councilSource, ESCRIBE, CIVICWEB } from "../../lib/councils";
 import { fetchCivicWeb, civicwebMeetings } from "../../lib/civicweb";
+import { fetchEscribe, escribeMeetings } from "../../lib/escribe";
 import { takeTurn } from "../../lib/archive";
 import { torontoMeetings, torontoSourceCheck, TORONTO_PORTAL } from "../../lib/toronto-council";
-import { notOverYet, torontoClock, withoutRepeats } from "../../lib/meetings";
+import { stripHtml } from "../../lib/articles";
+import { isMeeting, meetingName, torontoClock, withoutRepeats } from "../../lib/meetings";
 
 /* ---- Coming up at council ----
    The next few weeks of meetings for the reader's own municipality, with a
@@ -34,62 +36,17 @@ const MAX_MEETINGS = 6;
 
 const ymd = (d) => d.toISOString().slice(0, 10);
 
-function agendaLink(base, m) {
-  const docs = Array.isArray(m.MeetingDocumentLink) ? m.MeetingDocumentLink : [];
-  // The HTML agenda reads properly on a phone; the PDF is the fallback.
-  const pick = docs.find((d) => d.Type === "Agenda" && d.Format === "HTML")
-    || docs.find((d) => d.Type === "Agenda")
-    || null;
-  if (!pick?.Url) return null;
-  return pick.Url.startsWith("http") ? pick.Url : `${base}${pick.Url.startsWith("/") ? "" : "/"}${pick.Url}`;
-}
-
-function clean(s) {
-  return String(s || "").replace(/<br\s*\/?>/gi, ", ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-}
-
-async function fetchEscribe(base, from, to) {
-  const res = await fetch(`${base}/MeetingsCalendarView.aspx/GetCalendarMeetings`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "User-Agent": "DebriefTO/1.0 (+https://debrief.to; free local news reader)",
-    },
-    body: JSON.stringify({ calendarStartDate: from, calendarEndDate: to }),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`Status code ${res.status}`);
-  const data = await res.json();
-  return Array.isArray(data?.d) ? data.d : [];
-}
-
-function escribeMeetings(list, base) {
-  // eSCRIBE gives Toronto-time strings ("2026/09/22 16:00:06") with no zone
-  const localStart = (m) => String(m.StartDate || "").slice(0, 16).replace(/\//g, "-");
-  return list
-    .filter((m) => m.StartDate && notOverYet(localStart(m)))
-    // Cancelled, or not one: Brock files its weekly "Council Information
-    // Index" here, placed at "...an information package and not a meeting"
-    .filter((m) => !/cancel|not a meeting/i.test(`${m.MeetingName} ${m.Location} ${m.Description}`))
-    .sort((a, b) => a.StartDate.localeCompare(b.StartDate))
-    .map((m) => ({
-      name: clean(m.MeetingName),
-      when: clean(m.FormattedStart),          // "Tuesday, September 22, 2026 @ 4:00 PM"
-      start: m.StartDate,
-      where: clean(m.Location),
-      agenda: m.HasAgenda ? agendaLink(base, m) : null,
-      page: m.Url || base,
-    }));
-}
-
 /* ---- Are the portals still there, and still the right place? ----
    /api/council?check=civicweb&offset=0 (or check=escribe) reads twenty
    portals at a time, four months back and two ahead, and lists what each
    holds: how many meetings, the newest, and where they are held. The
    places are how a portal is told from its namesake elsewhere (Cochrane,
-   Alberta). Read-only, and no more than one batch every 20 seconds. */
+   Alberta). With &names=1 it also lists, for each, the names the box would
+   show and those it leaves out as not meetings (see isMeeting). Read-only,
+   and no more than one batch every 20 seconds. */
 const CHECK_BATCH = 20;
-async function checkPortals(system, offset) {
+const tally = (names) => [...names.reduce((t, n) => t.set(n, (t.get(n) || 0) + 1), new Map())].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n));
+async function checkPortals(system, offset, withNames) {
   const names = Object.keys(system === "escribe" ? ESCRIBE : CIVICWEB);
   const from = ymd(new Date(Date.now() - 120 * 86400000));
   const to = ymd(new Date(Date.now() + 60 * 86400000));
@@ -99,15 +56,19 @@ async function checkPortals(system, offset) {
     try {
       const raw = system === "escribe" ? await fetchEscribe(base, from, to) : await fetchCivicWeb(base, from, to);
       const rows = raw.map((m) => (system === "escribe"
-        ? { name: m.MeetingName, at: String(m.StartDate || "").slice(0, 16).replace(/\//g, "-"), where: m.Location, out: Boolean(m.HasAgenda) }
+        ? { name: m.MeetingName, at: String(m.StartDate || "").slice(0, 16).replace(/\//g, "-"), where: m.Location, note: m.Description, out: Boolean(m.HasAgenda) }
         : { name: m.Name, at: String(m.MeetingDateTime || m.MeetingDate || ""), where: m.MeetingLocation, out: Boolean(m.Published) }))
         .sort((a, b) => a.at.localeCompare(b.at));
       return {
         town, portal: base, meetings: rows.length,
         withAgenda: rows.filter((r) => r.out).length,
         ahead: rows.filter((r) => r.at >= today).length,
-        newest: rows.length ? `${rows.at(-1).at} ${clean(rows.at(-1).name)}` : null,
-        places: [...new Set(rows.map((r) => clean(r.where)).filter(Boolean))].slice(0, 4),
+        newest: rows.length ? `${rows.at(-1).at} ${stripHtml(rows.at(-1).name)}` : null,
+        places: [...new Set(rows.map((r) => stripHtml(r.where)).filter(Boolean))].slice(0, 4),
+        ...(withNames ? {
+          shown: tally(withoutRepeats(system === "escribe" ? escribeMeetings(raw, base, 0) : civicwebMeetings(raw, base, 0)).map((m) => m.name)),
+          leftOut: tally(rows.map((r) => ({ ...r, name: meetingName(r.name) })).filter((r) => !isMeeting(r.name, `${r.where} ${r.note || ""}`)).map((r) => r.name)),
+        } : {}),
       };
     } catch (err) {
       return { town, portal: base, error: err?.message };
@@ -126,7 +87,7 @@ export async function GET(request) {
     if (!(await takeTurn("council-check", 20000))) {
       return Response.json({ ok: false, error: "A check ran in the last 20 seconds. Try again shortly." }, { status: 429, headers: { "Retry-After": "20", "Cache-Control": "no-store" } });
     }
-    return Response.json(await checkPortals(check, Math.max(0, Number(searchParams.get("offset")) || 0)), { headers: { "Cache-Control": "no-store" } });
+    return Response.json(await checkPortals(check, Math.max(0, Number(searchParams.get("offset")) || 0), searchParams.get("names") === "1"), { headers: { "Cache-Control": "no-store" } });
   }
   const town = resolveTown(searchParams.get("town") || "");
   const source = councilSource(town.townName);

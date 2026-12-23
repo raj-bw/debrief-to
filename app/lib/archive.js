@@ -371,7 +371,7 @@ export async function townsLastRead() {
    hourly per server), and a town nobody has read for 30 days drops out.
    Until November 2026 a town stayed for good once anyone had opened it;
    with a page for every town, a search engine's crawl alone would have put
-   all 412 into hourly collection, past what one collector run can finish
+   all 414 into hourly collection, past what one collector run can finish
    and past what the free database holds. (Crawlers don't make a town
    active at all: see the feed route.)
 
@@ -390,7 +390,7 @@ function activeFrom(now = Date.now()) {
 const RENEW_MS = 60 * 60 * 1000;
 const renewedAt = new Map();
 /* At most this many towns join collection in any one hour. Each town adds
-   publications to every collector run, and a script asking for all 412
+   publications to every collector run, and a script asking for all 414
    town pages (a browser's name is easy to fake, so the crawler check
    doesn't stop it) would otherwise put every one of them into hourly
    collection at once: runs too long to finish and a database filling up.
