@@ -67,6 +67,8 @@ test("a town's name, or any one shared name, doesn't join unrelated stories", ()
     story("National Observer", "Carney defends climate targets in year-end interview", 4),
     story("CBC Toronto", "Carney greets hockey team at airport", 6),
     story("Kingstonist", "Thunder Bay goalie signs with Frontenacs", 2),
+    story("The Narwhal", "In Saskatchewan, First Nation communities help bring bison home", 6),
+    story("APTN News", "First Nation woman dies in Saskatchewan highway crash", 7),
     story("TBNewsWatch", "Thunder Bay library extends weekend hours", 2),
     ...filler(),
   ]);

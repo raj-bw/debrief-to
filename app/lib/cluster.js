@@ -28,7 +28,7 @@ const NOISE = new Set([
   "toronto", "ontario", "york", "canada", "canadian", "canadians", "gta",
   "newmarket", "aurora", "markham", "vaughan", "barrie", "ottawa", "hamilton",
   "city", "town", "region", "regional", "council", "province", "provincial",
-  "federal", "national", "police", "court", "mayor", "premier", "minister",
+  "federal", "national", "nation", "nations", "police", "siu", "opp", "rcmp", "court", "mayor", "premier", "minister",
   "the", "a", "an", "new", "news", "this", "that", "what", "why", "how",
   "here", "there", "after", "before", "first", "last", "next", "more", "most",
   "opinion", "analysis", "update", "report", "reports", "says", "said",

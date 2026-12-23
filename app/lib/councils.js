@@ -140,7 +140,10 @@ export const ESCRIBE = {
 
 /* ---- And through CivicWeb ----
    <name>.civicweb.net, found on 21 December 2026 the same way (see
-   docs/council-systems.md). Read by app/lib/civicweb.js.
+   docs/council-systems.md). Read by app/lib/civicweb.js. Every portal's
+   meeting places were read on 23 December 2026: Armstrong's is Armstrong,
+   B.C., Hudson's an American city's and Tecumseh's Tecumseh, Michigan, so
+   those three were dropped.
 
    CivicWeb's robots.txt asks automated readers in general to stay out. Raj
    decided on December 23, 2026 to read the calendars all the same: they are
@@ -185,7 +188,6 @@ export const CIVICWEB = {
   "Hearst": "hearst",
   "Highlands East": "highlandseast",
   "Hornepayne": "townshipofhornepayne",
-  "Hudson": "hudson",
   "Ignace": "ignace",
   "Ingersoll": "ingersoll",
   "Innisfil": "innisfil",
@@ -226,7 +228,6 @@ export const CIVICWEB = {
   "Springwater": "springwater",
   "Stone Mills": "stonemills",
   "Tay": "tay",
-  "Tecumseh": "tecumseh",
   "Terrace Bay": "terracebay",
   "Timmins": "timmins",
   "Tiny": "tiny",

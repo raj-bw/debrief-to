@@ -38,8 +38,9 @@ const text = (s) => String(s || "")
 // CivicWeb adds the date to every name ("Council - Jan 22 2026", "Council -
 // 22 Jan 2026", "20260122 - Council"); the box shows it beside the name.
 const MON = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?";
-const DATE_AT_END = new RegExp(`\\s*[-–—]\\s*(?:${MON} \\d{1,2}|\\d{1,2} ${MON}),? \\d{4}\\s*$`, "i");
-const withoutDate = (name) => name.replace(DATE_AT_END, "").replace(/^20\d{6}\s*[-–—]\s*/, "").trim() || name;
+const DATE_AT_END = new RegExp(`\\s*[-–—|]\\s*(?:${MON} \\d{1,2}|\\d{1,2} ${MON}),? \\d{4}\\s*$`, "i");
+const withoutDate = (name) => name.replace(/\s*[-–—|]\s*Zoom ID[\d\s]*$/i, "").replace(DATE_AT_END, "")
+  .replace(/^(?:20\d{6}\s*[-–—]|\d{2} \d{2} 20\d{2})\s*/, "").trim() || name;
 
 export function civicwebMeetings(list, base, now = Date.now()) {
   return (Array.isArray(list) ? list : [])

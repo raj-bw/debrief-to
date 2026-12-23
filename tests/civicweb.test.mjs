@@ -24,6 +24,14 @@ test("upcoming meetings, soonest first, without the date in their names", () => 
   assert.equal(out[1].agenda, null, "an agenda that isn't out yet isn't linked");
 });
 
+test("the date goes from a meeting's name, however a town writes it", () => {
+  const name = (n) => civicwebMeetings([row({ Name: n, MeetingDateTime: "2026-02-09 17:00" })], base, now)[0].name;
+  assert.equal(name("Regular Council - 09 Feb 2026 - Zoom ID 844 1570 0375"), "Regular Council");
+  assert.equal(name("Council Meeting 1-2026 | 09 Feb 2026"), "Council Meeting 1-2026");
+  assert.equal(name("02 09 2026 Special Committee of the Whole Meeting (Budget)"), "Special Committee of the Whole Meeting (Budget)");
+  assert.equal(name("Budget 2026"), "Budget 2026");
+});
+
 test("a meeting with no time set shows its date only, and stays all that day", () => {
   const [m] = civicwebMeetings([row({ Name: "Parks & Trails", MeetingDateTime: "2026-01-20 00:00" })], base, now);
   assert.equal(m.name, "Parks & Trails");

@@ -32,7 +32,7 @@ Last updated December 23, 2026.
 ## Website work, most useful first
 
 1. **Council meetings for the towns still without a council box.** Surveyed December 21, corrected December 23 (docs/council-systems.md):
-   - 17 have CivicWeb documents only, and 6 are behind a sign-in.
+   - 3 turned out to have a namesake's CivicWeb portal (Armstrong, Hudson, Tecumseh), so theirs is still to be found. 17 have CivicWeb documents only, and 6 are behind a sign-in.
    - 4 have an eSCRIBE portal with no meetings in it (Kingsville, Moonbeam, North Glengarry, Perth East), so they publish somewhere else.
    - 178 weren't identified (Legistar, Diligent, their own websites, or something else), Ajax among them: to look at by hand, largest first.
 2. **A feed for each town for news reader apps** (`/kingston/feed.xml`). Parked by Raj: nice to have, not a priority.

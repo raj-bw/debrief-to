@@ -8,9 +8,9 @@ Surveyed December 21, 2026, for when council boxes are built for more towns
 - **CivicWeb is on** (app/lib/civicweb.js). Its robots.txt asks automated
   readers in general to stay out; Raj decided to read these public notices
   all the same, lightly and under our own name (councils.js says how).
-- **Armstrong's portal is Armstrong, B.C.**, so 88 towns, not 89. The first
-  20 portals (Addington Highlands to Deseronto) were read and the other 19
-  are Ontario's; the rest still need their meeting places checked.
+- **86 CivicWeb towns, not 89.** Every portal's meeting places were read.
+  Armstrong's is Armstrong, B.C., Hudson's an American city's, and
+  Tecumseh's Tecumseh, Michigan; those three are left out.
 - **Brock and The North Shore are on the site.** Kingsville isn't: its
   second portal holds no meetings either, contrary to what is said below.
 - **Moonbeam, North Glengarry and Perth East came off the site.** Their
