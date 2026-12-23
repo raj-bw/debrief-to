@@ -171,7 +171,7 @@ export const PUBLISHERS = [
      back empty. */
   { name: "St. Marys Independent", urls: ["https://www.granthaven.com/blog-feed.xml"], owner: "Grant Haven Media", onlyCategories: ["St Marys", "St. Marys", "St Marys Independent", "St. Marys Independent", "The St Marys Independent"], serves: ["St. Marys"] },
   { name: "Paris Independent", urls: ["https://www.granthaven.com/blog-feed.xml"], owner: "Grant Haven Media", onlyCategories: ["Paris Independent", "The Paris Independent", "Paris"], serves: ["Brant"] },
-  { name: "West Northumberland", urls: ["https://www.granthaven.com/blog-feed.xml"], owner: "Grant Haven Media", onlyCategories: ["West Northumberland"], serves: ["Cobourg", "Port Hope"] },
+  { name: "West Northumberland", urls: ["https://www.granthaven.com/blog-feed.xml"], owner: "Grant Haven Media", onlyCategories: ["West Northumberland"], serves: ["Cobourg", "Hamilton Township", "Port Hope"] },
   { name: "Brantford Expositor", wp: { api: "https://www.brantfordexpositor.ca", categoryId: 12, category: "news" }, owner: "Postmedia", serves: ["Brant", "Brantford"] },
   { name: "Northern News", wp: { api: "https://www.northernnews.ca", categoryId: 73, category: "news" }, owner: "Postmedia", home: "Kirkland Lake", area: "Kirkland Lake and area", serves: ["Gauthier", "Kirkland Lake", "Larder Lake", "Matachewan", "McGarry"] },
   { name: "North Bay Nugget", wp: { api: "https://www.nugget.ca", categoryId: 14, category: "news" }, owner: "Postmedia", paywall: true, serves: ["North Bay"] },

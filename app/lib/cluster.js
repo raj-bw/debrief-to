@@ -108,7 +108,8 @@ for (const name of ["Niagara", "Durham", "Peel", "Halton", "Muskoka", "Haliburto
   "British Columbia", "B.C", "BC", "Vancouver", "Nova Scotia", "Halifax", "New Brunswick", "Newfoundland", "Nunavut", "Yukon"]) REGION_OF.set(name, name);
 const PLACE = new RegExp(`\\b(?:${[...REGION_OF.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`
   + "(?!\\s+(?:Street|St\\b|Avenue|Ave\\b|Road|Rd\\b|Drive|Boulevard|Blvd|Parkway|Lane|Crescent|College|University))", "g");
-const placesIn = (a) => [...new Set(`${a.title} . ${summaryOf(a)}`.match(PLACE) || [])];
+// Two places are Hamilton: "Township of Hamilton" is the one by Cobourg
+const placesIn = (a) => [...new Set(`${a.title} . ${summaryOf(a)}`.replace(/\bTownship of Hamilton\b/g, "Hamilton Township").match(PLACE) || [])];
 const together = (p, q) => p === q || REGION_OF.get(p) === q || REGION_OF.get(q) === p;
 const elsewhere = (ps, qs) => ps.length > 0 && qs.length > 0 && !ps.some((p) => qs.some((q) => together(p, q)));
 

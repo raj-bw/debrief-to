@@ -184,6 +184,7 @@ export const CIVICWEB = {
   "Greater Napanee": "greaternapanee",
   "Greenstone": "greenstone",
   "Grey Highlands": "greyhighlands",
+  "Hamilton Township": "hamilton",   // the township by Cobourg; the city is on eSCRIBE
   "Hastings Highlands": "hastingshighlands",
   "Hearst": "hearst",
   "Highlands East": "highlandseast",

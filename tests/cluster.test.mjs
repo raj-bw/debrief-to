@@ -145,6 +145,18 @@ test("stories that share a few words stay apart", () => {
   ]), []);
 });
 
+/* Two places in Ontario are Hamilton. The paper that covers the one by
+   Cobourg writes "Township of Hamilton", others "Hamilton Township". */
+test("Hamilton Township goes by either name, and isn't the city", () => {
+  assert.deepEqual(cards([
+    story("West Northumberland", "Township of Hamilton\u2019s Scott Jibb acclaimed as next mayor", 5, "home", "Nobody else put their name forward by Friday\u2019s deadline."),
+    story("NorthumberlandNews", "Scott Jibb acclaimed as mayor of Hamilton Township", 3, "home", "He was the only candidate by the deadline."),
+  ]), ["NorthumberlandNews + West Northumberland"]);
+  const crash = (where) => [`Pedestrian struck and killed overnight in ${where}, police say`, "The driver stayed at the scene and is speaking with investigators."];
+  const [one, two] = [crash("Hamilton"), crash("the Township of Hamilton")];
+  assert.deepEqual(cards([story("CBC Hamilton", one[0], 9, "Toronto", one[1]), story("West Northumberland", two[0].replace("overnight", "at dusk"), 2, "home", "Officers closed County Road 45 for four hours.")]), []);
+});
+
 test("the same kind of event in two towns is two stories", () => {
   assert.deepEqual(cards([
     story("Toronto Star", "Mild weather draws big crowds to Toronto's Santa Claus Parade", 14, "Toronto", "Visitors and longtime spectators lined the route on Sunday, some marking milestones and family traditions."),
