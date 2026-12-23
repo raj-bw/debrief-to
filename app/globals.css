@@ -144,7 +144,7 @@ html[data-theme="dark"]:not([data-ready]) body > div { visibility: hidden; anima
 html[data-own-view]:not([data-ready]) .feed-main { visibility: hidden; animation: show-anyway 0s 2s forwards; }
 
 /* ---- Council box ----
-   On phones it is one line, "Coming up at Newmarket council · 2 meetings",
+   On phones it is only its heading, "Newmarket council" and "2 meetings",
    that opens on tap: the full list pushed the first story below the fold,
    and the box changing size as it loaded made the stories jump. */
 .council-toggle, .council-label-inline { display: none; }
@@ -157,11 +157,12 @@ html[data-own-view]:not([data-ready]) .feed-main { visibility: hidden; animation
 
 @media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
   .council-box { padding: 12px 14px !important; }
-  /* Always exactly one line, whatever it says ("Checking…", "2 meetings"),
-     so the box never changes height as it loads. A long town name is
-     trimmed with "…" rather than wrapping. */
+  /* A long town name takes a second line, so it always shows in full. Two
+     lines are exactly as tall as the button beside them (15px x 1.2 x 2 =
+     36px), so the box is the same height either way, and doesn't change as
+     the button goes from "Checking…" to "2 meetings" or "None this week". */
   .council-head { margin-bottom: 0 !important; align-items: center !important; flex-wrap: nowrap !important; }
-  .council-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .council-title { min-width: 0; line-height: 1.2; }
   .council-toggle { flex-shrink: 0; }
   .council-label, .council-title-prefix { display: none; }
   .council-toggle { display: inline-flex; }
@@ -172,6 +173,18 @@ html[data-own-view]:not([data-ready]) .feed-main { visibility: hidden; animation
      filters as pills in the header would only take two more rows */
   .filter-row.sources-open .active-pill,
   .filter-row.sources-open .clear-btn { display: none !important; }
+}
+/* The narrowest phones, and iPhones set to larger text (320px): a smaller
+   button leaves the town's name more room. The longest names still need a
+   third line there, so the button is as wide from the start as its longest
+   wording, and the name doesn't break again when the meetings arrive. */
+@media (max-width: 359px) {
+  .council-title { font-size: 14px !important; }
+  .council-toggle { font-size: 12px !important; padding: 6px 8px !important; gap: 4px !important; min-width: 10.5em; justify-content: center; }
+}
+/* A folding phone's outer screen: the button goes under the name */
+@media (max-width: 319px) {
+  .council-head { flex-wrap: wrap !important; }
 }
 /* A reader with a filter on gets a second row of pills once the page is
    ready; hold that row's height from the start so nothing jumps */

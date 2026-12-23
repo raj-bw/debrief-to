@@ -391,10 +391,10 @@ function TownPicker({ dm, onPick, onSkip }) {
             style={{ "--focus-ring": dm ? "#7FD3A8" : "#2D6A4F", width: "100%", boxSizing: "border-box", border: `1px solid ${c.inputBorder}`, borderRadius: 24, padding: "12px 18px", fontSize: 15, fontFamily: "inherit", background: c.inputBg, color: c.text, outline: "none" }}
           />
           <p style={{ fontSize: 12, color: c.muted, margin: "10px 2px 0" }}>
-            {area
-              ? `No town has that name. Towns in that area \u2014 ${matches.length}`
+            {area === matches.length && area > 0
+              ? `No town has that name. Towns in that area \u2014 ${area}`
               : q
-              ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}`
+              ? `${matches.length - area} ${matches.length - area === 1 ? "match" : "matches"}${area ? `, and ${area} ${area === 1 ? "town" : "towns"} in the region of that name` : ""}`
               : `Every municipality in Ontario \u2014 ${options.length}`}
           </p>
         </div>
@@ -402,7 +402,7 @@ function TownPicker({ dm, onPick, onSkip }) {
         <div style={{ overflowY: "auto", padding: "0 12px", flex: 1, minHeight: 180, WebkitOverflowScrolling: "touch" }}>
           {matches.length === 0 ? (
             <p style={{ fontSize: 14, color: c.muted, padding: "18px 12px 24px", lineHeight: 1.6, margin: 0 }}>
-              Nothing matches that. Try fewer letters — the list uses each municipality&apos;s official name, so Stouffville is &ldquo;Whitchurch-Stouffville&rdquo;.
+              Nothing matches that. Try fewer letters, or a bigger place nearby.
             </p>
           ) : (
             shown.map((t) => (
@@ -412,7 +412,7 @@ function TownPicker({ dm, onPick, onSkip }) {
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                 <span style={{ fontSize: 15.5, fontWeight: t.tier === "town" ? 600 : 500, color: t.tier === "province" ? c.muted : c.text }}>
                   {t.name}
-                  {/* Toronto's old boroughs: which one matched, so "Scarborough" doesn't look ignored */}
+                  {/* Which community matched, so "Kanata" doesn't look ignored in Ottawa's row */}
                   {t.via && <span style={{ fontWeight: 400, color: c.muted }}> (includes {t.via})</span>}
                 </span>
                 <span className="town-row-source" style={{ fontSize: 12, color: c.muted, textAlign: "right", flexShrink: 0, maxWidth: "58%" }}>
@@ -843,7 +843,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
             </div>
           ))}
           <p style={{ fontSize: 13, color: c.muted, margin: "16px 0 0", fontStyle: "italic" }}>
-            Regions follow Statistics Canada&apos;s economic regions for Ontario.
+            Regions follow Statistics Canada&apos;s economic regions for Ontario. The communities in the town search were checked on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style={{ color: "inherit" }}>OpenStreetMap</a> (© OpenStreetMap contributors).
           </p>
         </section>
 
@@ -1923,7 +1923,9 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
             <section key={box.town} className="council-box" aria-label={`Coming up at ${box.town} council`} style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 12, background: dm ? "#1F2A2F" : "#F3F7FA", border: `1px solid ${dm ? "#2F4450" : "#D6E4EC"}` }}>
               <div className="council-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "4px 12px", flexWrap: "wrap", marginBottom: 10 }}>
                 <p className="council-title" style={{ margin: 0, fontSize: 15, fontWeight: 700, color: t.text }}>
-                  <span className="council-title-prefix">Coming up at </span>{box.town} council
+                  <span className="council-title-prefix">Coming up at </span>
+                  {/* On a phone, a name like Alnwick/Haldimand can break after its slash */}
+                  {box.town.split("/").map((part, i) => <React.Fragment key={i}>{i > 0 && <>/<wbr /></>}{part}</React.Fragment>)} council
                 </p>
                 <span className="council-label" style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.6px", color: t.textSec }}>
                   Official agendas · not news
