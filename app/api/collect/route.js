@@ -2,6 +2,7 @@ import { fetcherForRun, lineOf, isBloxUrl } from "../../lib/fetch-feed";
 import { buildArticles } from "../../lib/articles";
 import { originalsIndex, markCopies } from "../../lib/cluster";
 import { buildJobs } from "../../lib/collect-jobs";
+import { tidyArchive } from "../../lib/tidy";
 import {
   archiveEnabled, archiveBackend, storeArticles,
   trimAll, makeRoom, getState, setState, torontoDay, RETENTION_DAYS,
@@ -23,7 +24,8 @@ import {
    What it collects: the standing sources, plus every publication — own and
    regional — of every town anyone has ever picked. Newmarket always.
 
-   Once a Toronto day it also applies the 33-day rule to every shelf.
+   Once a Toronto day it also applies the 33-day rule to every shelf, and
+   tidies away what no reader can see (app/lib/tidy.js).
 
    Protection: if CRON_SECRET is set in Vercel, callers must send it (Vercel
    Cron does so automatically; the GitHub Action reads it from a repository
@@ -142,6 +144,11 @@ export async function GET(request) {
       await setState({ lastTrimDay: today, retentionInForce: String(room?.retentionDays ?? RETENTION_DAYS) });
     }
     catch (err) { trimmed = { error: err?.message }; }
+    // Then the shelves nobody reads and the stories no page can show
+    let tidied;
+    try { tidied = await tidyArchive(); } catch (err) { tidied = { error: err?.message }; }
+    trimmed = { ...trimmed, tidied };
+    await setState({ lastTidy: { at: new Date().toISOString(), ...tidied } }).catch(() => {});
   }
 
   const failed = results.filter((r) => !r.ok);

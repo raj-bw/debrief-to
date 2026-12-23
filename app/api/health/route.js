@@ -1,5 +1,6 @@
 import { SOURCES } from "../../lib/sources";
 import { publisherFeeds } from "../../lib/towns";
+import { tidyArchive } from "../../lib/tidy";
 // The same door the live feed uses, so a green light here means readers get it.
 import { fetchItems, lineOf } from "../../lib/fetch-feed";
 import { archiveStats, takeTurn, getState, setState } from "../../lib/archive";
@@ -134,6 +135,20 @@ export async function GET(request) {
      like junk the filters should catch, and towns collected for nobody
      lately (see audit.js). Asks no publisher, but reads the whole
      database, so it waits its turn like a feed check. */
+  /* ?tidy=1 says what the daily tidy (tidy.js) would remove if it ran now.
+     It removes nothing. */
+  if (searchParams.get("tidy") === "1") {
+    if (!(await takeTurn("health", HEALTH_GAP_MS))) {
+      return Response.json({ ok: false, error: "A check ran in the last two minutes. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(HEALTH_GAP_MS / 1000), "Cache-Control": "no-store" } });
+    }
+    try {
+      return Response.json({ dryRun: true, ...(await tidyArchive({ dryRun: true })) }, { headers: { "Cache-Control": "no-store" } });
+    } catch (err) {
+      return Response.json({ ok: false, error: err?.message || "check failed" }, { status: 500, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+
   if (searchParams.get("shelves") === "1") {
     const secret = process.env.CRON_SECRET;
     const trusted = secret && request.headers.get("authorization") === `Bearer ${secret}`;

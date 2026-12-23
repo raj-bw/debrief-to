@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { civicwebMeetings, spokenTime } from "../app/lib/civicweb.js";
-import { ESCRIBE, CIVICWEB, councilPortal, councilSource } from "../app/lib/councils.js";
+import { ESCRIBE, CIVICWEB, CIVICWEB_ON, councilPortal, councilSource } from "../app/lib/councils.js";
 import { pickerOptions } from "../app/lib/towns.js";
 
 const base = "https://example.civicweb.net";
@@ -12,7 +12,7 @@ const row = (o) => ({ ExternalCalendar: false, Id: 1, MeetingLocation: "Council 
 
 test("upcoming meetings, soonest first, without the date in their names", () => {
   const out = civicwebMeetings([
-    row({ Id: 12, Name: "Council - Jan 27 2026", MeetingDateTime: "2026-01-27 18:30" }),
+    row({ Id: 12, Name: "20260127 - Council - 27 Jan 2026", MeetingDateTime: "2026-01-27 18:30" }),
     row({ Id: 11, Name: "Work Session - CIAC - Jan 22 2026", MeetingDateTime: "2026-01-22 14:00", MeetingLocation: "Utilities ", Published: true }),
     row({ Id: 9, Name: "Council - Jan 13 2026", MeetingDateTime: "2026-01-13 18:30", Published: true }),
     row({ Id: 13, Name: "Planning &amp; Zoning - CANCELLED - Jan 23 2026", MeetingDateTime: "2026-01-23 09:00" }),
@@ -42,6 +42,7 @@ test("every town with a council portal is a town on the site, on one system only
   for (const name of [...Object.keys(ESCRIBE), ...Object.keys(CIVICWEB)]) assert.ok(towns.has(name), `${name} isn't a town in the picker`);
   assert.deepEqual(Object.keys(CIVICWEB).filter((n) => ESCRIBE[n]), []);
   assert.equal(councilPortal("Brock"), "https://pub-townshipofbrock.escribemeetings.com");
-  assert.equal(councilSource("Bancroft").system, "civicweb");
+  // Only read once Raj has decided (see councils.js)
+  assert.equal(councilSource("Bancroft")?.system, CIVICWEB_ON ? "civicweb" : undefined);
   assert.equal(councilPortal("Nowhere"), null);
 });

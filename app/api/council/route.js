@@ -1,5 +1,5 @@
 import { resolveTown } from "../../lib/towns";
-import { councilSource, ESCRIBE, CIVICWEB } from "../../lib/councils";
+import { councilSource, ESCRIBE, CIVICWEB, CIVICWEB_ON } from "../../lib/councils";
 import { fetchCivicWeb, civicwebMeetings } from "../../lib/civicweb";
 import { takeTurn } from "../../lib/archive";
 import { torontoMeetings, torontoSourceCheck, TORONTO_PORTAL } from "../../lib/toronto-council";
@@ -66,7 +66,9 @@ function escribeMeetings(list, base) {
   const localStart = (m) => String(m.StartDate || "").slice(0, 16).replace(/\//g, "-");
   return list
     .filter((m) => m.StartDate && notOverYet(localStart(m)))
-    .filter((m) => !/cancel/i.test(`${m.MeetingName} ${m.Location} ${m.Description}`))
+    // Cancelled, or not one: Brock files its weekly "Council Information
+    // Index" here, placed at "...an information package and not a meeting"
+    .filter((m) => !/cancel|not a meeting/i.test(`${m.MeetingName} ${m.Location} ${m.Description}`))
     .sort((a, b) => a.StartDate.localeCompare(b.StartDate))
     .map((m) => ({
       name: clean(m.MeetingName),
@@ -118,7 +120,7 @@ async function checkPortals(system, offset) {
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const check = searchParams.get("check");
-  if (check === "civicweb" || check === "escribe") {
+  if ((check === "civicweb" && CIVICWEB_ON) || check === "escribe") {
     if (!(await takeTurn("council-check", 20000))) {
       return Response.json({ ok: false, error: "A check ran in the last 20 seconds. Try again shortly." }, { status: 429, headers: { "Retry-After": "20", "Cache-Control": "no-store" } });
     }

@@ -137,12 +137,19 @@ export const ESCRIBE = {
 
 /* ---- And through CivicWeb ----
    <name>.civicweb.net, found on 21 December 2026 the same way (see
-   docs/council-systems.md). Read by app/lib/civicweb.js. */
+   docs/council-systems.md). Read by app/lib/civicweb.js.
+
+   Switched off: CivicWeb's robots.txt asks every automated reader to stay
+   out ("User-agent: *, Disallow: /"), though its calendar answers us. Raj
+   decides. When it goes on, the towns after Deseronto still need their
+   meeting places checked first (/api/council?check=civicweb&offset=19).
+   The first 19 were, on December 23, 2026: armstrong.civicweb.net turned
+   out to be Armstrong, B.C., and was dropped. */
+export const CIVICWEB_ON = false;
 export const CIVICWEB = {
   "Addington Highlands": "addingtonhighlands",
   "Algonquin Highlands": "algonquinhighlands",
   "Alnwick/Haldimand": "alnwickhaldimand",
-  "Armstrong": "armstrong",
   "Atikokan": "atikokan",
   "Aylmer": "aylmer",
   "Bancroft": "bancroft",
@@ -233,7 +240,7 @@ export const CIVICWEB = {
 // { system, base } for a town's meeting portal, or null
 export function councilSource(townName) {
   if (ESCRIBE[townName]) return { system: "escribe", base: `https://pub-${ESCRIBE[townName]}.escribemeetings.com` };
-  if (CIVICWEB[townName]) return { system: "civicweb", base: `https://${CIVICWEB[townName]}.civicweb.net` };
+  if (CIVICWEB_ON && CIVICWEB[townName]) return { system: "civicweb", base: `https://${CIVICWEB[townName]}.civicweb.net` };
   return null;
 }
 export function councilPortal(townName) {

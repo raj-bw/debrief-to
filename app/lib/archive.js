@@ -14,7 +14,8 @@
 
    - Each publication has its own shelf. Anything older than 33 days is
      removed from that publication's shelf once a day, so storage stays
-     bounded however long the site runs.
+     bounded however long the site runs. So are shelves nobody reads and
+     stories no page can show (see tidy.js).
 
    Why Redis and not Vercel Blob: the free Blob plan allows 2,000 writes a
    month and switches Blob off for 30 days if that's exceeded. The previous
@@ -453,6 +454,50 @@ export async function trimAll(days = RETENTION_DAYS) {
   return { removed };
 }
 
+/* ---- For the daily tidy (tidy.js) ----
+   These throw if the archive doesn't answer, so a tidy stops rather than
+   work from half a picture. */
+export async function shelfList() {
+  if (!archiveEnabled()) return [];
+  const [map] = await pipeline([["HGETALL", "archive:buckets"]]);
+  const shelves = [];
+  for (let i = 0; i < (map || []).length; i += 2) {
+    let meta = {};
+    try { meta = JSON.parse(map[i + 1]) || {}; } catch { meta = {}; }
+    shelves.push({ bucket: map[i], label: meta.name || null, lastAdded: meta.lastAdded || null });
+  }
+  const sizes = shelves.length ? await pipeline(shelves.map((s) => ["ZCARD", `z:${s.bucket}`])) : [];
+  return shelves.map((s, i) => ({ ...s, stories: Number(sizes[i]) || 0 }));
+}
+// Every story on a shelf: { link, at } (at: when it was published, ms)
+export async function shelfIndex(bucket) {
+  const [flat] = await pipeline([["ZRANGE", `z:${bucket}`, 0, -1, "WITHSCORES"]]);
+  const out = [];
+  for (let i = 0; i < (flat || []).length; i += 2) out.push({ link: flat[i], at: Number(flat[i + 1]) });
+  return out;
+}
+// The same rows with the stories themselves; one with no readable body is left out
+export async function shelfStories(bucket, rows) {
+  const out = [];
+  for (let i = 0; i < rows.length; i += 500) {
+    const slice = rows.slice(i, i + 500);
+    const [bodies] = await pipeline([["HMGET", `h:${bucket}`, ...slice.map((r) => r.link)]]);
+    slice.forEach((r, j) => { try { const a = JSON.parse(bodies[j]); if (a) out.push({ ...a, ...r }); } catch { /* left alone */ } });
+  }
+  return out;
+}
+export async function removeStories(bucket, links) {
+  for (let i = 0; i < links.length; i += 500) {
+    const slice = links.slice(i, i + 500);
+    await pipeline([["HDEL", `h:${bucket}`, ...slice], ["ZREM", `z:${bucket}`, ...slice]]);
+  }
+  readMemo.clear();
+}
+export async function removeShelves(buckets) {
+  await pipeline([["HDEL", "archive:buckets", ...buckets], ...buckets.flatMap((b) => [["DEL", `z:${b}`], ["DEL", `h:${b}`]])]);
+  readMemo.clear();
+}
+
 /* ---- How full is it ----
    Redis reports its own memory use. The plan's size comes from the
    database when it says (maxmemory), otherwise ARCHIVE_CAPACITY_MB, otherwise
@@ -712,6 +757,8 @@ export async function archiveStats() {
       // Newsrooms the collector visits that have stopped answering or gone quiet.
       feedWatch: feeds,
       lastTrimDay: st.lastTrimDay || null,
+      // What the last daily tidy removed (see tidy.js)
+      lastTidy: (() => { try { return JSON.parse(st.lastTidy || "null"); } catch { return null; } })(),
     };
   } catch (err) {
     return { enabled: true, backend: archiveBackend(), error: err?.message };
