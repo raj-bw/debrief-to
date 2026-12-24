@@ -290,11 +290,18 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   articles = clusterStories(articles);
   // 2. no newsroom gets more than its daily limit of stories; one several
   //    newsrooms carried always stays
+  const folded = articles;
   articles = withinDailyLimit(articles, byLink);
+  const inLimit = new Set(articles);
   // 3. crime-blotter items are capped for the whole feed, not per source
   const blotterKept = capPerDay(articles.filter(isBlotter), () => "blotter", BLOTTER_PER_DAY);
   const blotterSet = new Set(blotterKept.map((a) => a.link));
   articles = articles.filter((a) => !isBlotter(a) || blotterSet.has(a.link));
+  // What the two limits left out, for /api/health?limits=1. Never sent to a reader.
+  const leftOut = {
+    dailyLimit: folded.filter((a) => !inLimit.has(a)),
+    crimeLimit: [...inLimit].filter((a) => isBlotter(a) && !blotterSet.has(a.link)),
+  };
   // 4. every newsroom gets a turn before anyone gets a second slot
   articles = fairShare(articles);
   spreadOutSources(articles);
@@ -319,5 +326,5 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
     archive: { enabled: archiveEnabled(), stored: older.length },
   };
 
-  return { body, archiveOk };
+  return { body, archiveOk, leftOut };
 }
