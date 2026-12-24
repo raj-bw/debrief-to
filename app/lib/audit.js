@@ -5,7 +5,9 @@
 
    - stories no reader can ever see: past a newsroom's daily limit on the
      page (feed-caps.js), older than the Month tab reaches, or left out by
-     a filter rule written after they were filed;
+     a filter rule written after they were filed. The limit is counted
+     newsroom by newsroom, so a few of these do show: the ones another
+     newsroom carried too;
    - stories that look like what the filters are meant to keep out (see
      filters.js): obituaries, video and audio clips, event listings,
      contests, round-ups, and for a CBC station, other desks' stories.
@@ -22,11 +24,9 @@ import { SOURCES } from "./sources";
 import { resolveTown, publisherFeeds, DEFAULT_TOWN } from "./towns";
 import { shouldSkip, pathOf } from "./filters";
 import { headlineKey } from "./cluster";
-import { PER_SOURCE_PER_DAY, HOME_PER_DAY, RANGE_DAYS } from "./feed-caps";
+import { PER_SOURCE_PER_DAY, HOME_PER_DAY, RANGE_DAYS, dayKey } from "./feed-caps";
 
 const DAY = 86400000;
-const TORONTO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" });
-const dayKey = (iso) => { const t = new Date(iso); return Number.isFinite(t.getTime()) ? TORONTO_DAY.format(t) : "unknown"; };
 
 /* Looks like something the filters mean to keep out. Each test reads the
    link and headline (and the summary, for death notices). */

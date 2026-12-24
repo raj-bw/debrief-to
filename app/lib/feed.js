@@ -11,7 +11,7 @@ import { isBlotter, shouldSkip } from "./filters";
 // RSS, WordPress API and the rest all come in through one door, shared with
 // /api/health so that page tests exactly what readers depend on.
 import { fetchItems } from "./fetch-feed";
-import { PER_SOURCE_PER_DAY, HOME_PER_DAY, BLOTTER_PER_DAY, RANGE_DAYS } from "./feed-caps";
+import { withinDailyLimit, dayKey, BLOTTER_PER_DAY, RANGE_DAYS } from "./feed-caps";
 
 /* ---- The feed, put together ----
    What /api/feed answers, and what a page drawn on the server starts with
@@ -56,15 +56,6 @@ async function fetchSource(src) {
 
 // The daily limits themselves live in feed-caps.js, shared with the
 // archive audit, which counts what they leave out.
-
-// Day in Toronto time, so "today" means what a reader in Newmarket means by it.
-// One formatter, made once: building a new one for every story was a large
-// share of the work on a month-long page.
-const TORONTO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" });
-function dayKey(iso) {
-  const t = new Date(iso);
-  return Number.isFinite(t.getTime()) ? TORONTO_DAY.format(t) : "unknown";
-}
 
 // Keep at most `max` items per day for each key (list must already be newest first)
 function capPerDay(list, keyOf, max) {
@@ -297,16 +288,9 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   articles = newestPerHeadline(articles);
   // 1. fold stories several newsrooms covered into a single card
   articles = clusterStories(articles);
-  // 2. no newsroom gets more than PER_SOURCE_PER_DAY stories on any given day
-  {
-    const seen = new Map();
-    articles = articles.filter((a) => {
-      const key = a.source + "|" + dayKey(a.pubDate);
-      const n = (seen.get(key) || 0) + 1;
-      seen.set(key, n);
-      return n <= (a.sourcePlace === "home" ? HOME_PER_DAY : PER_SOURCE_PER_DAY);
-    });
-  }
+  // 2. no newsroom gets more than its daily limit of stories; one several
+  //    newsrooms carried always stays
+  articles = withinDailyLimit(articles, byLink);
   // 3. crime-blotter items are capped for the whole feed, not per source
   const blotterKept = capPerDay(articles.filter(isBlotter), () => "blotter", BLOTTER_PER_DAY);
   const blotterSet = new Set(blotterKept.map((a) => a.link));
