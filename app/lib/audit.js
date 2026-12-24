@@ -24,9 +24,11 @@ import { SOURCES } from "./sources";
 import { resolveTown, publisherFeeds, DEFAULT_TOWN } from "./towns";
 import { shouldSkip, pathOf } from "./filters";
 import { headlineKey } from "./cluster";
-import { PER_SOURCE_PER_DAY, HOME_PER_DAY, RANGE_DAYS, dayKey } from "./feed-caps";
+import { dailyLimit, HOME_PER_DAY, RANGE_DAYS, dayKey } from "./feed-caps";
+import { buildFeed } from "./feed";
 
 const DAY = 86400000;
+const TORONTO_HOUR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", hour: "2-digit", hourCycle: "h23" });
 
 /* Looks like something the filters mean to keep out. Each test reads the
    link and headline (and the summary, for death notices). */
@@ -118,7 +120,7 @@ export async function auditArchive({ examples = 3 } = {}) {
       const feed = standing ? standingByName.get(name) || { name } : src;
       // Taken off the standing list: on the shelf until it expires, never shown
       const removed = standing && !standingByName.has(name);
-      const cap = standing ? PER_SOURCE_PER_DAY : HOME_PER_DAY;
+      const cap = standing ? dailyLimit(feed.place) : HOME_PER_DAY;
       // Newest first, as the page caps them
       list.sort((x, y) => new Date(y.pubDate) - new Date(x.pubDate));
       const perDay = new Map();
@@ -211,5 +213,41 @@ export async function auditArchive({ examples = 3 } = {}) {
       withImagePercent: Math.round((fieldBytes.withImage / n) * 100),
     },
     newsrooms: reports,
+  };
+}
+
+/* ---- What the daily limits keep off a page ----
+   /api/health?limits=1, and &town= for a town other than Toronto. The
+   limits count, they don't judge: a newsroom's newest stories stay and its
+   oldest of the day go, whatever they're about. So this lists every story
+   they hid, by headline, for a person to read through.
+
+   Two weeks back: a hidden story older than that has been tidied away
+   (tidy.js). Reads the archive only; opens no town. */
+export async function limitsReport({ townSlug = "toronto", days = 14, now = Date.now() } = {}) {
+  const { body, archiveOk, leftOut } = await buildFeed({ townSlug, rangeKey: "month", archiveOnly: true });
+  if (!archiveOk) throw new Error("the archive stopped answering");
+  const recent = (a) => Date.parse(a.pubDate) >= now - days * DAY;
+  const shown = body.articles.filter(recent);
+  const over = leftOut.dailyLimit.filter(recent), crime = leftOut.crimeLimit.filter(recent);
+  const morning = (a) => Number(TORONTO_HOUR.format(new Date(a.pubDate))) < 9;
+  const line = (a) => ({ day: dayKey(a.pubDate), source: a.source, title: a.title, link: a.link,
+    ...(morning(a) ? { morning: true } : {}), ...(a.alsoCoveredBy ? { alsoCoveredBy: a.alsoCoveredBy } : {}) });
+
+  const newsrooms = new Map();
+  for (const [list, key] of [[shown, "shown"], [over, "hidden"]]) for (const a of list) {
+    if (!newsrooms.has(a.source)) newsrooms.set(a.source, { name: a.source, dailyLimit: dailyLimit(a.sourcePlace), shown: 0, hidden: 0, hiddenMorning: 0 });
+    const r = newsrooms.get(a.source);
+    r[key]++;
+    if (key === "hidden" && morning(a)) r.hiddenMorning++;
+  }
+  return {
+    measuredAt: new Date(now).toISOString(),
+    town: body.town.slug,
+    days,
+    totals: { shown: shown.length, hiddenByDailyLimit: over.length, ofThoseMorning: over.filter(morning).length, hiddenByCrimeLimit: crime.length },
+    newsrooms: [...newsrooms.values()].filter((r) => r.hidden).sort((x, y) => y.hidden - x.hidden),
+    hiddenByDailyLimit: over.map(line),
+    hiddenByCrimeLimit: crime.map(line),
   };
 }

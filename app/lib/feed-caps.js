@@ -4,13 +4,24 @@
    story past these limits is stored but no reader ever sees it, unless
    another newsroom carried it too (withinDailyLimit). */
 
-// A Toronto, Ontario or Canada newsroom: at most this many stories a day
+// An Ontario or Canada newsroom: at most this many stories a day
 export const PER_SOURCE_PER_DAY = 5;
+/* A Toronto newsroom. At 5, the Star, CBC Toronto and TorontoToday, which
+   run 7 to 9 a day, had 100 of 335 stories hidden in 13 days of December
+   2026, and since the newest are kept, 62 of those were the morning's,
+   where a paper runs its own reporting. At 8 it's 35, 30 of them the
+   morning's. What the limits hide: /api/health?limits=1. */
+export const TORONTO_PER_DAY = 8;
 /* The reader's own newsroom gets more room: it's what they came for. At 5 a
    day, a busy local paper's morning stories dropped off the page as the
    afternoon's arrived — which read as stories disappearing. */
 export const HOME_PER_DAY = 15;
 export const BLOTTER_PER_DAY = 2;
+
+// place: a story's sourcePlace ("home" is the reader's own newsroom)
+export function dailyLimit(place) {
+  return place === "home" ? HOME_PER_DAY : place === "Toronto" ? TORONTO_PER_DAY : PER_SOURCE_PER_DAY;
+}
 
 // How far back each view reaches. "This Month" is the last 31 days.
 export const RANGE_DAYS = { today: 1, week: 7, month: 31 };
@@ -33,9 +44,9 @@ export function dayKey(iso) {
    with it, folded inside. On December 24, 2026 that hid 23 to 29 shared
    stories in each of seven towns measured, most of them from the last two
    weeks ("Northlander set to run from Toronto to northern Ontario for first
-   time in 14 years", in four newsrooms). A shared card is no one newsroom's flood, so it stays. It
-   still counts, so a newsroom gets no extra stories of its own from it, and
-   none of its own makes way. The limit on crime items applies as before.
+   time in 14 years", in four newsrooms). A shared card is no one
+   newsroom's flood, so it stays. It still counts, so a newsroom gets no
+   extra stories of its own from it, and none of its own makes way. The limit on crime items applies as before.
 
    The same goes for a republished story when the original is folded into
    its card (TorontoToday running Be Giant's): cutting the copy hid the
@@ -50,6 +61,6 @@ export function withinDailyLimit(cards, inView = new Map()) {
     const n = (seen.get(key) || 0) + 1;
     seen.set(key, n);
     if (a.alsoLinks?.length || (a.republishedLink && inView.has(a.republishedLink))) return true;
-    return n <= (a.sourcePlace === "home" ? HOME_PER_DAY : PER_SOURCE_PER_DAY);
+    return n <= dailyLimit(a.sourcePlace);
   });
 }
