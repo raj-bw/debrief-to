@@ -1,7 +1,8 @@
 /* ---- How much of each newsroom a reader's page can show ----
-   Used by the feed route, which applies them, and by the archive audit
+   Used by the feed (feed.js), which applies them, and by the archive audit
    (/api/health?shelves=1), which counts the stories they leave out: a
-   story past these limits is stored but no reader ever sees it. */
+   story past these limits is stored but no reader ever sees it, unless
+   another newsroom carried it too (withinDailyLimit). */
 
 // A Toronto, Ontario or Canada newsroom: at most this many stories a day
 export const PER_SOURCE_PER_DAY = 5;
@@ -13,3 +14,42 @@ export const BLOTTER_PER_DAY = 2;
 
 // How far back each view reaches. "This Month" is the last 31 days.
 export const RANGE_DAYS = { today: 1, week: 7, month: 31 };
+
+// Day in Toronto time, so "today" means what a reader in Newmarket means by it.
+// One formatter, made once: building a new one for every story was a large
+// share of the work on a month-long page.
+const TORONTO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" });
+export function dayKey(iso) {
+  const t = new Date(iso);
+  return Number.isFinite(t.getTime()) ? TORONTO_DAY.format(t) : "unknown";
+}
+
+/* Each newsroom's newest cards of the day, up to its limit, and every card
+   that stands for more than one newsroom's story.
+
+   A shared card carries one newsroom's name, the most local, and used to
+   count against that one alone. So a story four newsrooms carried went
+   once its lead had five newer ones, and the other three's copies went
+   with it, folded inside. On December 24, 2026 that hid 23 to 29 shared
+   stories in each of seven towns measured, most of them from the last two
+   weeks ("Northlander set to run from Toronto to northern Ontario for first
+   time in 14 years", in four newsrooms). A shared card is no one newsroom's flood, so it stays. It
+   still counts, so a newsroom gets no extra stories of its own from it, and
+   none of its own makes way. The limit on crime items applies as before.
+
+   The same goes for a republished story when the original is folded into
+   its card (TorontoToday running Be Giant's): cutting the copy hid the
+   original.
+
+   Cards newest first. inView: a Map with every story's link, before the
+   stories were folded into cards. */
+export function withinDailyLimit(cards, inView = new Map()) {
+  const seen = new Map();
+  return cards.filter((a) => {
+    const key = a.source + "|" + dayKey(a.pubDate);
+    const n = (seen.get(key) || 0) + 1;
+    seen.set(key, n);
+    if (a.alsoLinks?.length || (a.republishedLink && inView.has(a.republishedLink))) return true;
+    return n <= (a.sourcePlace === "home" ? HOME_PER_DAY : PER_SOURCE_PER_DAY);
+  });
+}
