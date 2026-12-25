@@ -11,7 +11,7 @@ import { isBlotter, shouldSkip } from "./filters";
 // RSS, WordPress API and the rest all come in through one door, shared with
 // /api/health so that page tests exactly what readers depend on.
 import { fetchItems } from "./fetch-feed";
-import { withinDailyLimit, dayKey, BLOTTER_PER_DAY, RANGE_DAYS } from "./feed-caps";
+import { withinDailyLimit, withinCrimeLimit, RANGE_DAYS } from "./feed-caps";
 
 /* ---- The feed, put together ----
    What /api/feed answers, and what a page drawn on the server starts with
@@ -56,17 +56,6 @@ async function fetchSource(src) {
 
 // The daily limits themselves live in feed-caps.js, shared with the
 // archive audit, which counts what they leave out.
-
-// Keep at most `max` items per day for each key (list must already be newest first)
-function capPerDay(list, keyOf, max) {
-  const seen = new Map();
-  return list.filter((a) => {
-    const key = keyOf(a) + "|" + dayKey(a.pubDate);
-    const n = (seen.get(key) || 0) + 1;
-    seen.set(key, n);
-    return n <= max;
-  });
-}
 
 // Give every newsroom a turn: the newest story from each, then second-newest
 // from each, and so on. Within a round, newest first.
@@ -292,16 +281,13 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   //    newsrooms carried always stays
   const folded = articles;
   articles = withinDailyLimit(articles, byLink);
-  const inLimit = new Set(articles);
-  // 3. crime-blotter items are capped for the whole feed, not per source
-  const blotterKept = capPerDay(articles.filter(isBlotter), () => "blotter", BLOTTER_PER_DAY);
-  const blotterSet = new Set(blotterKept.map((a) => a.link));
-  articles = articles.filter((a) => !isBlotter(a) || blotterSet.has(a.link));
+  const inLimit = articles;
+  // 3. crime items have a limit of their own: so many from the town's own
+  //    newsrooms, and so many from everyone else
+  articles = withinCrimeLimit(articles, isBlotter, byLink);
   // What the two limits left out, for /api/health?limits=1. Never sent to a reader.
-  const leftOut = {
-    dailyLimit: folded.filter((a) => !inLimit.has(a)),
-    crimeLimit: [...inLimit].filter((a) => isBlotter(a) && !blotterSet.has(a.link)),
-  };
+  const without = (list, kept) => { const k = new Set(kept); return list.filter((a) => !k.has(a)); };
+  const leftOut = { dailyLimit: without(folded, inLimit), crimeLimit: without(inLimit, articles) };
   // 4. every newsroom gets a turn before anyone gets a second slot
   articles = fairShare(articles);
   spreadOutSources(articles);

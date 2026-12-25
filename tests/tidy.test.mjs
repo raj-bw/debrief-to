@@ -53,9 +53,9 @@ test("in the database: only what nobody would scroll to goes, and a dry run remo
   r = await createClient({ url: process.env.REDIS_URL, RESP: 2 }).connect();
   const { buildFeed } = await import("../app/lib/feed.js");
   // A month of one very busy local newsroom, on a town no other test reads:
-  // 14 stories a day for 30 days, 420 in its tab. Days 10 and 20 have ten
+  // 14 stories a day for 30 days, 420 in its tab, more than 15 presses reach. Days 10 and 20 have ten
   // more, which the page's 15-a-day limit hides
-  const slug = "leamington";
+  const slug = "leamington", presses = 15, reached = 24 * (presses + 1);
   const src = resolveTown(slug).feeds[0] || resolveTown(slug).regionFeeds[0];
   const bucket = bucketFor(src);
   const real = Date.now();
@@ -73,12 +73,12 @@ test("in the database: only what nobody would scroll to goes, and a dry run remo
   await shelf(bucket, rows, real);
   const month = async () => (await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true })).body.articles.filter((a) => a.source === src.name).map((a) => a.link);
   const before = await month();
-  const dry = await tidyDeep({ dryRun: true, towns: [slug] });
+  const dry = await tidyDeep({ dryRun: true, towns: [slug], presses });
   assert.equal(await r.zCard(`z:${bucket}`), rows.length, "a dry run removed something");
   const going = dry.most.find((s) => s.name === bucket)?.stories;
   // The days straddle midnight, so the page's 15-a-day limit may hide a few
-  assert.ok(going >= 30 && going <= rows.length - deepest, `${going} would go`);
-  await tidyDeep({ towns: [slug] });
+  assert.ok(going >= 30 && going <= rows.length - reached, `${going} would go`);
+  await tidyDeep({ towns: [slug], presses });
   const left = new Set(await r.zRange(`z:${bucket}`, 0, -1));
   assert.equal(left.size, rows.length - going);
   assert.equal(await r.hLen(`h:${bucket}`), left.size);
@@ -87,7 +87,7 @@ test("in the database: only what nobody would scroll to goes, and a dry run remo
   assert.ok(recent.some((x) => !before.includes(x.link)), "the page should hide some of day 10");
   assert.ok(older.some((x) => !left.has(x.link)), "what the page hides on day 20 should go");
   // What a reader can reach is exactly as it was
-  assert.deepEqual((await month()).slice(0, deepest), before.slice(0, deepest));
+  assert.deepEqual((await month()).slice(0, reached), before.slice(0, reached));
 });
 
 test("in the database: shelves go a week after their towns leave collection, no sooner", { skip }, async () => {

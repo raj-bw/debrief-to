@@ -65,7 +65,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
    - Each run comes in two parts (`?part=1&of=2`, then `part=2`), each with four minutes, so every newsroom is reached.
    - Metroland/Torstar papers that refuse Vercel with "too many requests" are asked once more from GitHub's network (`scripts/second-network.mjs` → `app/api/deliver`).
 2. **Readers** (`app/api/feed`) read from Redis, not from newsrooms. A town is collected while someone has read it in the last 30 days. At most 25 new towns join per hour. Crawlers don't add towns.
-3. **Cleanup.** Stories older than 31 days are removed daily. So are newsrooms nobody reads (a week after their towns leave collection) and stories more than 15 presses of "Show more" deep in This Month, once over two weeks old (`app/lib/tidy.js`; `/api/health?tidy=1` shows what would go). If storage passes 85% full, older days are trimmed early, never below 21 days.
+3. **Cleanup.** Stories older than 31 days are removed daily. So are newsrooms nobody reads (a week after their towns leave collection) and stories more than 20 presses of "Show more" deep in This Month, once over two weeks old (`app/lib/tidy.js`; `/api/health?tidy=1` shows what would go). If storage passes 85% full, older days are trimmed early, never below 21 days.
 4. **Story matching** (`app/lib/cluster.js`). The same story from several newsrooms becomes one card. Headline and summary are compared together, and when a later story reports a death, an arrest, a verdict or a vote that the earlier one didn't, both keep a card. A copy republished days later is marked "Republished from" (`app/lib/republished.js`).
 5. **Council** (`app/api/council`) reads eSCRIBE and CivicWeb portals and Toronto Open Data, cached for one to six hours.
 6. **Health** (`/api/health`) reports which feeds answer, how many stories readers would get from each, and the state of the archive.
@@ -74,7 +74,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
    - `?towns=1&offset=0&limit=30`: town feeds, in pages. `&skip=blox` leaves out Metroland/Torstar.
    - `?sample=<name>`: what one feed carries.
    - `?last=1`: the last full check.
-   - `?limits=1`: every story the daily limits kept off Toronto's page in the last two weeks, by headline (`&town=newmarket` for another town's). The limits are in `app/lib/feed-caps.js`: 15 a day for a town's own newsroom, 8 for a Toronto one, 5 for the others, and two crime items for the whole page.
+   - `?limits=1`: every story the daily limits kept off Toronto's page in the last two weeks, by headline (`&town=newmarket` for another town's). The limits are in `app/lib/feed-caps.js`: 15 a day for a town's own newsroom, 8 for a Toronto one, 5 for the others, and two crime items a day from a town's own newsrooms plus two from the rest. A story several newsrooms carried always stays.
    - Without `CRON_SECRET` (as `Authorization: Bearer …`), a check that asks newsrooms runs at most once every two minutes.
 
 ### Stack

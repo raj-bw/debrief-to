@@ -16,6 +16,8 @@ export const TORONTO_PER_DAY = 8;
    day, a busy local paper's morning stories dropped off the page as the
    afternoon's arrived — which read as stories disappearing. */
 export const HOME_PER_DAY = 15;
+// Crime items: this many a day from the reader's own newsrooms, and as many
+// again from everyone else (withinCrimeLimit)
 export const BLOTTER_PER_DAY = 2;
 
 // place: a story's sourcePlace ("home" is the reader's own newsroom)
@@ -35,6 +37,9 @@ export function dayKey(iso) {
   return Number.isFinite(t.getTime()) ? TORONTO_DAY.format(t) : "unknown";
 }
 
+// A card that stands for more than one newsroom's story
+const isShared = (a, inView) => Boolean(a.alsoLinks?.length || (a.republishedLink && inView.has(a.republishedLink)));
+
 /* Each newsroom's newest cards of the day, up to its limit, and every card
    that stands for more than one newsroom's story.
 
@@ -46,7 +51,7 @@ export function dayKey(iso) {
    weeks ("Northlander set to run from Toronto to northern Ontario for first
    time in 14 years", in four newsrooms). A shared card is no one
    newsroom's flood, so it stays. It still counts, so a newsroom gets no
-   extra stories of its own from it, and none of its own makes way. The limit on crime items applies as before.
+   extra stories of its own from it, and none of its own makes way.
 
    The same goes for a republished story when the original is folded into
    its card (TorontoToday running Be Giant's): cutting the copy hid the
@@ -60,7 +65,25 @@ export function withinDailyLimit(cards, inView = new Map()) {
     const key = a.source + "|" + dayKey(a.pubDate);
     const n = (seen.get(key) || 0) + 1;
     seen.set(key, n);
-    if (a.alsoLinks?.length || (a.republishedLink && inView.has(a.republishedLink))) return true;
-    return n <= dailyLimit(a.sourcePlace);
+    return n <= dailyLimit(a.sourcePlace) || isShared(a, inView);
+  });
+}
+
+/* Crime items, the day's newest two from the town's own newsrooms and the
+   newest two from all the others. isCrime is filters.js's isBlotter.
+
+   It was two for the whole page. In 13 days of December 2026 that kept from
+   Newmarket's a murder charge in Aurora and a death in a Richmond Hill
+   encampment fire, which its own newsroom and one or two others ran, behind
+   newer items from Toronto or Labrador. So a town's own don't compete with
+   those, and, as above, a card several newsrooms share stays (and counts). */
+export function withinCrimeLimit(cards, isCrime, inView = new Map()) {
+  const seen = new Map();
+  return cards.filter((a) => {
+    if (!isCrime(a)) return true;
+    const key = (a.sourcePlace === "home" ? "home" : "others") + "|" + dayKey(a.pubDate);
+    const n = (seen.get(key) || 0) + 1;
+    seen.set(key, n);
+    return n <= BLOTTER_PER_DAY || isShared(a, inView);
   });
 }
