@@ -40,15 +40,16 @@ export async function tidyUnread({ dryRun = false, now = Date.now() } = {}) {
 }
 
 /* 2. Stories nobody would scroll to. This Month shows 24 stories, and 24
-   more each time "Show more" is pressed. On December 23, 2026 the full list
-   took 32 to 39 presses, and 19 with only the Toronto tab on. A story over
-   two weeks old goes when it takes more than this many
-   presses to reach in every tab of every town someone reads.
+   more each time "Show more" is pressed. A story over two weeks old goes
+   when it takes more than this many presses to reach in every tab of every
+   town someone reads.
 
-   Fifteen presses, 384 stories, is about three and a half weeks of the
-   busiest tab. Thirty is the whole month, and would remove nothing; ten is
-   about two weeks. Raj left the number to this measurement, and
-   chose the two weeks: nothing younger goes, however deep it is.
+   Twenty presses, 504 stories, is about three and a half weeks of the
+   busiest tab, Toronto. It was fifteen until December 25, 2026, which was
+   as far back while a Toronto newsroom showed 5 stories a day; at 8
+   (feed-caps.js) fifteen reached 18 days. Raj left the number to this
+   measurement, and chose the two weeks: nothing younger goes, however deep
+   it is.
 
    Every tab counts, not only the unfiltered list, because a weekly paper's
    issue or a small town's few stories sit deep in that list and at the top
@@ -56,7 +57,7 @@ export async function tidyUnread({ dryRun = false, now = Date.now() } = {}) {
 
    Undated stories are never removed: still in their newsroom's feed, they
    would be filed again as new. */
-export const MONTH_PRESSES = 15;
+export const MONTH_PRESSES = 20;
 export const LEAVE_ALONE_DAYS = 14;
 const PAGE = 24;                        // PAGE_SIZE in app/home.js
 
@@ -79,13 +80,13 @@ export function withinReach(articles, now = Date.now(), presses = MONTH_PRESSES)
   return reach;
 }
 
-export async function tidyDeep({ dryRun = false, now = Date.now(), towns = null } = {}) {
+export async function tidyDeep({ dryRun = false, now = Date.now(), towns = null, presses = MONTH_PRESSES } = {}) {
   const reach = new Set();
   const shelves = new Set(["shared"]);
   for (const slug of towns || new Set([DEFAULT_TOWN, "toronto", ...(await activeTowns(now))])) {
     const { body, archiveOk } = await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true });
     if (!archiveOk) throw new Error("the archive stopped answering");
-    for (const link of withinReach(body.articles, now)) reach.add(link);
+    for (const link of withinReach(body.articles, now, presses)) reach.add(link);
     const t = resolveTown(slug);
     for (const f of [...(t.feeds || []), ...(t.regionFeeds || [])]) shelves.add(bucketFor(f));
   }

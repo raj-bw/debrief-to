@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "redis";
-import { withinDailyLimit, PER_SOURCE_PER_DAY, TORONTO_PER_DAY, HOME_PER_DAY } from "../app/lib/feed-caps.js";
+import { withinDailyLimit, withinCrimeLimit, BLOTTER_PER_DAY, PER_SOURCE_PER_DAY, TORONTO_PER_DAY, HOME_PER_DAY } from "../app/lib/feed-caps.js";
 import { clusterStories } from "../app/lib/cluster.js";
 import { archiveEnabled, bucketFor } from "../app/lib/archive.js";
 import { resolveTown } from "../app/lib/towns.js";
@@ -54,6 +54,20 @@ test("folded and then limited: a busy day at one newsroom no longer hides anothe
   assert.deepEqual(it?.alsoCoveredBy, ["The Trillium"]);
   assert.equal(busy.length, TORONTO_PER_DAY);
   assert.equal(out.length, TORONTO_PER_DAY + 1);
+});
+
+test("crime items: a town's own don't compete with the city's, and a shared one stays", () => {
+  const isCrime = (a) => /charged/.test(a.title);
+  const crime = (source, hour, extra) => card(source, hour, { title: `${source} ${hour} charged`, ...extra });
+  const home = { sourcePlace: "home" };
+  const others = [22, 21, 20, 19].map((h) => crime("star", h));
+  const own = [15, 14, 13].map((h) => crime("local", h, home));
+  const shared = crime("local", 9, { ...home, alsoLinks: [{ source: "star", link: "https://star.example/1" }] });
+  const plain = card("star", 8);
+  const kept = links(withinCrimeLimit([...others, ...own, shared, plain], isCrime));
+  assert.deepEqual(kept, links([...others.slice(0, BLOTTER_PER_DAY), ...own.slice(0, BLOTTER_PER_DAY), shared, plain]));
+  // Each day starts over
+  assert.equal(withinCrimeLimit([crime("star", 9, { day: 11 }), ...others], isCrime).length, 1 + BLOTTER_PER_DAY);
 });
 
 const skip = !process.env.REDIS_URL || !archiveEnabled() ? "no REDIS_URL" : false;
