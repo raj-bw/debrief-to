@@ -23,7 +23,8 @@ export function GET(request) {
   const start = new URLSearchParams();
   const town = params.get("town");
   if (town && SLUG.test(town)) start.set("town", town);
-  if (params.get("dark") === "1") start.set("dark", "1");
+  const dark = params.get("dark") === "1";
+  if (dark) start.set("dark", "1");
 
   const manifest = {
     // The app's identity stays "/" whatever town it starts in
@@ -35,9 +36,9 @@ export function GET(request) {
     scope: "/",
     display: "standalone",
     // The splash screen Android shows while the app opens, and the colour of
-    // the phone's status bar above it. Matches the site's light theme.
-    background_color: "#FAF8F5",
-    theme_color: "#FFFFFF",
+    // the phone's status bar above it. Match the site's light or dark theme.
+    background_color: dark ? "#0B0B0B" : "#FAF8F5",
+    theme_color: dark ? "#101010" : "#FFFFFF",
     lang: "en-CA",
     categories: ["news"],
     icons: [

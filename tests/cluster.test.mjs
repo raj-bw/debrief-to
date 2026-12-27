@@ -334,3 +334,17 @@ test("the collector files a town paper's copy of a standing newsroom's story alr
   assert.equal(sameDay.republishedFrom, undefined, "within 48 hours it's left to clusterStories");
   assert.equal(other.republishedFrom, undefined, "a different summary isn't a copy");
 });
+
+test("a standing newsroom's copy is labelled too, and its own story isn't", () => {
+  const dek = "How St. Thomas retooled its main street to house almost every person in town";
+  const title = "The Ontario city that’s 11 people away from solving homelessness";
+  const original = { ...story("Be Giant", title, 24 * 6, "Canada"), description: dek };
+  const earlier = { ...story("TorontoToday", "A TorontoToday headline that it runs a second time", 24 * 6), description: dek };
+  const index = originalsIndex([original, earlier]);
+  const [copy, own] = markCopies([
+    { ...story("TorontoToday", title, 26), description: dek },
+    { ...story("TorontoToday", earlier.title, 2), description: dek },
+  ], index);
+  assert.deepEqual([copy.republishedFrom, copy.republishedLink], ["Be Giant", original.link]);
+  assert.equal(own.republishedFrom, undefined, "a newsroom doesn't republish itself");
+});

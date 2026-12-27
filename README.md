@@ -74,7 +74,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
    - `?towns=1&offset=0&limit=30`: town feeds, in pages. `&skip=blox` leaves out Metroland/Torstar.
    - `?sample=<name>`: what one feed carries.
    - `?last=1`: the last full check.
-   - `?pictures=1`: whether each newsroom's picture server answers, tried on its newest three (`&town=newmarket` for that page's).
+   - `?pictures=1`: whether each newsroom's picture server answers ours, tried on its newest three (`&town=newmarket` for that page's). CBC's never does, though its pictures load for readers.
    - `?limits=1`: every story the daily limits kept off Toronto's page in the last two weeks, by headline (`&town=newmarket` for another town's). The limits are in `app/lib/feed-caps.js`: 15 a day for a town's own newsroom, 8 for a Toronto one, 5 for the others, and two crime items a day from a town's own newsrooms plus two from the rest. A story several newsrooms carried always stays.
    - Without `CRON_SECRET` (as `Authorization: Bearer …`), a check that asks newsrooms runs at most once every two minutes.
 

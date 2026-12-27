@@ -182,6 +182,26 @@ async function run({ name, width, height, phone }) {
       if (first.shown !== "hidden") return "the light page showed before the code ran";
     });
 
+    await check("dark mode is the same dark on every page", async () => {
+      const keep = await page.evaluate(() => localStorage.getItem("cp_darkMode"));
+      await page.evaluate(() => localStorage.setItem("cp_darkMode", "true"));
+      const seen = {};
+      for (const path of ["/", "/?view=about", "/privacy", "/no-such-page"]) {
+        await page.goto(BASE + path, { waitUntil: "load" });
+        await page.waitForFunction(() => document.documentElement.hasAttribute("data-ready"), null, { timeout: 10000 });
+        seen[path] = await page.evaluate(() => {
+          // The page's own ground: the first element tall enough to fill the screen
+          const ground = [...document.querySelectorAll("body div")].find((e) => e.getBoundingClientRect().height >= innerHeight && getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)");
+          return ground ? getComputedStyle(ground).backgroundColor : "none";
+        });
+      }
+      const { background_color } = await (await page.request.get(BASE + "/web-app-manifest?dark=1")).json();
+      await page.evaluate((v) => { if (v === null) localStorage.removeItem("cp_darkMode"); else localStorage.setItem("cp_darkMode", v); }, keep);
+      const wrong = Object.entries(seen).filter(([, bg]) => bg !== "rgb(11, 11, 11)");
+      if (wrong.length) return wrong.map(([path, bg]) => `${path} is ${bg}`).join("; ");
+      if (background_color !== "#0B0B0B") return `the Home Screen app opens on ${background_color}`;
+    });
+
     await check("on a phone the council box is only its heading, and opens on tap", async () => {
       const meetings = (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ town: "Newmarket", available: true, portal: "https://pub-newmarket.escribemeetings.com", checkedAt: new Date().toISOString(), meetings: [
         { name: "Committee of Adjustment", when: "Wednesday, November 25, 2026 @ 9:30 AM", start: "2026/11/25 09:30:00", agenda: "https://pub-newmarket.escribemeetings.com/a" },

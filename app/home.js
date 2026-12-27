@@ -2093,7 +2093,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                         const style = { marginLeft: 8, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, color: dm ? "#C9C3BA" : "#5F5A54", background: dm ? "#1C1B19" : "#F2F0EC", border: `1px solid ${dm ? "#37342F" : "#DEDAD3"}`, textDecoration: "none" };
                         const text = `Republished from ${article.republishedFrom}`;
                         return article.republishedLink
-                          ? <a href={article.republishedLink} target="_blank" rel="noopener" title={`Written by ${article.republishedFrom}. Open the original`} style={style}>{text}</a>
+                          ? <a href={article.republishedLink} target="_blank" rel="noopener" title={`Written by ${article.republishedFrom}. Open the original`} style={{ ...style, display: "inline-flex", alignItems: "center", minHeight: 24, boxSizing: "border-box" }}>{text}</a>
                           : <span title={`Written by ${article.republishedFrom}, carried by ${article.source}`} style={style}>{text}</span>;
                       })()}
                       {article.paywall && (

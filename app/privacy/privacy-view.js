@@ -17,14 +17,14 @@ export default function PrivacyView({ updated }) {
   }, [ready]);
 
   const c = {
-    bg: dm ? "#1A1A1A" : "#FAF8F5",
-    title: dm ? "#F0EDE8" : "#1A1A1A",
+    bg: dm ? "#0B0B0B" : "#FAF8F5",
+    title: dm ? "#E8E4DE" : "#1A1A1A",
     // Body text: black on light, near-white on dark, for reading comfort
     body: dm ? "#ECE8E2" : "#000000",
     muted: dm ? "#B8B3AC" : "#5A5550",
     brand: dm ? "#4CAF83" : "#2D6A4F",
     link: dm ? "#7FD3A8" : "#2D6A4F",
-    rule: dm ? "#2E2E2E" : "#E8E5E0",
+    rule: dm ? "#1F1F1F" : "#E8E5E0",
   };
   const H2 = ({ children }) => (
     <h2 style={{ fontFamily: "'Georgia', serif", fontSize: 21, fontWeight: 700, color: c.title, margin: "34px 0 10px" }}>{children}</h2>

@@ -17,8 +17,8 @@ export default function NotFoundView() {
   }, [ready]);
 
   const c = {
-    bg: dm ? "#1A1A1A" : "#FAF8F5",
-    text: dm ? "#F0EDE8" : "#1A1A1A",
+    bg: dm ? "#0B0B0B" : "#FAF8F5",
+    text: dm ? "#E8E4DE" : "#1A1A1A",
     body: dm ? "#C8C4BE" : "#3C3A37",
     brand: dm ? "#4CAF83" : "#2D6A4F",
     link: dm ? "#7FD3A8" : "#2D6A4F",
