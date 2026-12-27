@@ -75,9 +75,9 @@ const STRUCTURED_DATA = {
      time range differ would see those for a moment before their own, so
      globals.css keeps them out of sight until the page is ready.
    - data-broken, on a picture that didn't load: each story's picture comes
-     from its newsroom's own server, and when one stops answering (CBC's, on
-     December 27, 2026) its cards showed a broken-picture icon. Listening from
-     here catches the ones that fail before the page's code has run too.
+     from its newsroom's own server, and when one didn't answer, its cards
+     showed a broken-picture icon. Listening from here catches the ones that
+     fail before the page's code has run too.
    Reads only this device's own storage; sends nothing anywhere. */
 const BEFORE_PAINT = `(function(){
 function mark(e){var i=e.target;if(i&&i.tagName==="IMG"){if(e.type==="error")i.setAttribute("data-broken","");else i.removeAttribute("data-broken")}}

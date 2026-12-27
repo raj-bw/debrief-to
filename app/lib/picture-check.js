@@ -6,11 +6,17 @@
    what came back: the status and the type, never the picture.
 
    Under our own name, and saying where the reader would be coming from, as
-   a browser does. A picture that fails is asked for once more the way the
-   newsroom's feed gave it, and once without saying where from, to tell an
-   address that stopped working from a server that won't have its pictures
-   shown elsewhere; one that didn't answer in time is given 25 seconds. That last is the newsroom's to decide: the answer to it
-   is to go without the picture, not around the refusal. */
+   a browser does. A picture that fails is asked for again: the way the
+   newsroom's feed gave it, without saying where from, and, if it didn't
+   answer in time, with 25 seconds to do it. That tells an address that
+   stopped working from a server that won't have its pictures shown
+   elsewhere. Such a refusal is the newsroom's to make: the answer to it is
+   to go without the picture, not around the refusal.
+
+   This is what our server is told, not what a reader sees. CBC's picture
+   server never answers ours, yet its pictures load in a reader's browser
+   (checked on the page, December 27, 2026). So "no answer" is a reason to
+   look at the page, not proof that anything is broken there. */
 import { buildFeed } from "./feed";
 import { cardImage } from "./pictures";
 
@@ -59,5 +65,5 @@ export async function checkPictures({ townSlug = "toronto", each = 3 } = {}) {
     return { host: h.host, newsrooms: [...h.newsrooms], stories: h.stories, loaded: `${answers.filter((x) => x.ok).length} of ${answers.length}`, answers };
   }));
   report.sort((x, y) => y.stories - x.stories);
-  return { checkedAt: new Date().toISOString(), town: body.town.slug, stories: body.articles.length, withPicture: newest.length, servers: report };
+  return { checkedAt: new Date().toISOString(), note: "What our server is told, not what readers see: CBC's picture server never answers ours, but its pictures load in a browser.", town: body.town.slug, stories: body.articles.length, withPicture: newest.length, servers: report };
 }
