@@ -27,6 +27,8 @@
                 pick is also shown in the main feed for its first 7 days as a
                 pick (see featuredPick); without this date, it counts from the
                 day it was published.
+     featured   optional: true on the one of several added the same day that
+                the main feed should show, instead of the latest published
    ---- */
 
 export const PICKS_LABEL = "Editor's Picks";
@@ -37,6 +39,115 @@ export const PICK_MAX_AGE_DAYS = 14;
 export const FEATURE_DAYS = 7;
 
 export const PICKS = [
+  // Added Dec 27 2026
+  {
+    url: "https://www.torontotoday.ca/local/education/tdsb-investigation-independence-board-takeover-13159114",
+    title: "‘They had their marching orders’: FOI raises questions about independence of investigation that led to school board takeover",
+    source: "TorontoToday",
+    published: "2026-12-22T14:31:00Z",
+    added: "2026-12-27",
+    featured: true,
+    description: "Newly obtained records show PricewaterhouseCoopers was instructed to recommend TDSB supervision if any single financial condition was met",
+    image: "https://www.vmcdn.ca/f/files/trillium/cp175434265.JPG;w=960",
+  },
+  {
+    url: "https://www.cbc.ca/news/investigates/navigate-360-crime-stoppers-court-case-us-filings-9.7467612",
+    title: "Why it took months — and a U.S. court deadline — for Crime Stoppers' tech vendor to warn victims of its hack",
+    source: "CBC Toronto",
+    published: "2026-12-21T09:00:00Z",
+    added: "2026-12-27",
+    description: "Navigate360 was facing a court-set deadline and mounting judicial pressure when it publicly admitted on Oct. 23 it had been hacked, more than seven months after it discovered the breach, CBC reports.",
+    image: "https://i.cbc.ca/ais/6da73d09-6397-4c32-b3d6-d9442acf38fd,1797620975125/full/max/0/default.jpg?im=Crop%2Crect%3D%280%2C312%2C6000%2C3375%29%3B",
+  },
+  {
+    url: "https://theijf.org/article/police-involved-deaths-increased-in-five-provinces-this-year",
+    title: "Police-involved deaths increased in five provinces this year",
+    source: "IJF",
+    published: "2026-12-22T13:30:00Z",
+    added: "2026-12-27",
+    description: "An IJF analysis finds a national average of 14 police-involved deaths per month over the past five years",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/12/CP176789344.JPG",
+  },
+  {
+    url: "https://spacing.ca/toronto/2026/12/22/exclusive-is-something-going-sideways-with-the-bike-lane-removal-contract/",
+    title: "EXCLUSIVE: Is something going sideways with the bike lane removal contract?",
+    source: "Spacing Toronto",
+    published: "2026-12-22T11:00:03Z",
+    added: "2026-12-27",
+    description: "Why is the Ontario government slowing the process for finding contractors who will rip out the city’s main bike lanes?",
+  },
+  {
+    url: "https://www.torontotoday.ca/local/education/closing-by-stealth-is-the-tdsb-planning-shutter-special-ed-schools-13157731",
+    title: "‘Closing by stealth’: Is the TDSB planning to shutter special-ed schools?",
+    source: "TorontoToday",
+    published: "2026-12-23T21:11:40Z",
+    added: "2026-12-27",
+    description: "Several grades have been cut from two high-needs secondary schools in the Toronto District School Board. Parents are concerned what the board decisions mean for their children",
+    image: "https://www.vmcdn.ca/f/files/torontotoday/images/education/tdsb-general-images/20260205-tdsblogo.jpg;w=960",
+  },
+  {
+    url: "https://www.begiant.ca/stories/places/st-thomas-ont-homelessness",
+    title: "The Ontario city that’s 11 people away from solving homelessness",
+    source: "Be Giant",
+    published: "2026-12-23T11:00:04Z",
+    added: "2026-12-27",
+    description: "How St. Thomas retooled its main street to house almost every person in town",
+    image: "https://cdn.sanity.io/images/l3tzmu37/production/efeaa0cf5b908e9eb13599b8c587deffeb7be8a4-2880x2160.jpg?rect=0,324,2880,1512&w=1200&h=630&fit=crop&auto=format",
+  },
+  {
+    url: "https://theijf.org/article/in-the-line-of-wildfire-the-growing-toll-of-the-climate-crisis-for-first-nations",
+    title: "In the line of wildfire: The growing toll of the climate crisis for First Nations",
+    source: "IJF",
+    published: "2026-12-23T13:30:00Z",
+    added: "2026-12-27",
+    description: "Indigenous communities face outsized impacts on housing, hunting, air quality and mental health",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/12/CP176975186.JPG",
+  },
+  {
+    url: "https://www.torontotoday.ca/local/politics-government/opp-hands-rcmp-probe-ford-government-jakes-house-paid-millions-to-13137504",
+    title: "OPP hands RCMP probe of group the Ford government paid millions to",
+    source: "TorontoToday",
+    published: "2026-12-16T16:04:23Z",
+    added: "2026-12-27",
+    description: "The Ontario Provincial Police says it determined ‘the matter should be referred to another police service to avoid any potential perceived conflict of interest’",
+    image: "https://www.vmcdn.ca/f/files/trillium/jakes-house-legend-of-distinction-event-doug-ford.jpg;w=960",
+  },
+  {
+    url: "https://theijf.org/article/this-charity-grew-its-donations-by-nearly-1-000-in-a-decade-how-did-that-happen",
+    title: "This charity grew its donations by nearly 1,000% in a decade. How did that happen?",
+    source: "IJF",
+    published: "2026-12-18T13:30:00Z",
+    added: "2026-12-27",
+    description: "Gift Funds Canada’s success shows how donor-advised funds are booming",
+    image: "https://storage.ghost.io/c/f9/62/f9622874-fed0-4058-bf3d-67605eb66d47/content/images/2026/12/robertomarca-money-3493777.jpg",
+  },
+  {
+    url: "https://thegreenline.to/stories/kensington-market-proposed-hotel-development/",
+    title: "Residents push back on proposed hotel development in Kensington Market",
+    source: "The Green Line",
+    published: "2026-12-22T20:58:50Z",
+    added: "2026-12-27",
+    description: "Kensington Market residents are concerned about a new proposed hotel development that would displace existing neighbourhood businesses.",
+    image: "https://thegreenline.to/wp-content/uploads/2026/12/jason-ng-fdgYNRm76OA-unsplash-1024x683.webp",
+  },
+  {
+    url: "https://www.aptnnews.ca/national-news/audit-of-notice-program-over-destruction-of-residential-school-survivor-testimony-needed-says-former-special-interlocutor/",
+    title: "Audit of notice program over destruction of residential school Survivor testimony needed, says former special interlocutor",
+    source: "APTN News",
+    published: "2026-12-21T22:31:33Z",
+    added: "2026-12-27",
+    description: "Crown-Indigenous Relations and Northern Affairs Canada says notice campaign underway ahead of 2027 deadline",
+    image: "https://www.aptnnews.ca/wp-content/uploads/2025/12/Youville-IRC-courtesy-NCTR.jpg",
+  },
+  {
+    url: "https://thenarwhal.ca/ontario-plug-in-solar-panels/",
+    title: "Two opposition bills could make solar power systems accessible to Ontarians",
+    source: "The Narwhal",
+    published: "2026-12-14T13:00:00Z",
+    added: "2026-12-27",
+    description: "‘We see renewable energy as an environmental justice priority,’ one advocate says of new legislation that could make smaller, more affordable solar power systems available",
+    image: "https://thenarwhal.ca/wp-content/uploads/2026/12/CP174870434-1-1400x933.jpg",
+  },
   // Added Dec 21 2026
   {
     url: "https://www.torontotoday.ca/local/politics-government/ford-government-wont-commit-public-release-study-emergency-department-staffing-needs-13152015",
@@ -419,13 +530,14 @@ export function pastPicks(now = Date.now()) {
 }
 
 /* The pick shown in the main feed, between the stories: the most recently
-   added one, for its first FEATURE_DAYS days as a pick. Most readers never
-   open Editor's Picks, so this is how they meet one. Null when the newest
-   pick is older than that. */
+   added one (of several added together, the one marked `featured`, or else
+   the latest published), for its first FEATURE_DAYS days as a pick. Most
+   readers never open Editor's Picks, so this is how they meet one. Null
+   when the newest pick is older than that. */
 export function featuredPick(now = Date.now(), list = PICKS) {
   const since = (p) => Date.parse(p.added || p.published);
   const newest = list
     .filter((p) => stage(p, now) === "current" && Number.isFinite(since(p)) && since(p) <= now)
-    .sort((a, b) => since(b) - since(a) || newestFirst(a, b))[0];
+    .sort((a, b) => since(b) - since(a) || Boolean(b.featured) - Boolean(a.featured) || newestFirst(a, b))[0];
   return newest && now - since(newest) <= FEATURE_DAYS * 86400000 ? newest : null;
 }
