@@ -44,8 +44,9 @@ async function collectOne(job, fetchOnce, originals) {
   try {
     const got = await fetchOnce(job.src);
     const articles = buildArticles(job.src, got.items, { limit: 60 });
-    // A town paper's copy of a standing newsroom's story (see markCopies)
-    if (job.bucket !== "shared") markCopies(articles, await originals);
+    // A copy of a standing newsroom's story, in a town paper or in another
+    // standing newsroom: TorontoToday carries Be Giant's (see markCopies)
+    markCopies(articles, await originals);
     const { added } = await storeArticles(job.bucket, job.src.name, articles);
     // A paper sharing a feed may have none of its stories in this run; its
     // newest is then the newest already on its shelf.
