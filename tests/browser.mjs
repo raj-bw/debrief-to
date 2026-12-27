@@ -178,7 +178,7 @@ async function run({ name, width, height, phone }) {
       const first = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, shown: getComputedStyle([...document.body.children].find((x) => x.tagName === "DIV" && !x.hidden)).visibility }));
       await page.unroute(/\/_next\/static\/.*\.js/, block);
       await page.evaluate((v) => { if (v === null) localStorage.removeItem("cp_darkMode"); else localStorage.setItem("cp_darkMode", v); }, keep);
-      if (first.bg !== "rgb(30, 30, 30)") return `background before the code ran: ${first.bg}`;
+      if (first.bg !== "rgb(16, 16, 16)") return `background before the code ran: ${first.bg}`;
       if (first.shown !== "hidden") return "the light page showed before the code ran";
     });
 
@@ -622,6 +622,27 @@ async function run({ name, width, height, phone }) {
     const after = await card.count();
     await page.evaluate(() => localStorage.removeItem("cp_pickHidden"));
     if (after) return "still shown after Hide and a reload";
+  });
+
+  await check("a picture that doesn't load leaves its card without one", async () => {
+    const refuse = (route) => route.abort();
+    await page.route("https://images.test/**", refuse);
+    try {
+      await page.goto(BASE + "/newmarket", { waitUntil: "load" });
+      await page.locator(storySel).first().waitFor({ timeout: 15000 });
+      await page.waitForTimeout(500);
+      const seen = await page.evaluate(() => {
+        const failed = [...document.querySelectorAll('main img[src*="images.test"]')].filter((i) => i.complete && !i.naturalWidth);
+        return { failed: failed.length, showing: failed.filter((i) => getComputedStyle(i).visibility !== "hidden").length };
+      });
+      if (!seen.failed) return "no picture failed, so this checked nothing";
+      if (seen.showing) return `${seen.showing} of ${seen.failed} broken pictures still show`;
+    } finally { await page.unroute("https://images.test/**", refuse); }
+    // And with the pictures back, they show
+    await page.goto(BASE + "/newmarket", { waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
+    if (!(await page.evaluate(() => [...document.querySelectorAll('main img[src*="images.test"]')].some((i) => i.naturalWidth && getComputedStyle(i).visibility === "visible")))) return "pictures that load don't show";
   });
 
   await check("the front page and a town's page arrive with their first headlines in them", async () => {

@@ -7,6 +7,7 @@ import { archiveStats, takeTurn, getState, setState } from "../../lib/archive";
 import { republishedFrom } from "../../lib/republished";
 import { buildArticles } from "../../lib/articles";
 import { auditArchive, limitsReport } from "../../lib/audit";
+import { checkPictures } from "../../lib/picture-check";
 
 // "Kingston (Kingstonist)" is Kingstonist, as far as the filters are concerned
 const asSource = (feed) => ({ ...feed, name: feed.name.replace(/^.*\((.*)\)$/, "$1") });
@@ -158,6 +159,20 @@ export async function GET(request) {
     }
     try {
       return Response.json(await limitsReport({ townSlug: searchParams.get("town") || undefined }), { headers: { "Cache-Control": "no-store" } });
+    } catch (err) {
+      return Response.json({ ok: false, error: err?.message || "check failed" }, { status: 500, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+
+  /* ?pictures=1 asks each picture server for its newest few, and says what
+     it answers (picture-check.js): Toronto's page, or &town=newmarket's. */
+  if (searchParams.get("pictures") === "1") {
+    if (!(await takeTurn("health", HEALTH_GAP_MS))) {
+      return Response.json({ ok: false, error: "A check ran in the last two minutes. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(HEALTH_GAP_MS / 1000), "Cache-Control": "no-store" } });
+    }
+    try {
+      return Response.json(await checkPictures({ townSlug: searchParams.get("town") || undefined }), { headers: { "Cache-Control": "no-store" } });
     } catch (err) {
       return Response.json({ ok: false, error: err?.message || "check failed" }, { status: 500, headers: { "Cache-Control": "no-store" } });
     }

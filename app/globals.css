@@ -130,12 +130,16 @@ body {
   .page-width { max-width: 1480px; }
 }
 
+/* A story picture that doesn't load leaves its card without one, rather than
+   with a broken-picture icon (data-broken is set in app/layout.js) */
+img[data-broken] { visibility: hidden; }
+
 /* ---- Before the page is ready (see BEFORE_PAINT in app/layout.js) ----
    A dark-mode reader gets the dark background from the first moment. The
    page's own colours arrive with its code, so until it is ready its content
    stays out of sight rather than flash up light. If the code never runs,
    the content shows anyway after two seconds. */
-html[data-theme="dark"], html[data-theme="dark"] body { background: #1E1E1E; color-scheme: dark; }
+html[data-theme="dark"], html[data-theme="dark"] body { background: #101010; color-scheme: dark; }
 html[data-theme="dark"]:not([data-ready]) body > div { visibility: hidden; animation: show-anyway 0s 2s forwards; }
 @keyframes show-anyway { to { visibility: visible; } }
 /* A returning reader whose own town, filters or time range differ from the

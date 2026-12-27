@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import { pickerOptions, searchTowns, DEFAULT_TOWN, resolveTown, homeTab, localNewsrooms } from "./lib/towns";
+import { cardImage } from "./lib/pictures";
 import { REGION_ORDER, NEWSROOM_REGION, HOMEPAGE_OVERRIDE } from "./lib/regions";
 import { currentPicks, pastPicks, featuredPick, PICKS_LABEL, PICKS_DAYS } from "./lib/picks";
 import { councilPortal } from "./lib/councils";
@@ -136,18 +137,6 @@ function readableInk(hexColor, tint = 0) {
   return "#1A1A1A";
 }
 
-/* Story photos sit behind each card at 18% opacity, so they don't need to
-   be sharp. Village Media's image server (vmcdn.ca, about half of all story
-   photos) sizes a photo to whatever width the address asks for, and the
-   feeds ask for 960px: one TorontoToday collage was 1.4 MB. At 480px the
-   same photos are about a third of the size (tested 4 Oct 2026: 133 KB to
-   43 KB; the collage 1.46 MB to 398 KB). Other image servers are left
-   alone: CBC's returns a broken image when asked for a smaller one. */
-function cardImage(url) {
-  if (typeof url !== "string") return url;
-  return /^https:\/\/www\.vmcdn\.ca\//.test(url) ? url.replace(/;w=\d+/, ";w=480") : url;
-}
-
 /* `now` is passed in where the page's first frame must match the page the
    server drew (see renderNow in Home); everywhere else it's the clock. */
 function timeAgo(dateString, now = Date.now()) {
@@ -228,7 +217,7 @@ function Wordmark({ dm, size = 28, tagline = true, onClick }) {
           {/* The brand green is too dark to read on the dark header (2.6:1), so
               dark mode uses a lighter green from the same family (6.2:1). */}
           <span style={{ color: dm ? "#4CAF83" : "#2D6A4F" }}>Debrief</span>
-          <span style={{ color: dm ? "#E8E5E0" : "#2C2C2C" }}>.TO</span>
+          <span style={{ color: dm ? "#DEDAD4" : "#2C2C2C" }}>.TO</span>
         </Name>
         {tagline && <Line style={{ display: "block", fontSize: 12, color: dm ? "#C8C4BE" : "#000", marginTop: 4, fontWeight: 400 }}>Local news, in one place</Line>}
       </>
@@ -282,7 +271,7 @@ function NavCapsules({ dm, page, savedCount, onToggleDark, onGo }) {
 
       <button onClick={() => onGo(savedOpen ? "feed" : "bookmarks")} aria-pressed={savedOpen}
         aria-label={savedOpen ? "Close saved articles and go back to the feed" : undefined}
-        style={{ ...base, fontWeight: savedOpen ? 600 : 500, background: savedOpen ? "#C0354A" : "transparent", border: `1.5px solid ${savedOpen ? "#C0354A" : (dm ? "#5A3040" : "#E8D0D6")}`, color: savedOpen ? "#FFF" : (dm ? "#F2788C" : "#C0354A") }}>
+        style={{ ...base, fontWeight: savedOpen ? 600 : 500, background: savedOpen ? "#C0354A" : "transparent", border: `1.5px solid ${savedOpen ? "#C0354A" : (dm ? "#4A2634" : "#E8D0D6")}`, color: savedOpen ? "#FFF" : (dm ? "#F2788C" : "#C0354A") }}>
         {savedOpen ? <X /> : <svg width="15" height="15" viewBox="0 0 24 24" fill="#E63956" stroke="#2B2D5B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>}
         <span className="nav-label">Saved</span>{" "}
         {savedCount > 0 && !savedOpen && (
@@ -373,14 +362,14 @@ function TownPicker({ dm, onPick, onSkip }) {
   const shown = q || allRows ? matches : matches.slice(0, 30);
 
   const c = {
-    panel: dm ? "#242424" : "#FFF",
-    border: dm ? "#3A3A3A" : "#E8E5E0",
-    text: dm ? "#F0EDE8" : "#1A1A1A",
+    panel: dm ? "#171717" : "#FFF",
+    border: dm ? "#2C2C2C" : "#E8E5E0",
+    text: dm ? "#E8E4DE" : "#1A1A1A",
     body: dm ? "#C8C4BE" : "#3C3A37",
     muted: dm ? "#9A958E" : "#6B665F",
-    inputBg: dm ? "#2A2A2A" : "#FFF",
-    inputBorder: dm ? "#4A4A4A" : "#8A8580",
-    rowHover: dm ? "#2F2F2F" : "#F4F1EC",
+    inputBg: dm ? "#1F1F1F" : "#FFF",
+    inputBorder: dm ? "#444" : "#8A8580",
+    rowHover: dm ? "#242424" : "#F4F1EC",
   };
 
   return (
@@ -444,7 +433,7 @@ function TownPicker({ dm, onPick, onSkip }) {
 
         <div style={{ borderTop: `1px solid ${c.border}`, padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <span style={{ fontSize: 12, color: c.muted }}>You can change this any time.</span>
-          <button onClick={onSkip} style={{ background: "transparent", border: `1.5px solid ${dm ? "#4A4A4A" : "#D4D0CA"}`, borderRadius: 20, padding: "9px 18px", fontSize: 14, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", color: c.body }}>
+          <button onClick={onSkip} style={{ background: "transparent", border: `1.5px solid ${dm ? "#444" : "#D4D0CA"}`, borderRadius: 20, padding: "9px 18px", fontSize: 14, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", color: c.body }}>
             Skip
           </button>
         </div>
@@ -469,7 +458,7 @@ function SiteIcons({ dark, town }) {
       <link rel="icon" type="image/png" sizes="32x32" href={`${dir}/favicon-32.png`} />
       <link rel="icon" type="image/png" sizes="192x192" href={`${dir}/favicon-192.png`} />
       {/* Colours the phone's status bar to match the header, in either theme */}
-      <meta name="theme-color" content={dark ? "#1E1E1E" : "#FFFFFF"} />
+      <meta name="theme-color" content={dark ? "#101010" : "#FFFFFF"} />
     </>
   );
 }
@@ -519,9 +508,9 @@ const ShareIcon = ({ size = 16 }) => (
 // iPhone instructions, as a sheet that rises from the bottom of the screen.
 function InstallSheet({ dm, onClose }) {
   const c = {
-    panel: dm ? "#242424" : "#FFF",
-    border: dm ? "#3A3A3A" : "#E8E5E0",
-    title: dm ? "#F0EDE8" : "#1A1A1A",
+    panel: dm ? "#171717" : "#FFF",
+    border: dm ? "#2C2C2C" : "#E8E5E0",
+    title: dm ? "#E8E4DE" : "#1A1A1A",
     body: dm ? "#C8C4BE" : "#3C3A37",
     muted: dm ? "#9A958E" : "#6B665F",
     step: dm ? "#2E5A47" : "#E3F0E9",
@@ -570,11 +559,11 @@ function InstallSheet({ dm, onClose }) {
 function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel, localFeeds = [] }) {
   const dm = darkMode;
   const c = {
-    bg: dm ? "#1A1A1A" : "#FAF8F5",
-    cardBg: dm ? "#242424" : "#FFF",
-    cardBorder: dm ? "#3A3A3A" : "#E8E5E0",
-    text: dm ? "#E8E5E0" : "#2C2C2C",
-    title: dm ? "#F0EDE8" : "#1A1A1A",
+    bg: dm ? "#0B0B0B" : "#FAF8F5",
+    cardBg: dm ? "#171717" : "#FFF",
+    cardBorder: dm ? "#2C2C2C" : "#E8E5E0",
+    text: dm ? "#DEDAD4" : "#2C2C2C",
+    title: dm ? "#E8E4DE" : "#1A1A1A",
     // Body text: black on light, near-white on dark, for reading comfort
     body: dm ? "#ECE8E2" : "#000000",
     muted: dm ? "#B8B3AC" : "#5A5550",
@@ -594,11 +583,11 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
     <p style={{ fontSize: 15.5, lineHeight: 1.75, color: muted ? c.muted : c.body, margin: "0 0 14px" }}>{children}</p>
   );
   const Divider = ({ thin }) => (
-    <hr style={{ border: 0, borderTop: `1px solid ${thin ? (dm ? "#2E2E2E" : "#EEEBE6") : c.cardBorder}`, margin: thin ? "18px 0" : "34px 0" }} />
+    <hr style={{ border: 0, borderTop: `1px solid ${thin ? (dm ? "#1F1F1F" : "#EEEBE6") : c.cardBorder}`, margin: thin ? "18px 0" : "34px 0" }} />
   );
   const Strong = ({ children }) => <strong style={{ color: c.title, fontWeight: 600 }}>{children}</strong>;
   const Sub = () => (
-    <span style={{ marginLeft: 5, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "1px 6px", borderRadius: 8, color: dm ? "#E0B978" : "#8A5A12", background: dm ? "#3A2E1C" : "#F6ECD9", border: `1px solid ${dm ? "#5A4526" : "#E8D5B0"}`, whiteSpace: "nowrap" }}>Subscription</span>
+    <span style={{ marginLeft: 5, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "1px 6px", borderRadius: 8, color: dm ? "#E0B978" : "#8A5A12", background: dm ? "#261D10" : "#F6ECD9", border: `1px solid ${dm ? "#4A381E" : "#E8D5B0"}`, whiteSpace: "nowrap" }}>Subscription</span>
   );
 
   /* A list of newsrooms as a run of linked names, spaced rather than
@@ -608,7 +597,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6, fontSize: 15, lineHeight: 1.6, color: c.body }}>
       {list.map((n) => (
         <li key={n.name} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
-          <a href={n.url} target="_blank" rel="noopener" style={{ color: c.body, textDecorationColor: dm ? "#555" : "#CFCAC2", textUnderlineOffset: 3 }}>{n.label || n.name}</a>
+          <a href={n.url} target="_blank" rel="noopener" style={{ color: c.body, textDecorationColor: dm ? "#4F4F4F" : "#CFCAC2", textUnderlineOffset: 3 }}>{n.label || n.name}</a>
           {n.paywall && <Sub />}
           {fundingNote(n) && <span style={{ fontSize: 13, color: c.muted }}>({fundingNote(n)})</span>}
         </li>
@@ -642,7 +631,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
 
   return (
     <div style={{ fontFamily: "inherit", minHeight: "100vh", background: c.bg, color: c.text }}>
-      <header style={{ background: dm ? "#1E1E1E" : "#FFF", borderBottom: `1px solid ${dm ? "#2A2A2A" : "#E8E5E0"}`, zIndex: 100 }}>
+      <header style={{ background: dm ? "#101010" : "#FFF", borderBottom: `1px solid ${dm ? "#1F1F1F" : "#E8E5E0"}`, zIndex: 100 }}>
         <div className="page-width" style={{ padding: "20px clamp(16px, 4vw, 24px) 16px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
           <Wordmark dm={dm} size={22} tagline={false} onClick={onBack} />
           <NavCapsules dm={dm} page="about" savedCount={savedCount} onToggleDark={onToggleDark} onGo={onGo} />
@@ -668,12 +657,12 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
           </P>
           <ul aria-label="Debrief.TO at a glance" style={{ listStyle: "none", padding: 0, margin: "4px 0 14px", display: "flex", flexWrap: "wrap", gap: "8px 10px" }}>
             {[`${townCount} Ontario towns and cities`, `${newsroomCount} local newsrooms`, "No account, no ads"].map((fact) => (
-              <li key={fact} style={{ fontSize: 14, fontWeight: 600, color: c.title, padding: "6px 12px", borderRadius: 16, background: dm ? "#24302B" : "#EEF4F0", border: `1px solid ${dm ? "#33453C" : "#D5E3DA"}` }}>{fact}</li>
+              <li key={fact} style={{ fontSize: 14, fontWeight: 600, color: c.title, padding: "6px 12px", borderRadius: 16, background: dm ? "#15201B" : "#EEF4F0", border: `1px solid ${dm ? "#28382F" : "#D5E3DA"}` }}>{fact}</li>
             ))}
           </ul>
           <P>
             <a href="#publications" onClick={(e) => { e.preventDefault(); document.getElementById("publications")?.scrollIntoView({ behavior: "smooth" }); }}
-              style={{ color: c.accent, fontWeight: 600, textDecorationColor: dm ? "#555" : "#CFCAC2", textUnderlineOffset: 3 }}>
+              style={{ color: c.accent, fontWeight: 600, textDecorationColor: dm ? "#4F4F4F" : "#CFCAC2", textUnderlineOffset: 3 }}>
               See every newsroom we carry <span aria-hidden="true">↓</span>
             </a>
           </P>
@@ -870,13 +859,13 @@ function BookmarksPage({ bookmarks, onBack, onRemove, darkMode, onToggleDark, on
   const dm = darkMode;
   const grouped = groupByDate(bookmarks);
   return (
-    <div style={{ fontFamily: "inherit", minHeight: "100vh", background: dm ? "#1A1A1A" : "#FAF8F5", color: dm ? "#E8E5E0" : "#2C2C2C" }}>
-      <header style={{ background: dm ? "#1E1E1E" : "#FFF", borderBottom: `1px solid ${dm ? "#2A2A2A" : "#E8E5E0"}`, zIndex: 100 }}>
+    <div style={{ fontFamily: "inherit", minHeight: "100vh", background: dm ? "#0B0B0B" : "#FAF8F5", color: dm ? "#DEDAD4" : "#2C2C2C" }}>
+      <header style={{ background: dm ? "#101010" : "#FFF", borderBottom: `1px solid ${dm ? "#1F1F1F" : "#E8E5E0"}`, zIndex: 100 }}>
         <div className="page-width" style={{ padding: "20px clamp(16px, 4vw, 24px) 16px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
           <Wordmark dm={dm} size={22} tagline={false} onClick={onBack} />
           <NavCapsules dm={dm} page="bookmarks" savedCount={bookmarks.length} onToggleDark={onToggleDark} onGo={onGo} />
           <div style={{ flex: "0 1 480px", minWidth: "min(240px, 100%)", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, order: 3 }}>
-            <h2 style={{ fontFamily: "'Georgia', serif", fontSize: 22, fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: 10, color: dm ? "#E8E5E0" : "#2C2C2C" }}>
+            <h2 style={{ fontFamily: "'Georgia', serif", fontSize: 22, fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: 10, color: dm ? "#DEDAD4" : "#2C2C2C" }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="#E63956" stroke="#2B2D5B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
               Saved Articles
             </h2>
@@ -886,18 +875,18 @@ function BookmarksPage({ bookmarks, onBack, onRemove, darkMode, onToggleDark, on
       </header>
       <main style={{ maxWidth: 900, margin: "0 auto", padding: "32px clamp(16px, 4vw, 24px) 64px" }}>
         {bookmarks.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "80px 24px", background: dm ? "#2A2A2A" : "#FFF", borderRadius: 12, border: `1px solid ${dm ? "#3A3A3A" : "#E8E5E0"}` }}>
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={dm ? "#444" : "#D4D0CA"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 16 }}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <div style={{ textAlign: "center", padding: "80px 24px", background: dm ? "#1F1F1F" : "#FFF", borderRadius: 12, border: `1px solid ${dm ? "#2C2C2C" : "#E8E5E0"}` }}>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={dm ? "#3E3E3E" : "#D4D0CA"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 16 }}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             <p style={{ fontFamily: "'Georgia', serif", fontSize: 18, fontWeight: 600, marginBottom: 6 }}>No saved articles yet</p>
             <p style={{ fontSize: 14, color: dm ? "#9A958E" : "#6B665F" }}>Click the bookmark icon on any article to save it for later. Saved articles stay in this browser until you remove them.</p>
           </div>
         ) : (
           grouped.map((group) => (
             <div key={group.label} style={{ marginBottom: 32 }}>
-              <h3 style={{ fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: "1px", color: dm ? "#9A958E" : "#6B665F", marginBottom: 12, paddingBottom: 8, borderBottom: `1px solid ${dm ? "#333" : "#E8E5E0"}` }}>{group.label}</h3>
+              <h3 style={{ fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: "1px", color: dm ? "#9A958E" : "#6B665F", marginBottom: 12, paddingBottom: 8, borderBottom: `1px solid ${dm ? "#2A2A2A" : "#E8E5E0"}` }}>{group.label}</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {group.articles.map((article, i) => (
-                  <div key={i} style={{ background: dm ? "#2A2A2A" : "#FFF", border: `1px solid ${dm ? "#3A3A3A" : "#E8E5E0"}`, borderRadius: 10, overflow: "hidden", display: "flex" }}>
+                  <div key={i} style={{ background: dm ? "#1F1F1F" : "#FFF", border: `1px solid ${dm ? "#2C2C2C" : "#E8E5E0"}`, borderRadius: 10, overflow: "hidden", display: "flex" }}>
                     <div style={{ width: 4, background: article.sourceColor, flexShrink: 0 }} />
                     <div style={{ padding: "14px 18px", flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
@@ -906,7 +895,7 @@ function BookmarksPage({ bookmarks, onBack, onRemove, darkMode, onToggleDark, on
                         <span style={{ fontSize: 12, color: dm ? "#9A958E" : "#6B665F" }}>{"\u00B7"} {timeAgo(article.pubDate)}</span>
                       </div>
                       <a href={article.link} target="_blank" rel="noopener" style={{ textDecoration: "none" }}>
-                        <h4 style={{ fontFamily: "'Georgia', serif", fontSize: 16, fontWeight: 600, color: dm ? "#F0EDE8" : "#1A1A1A", margin: "0 0 6px", lineHeight: 1.35 }}>{article.title}</h4>
+                        <h4 style={{ fontFamily: "'Georgia', serif", fontSize: 16, fontWeight: 600, color: dm ? "#E8E4DE" : "#1A1A1A", margin: "0 0 6px", lineHeight: 1.35 }}>{article.title}</h4>
                       </a>
                       <p style={{ fontSize: 13, color: dm ? "#9A958E" : "#6B665F", lineHeight: 1.5, margin: 0 }}>{article.description}</p>
                     </div>
@@ -1453,7 +1442,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
      in both themes instead of staying white. color-scheme tells the browser
      which theme the page is in. */
   useEffect(() => {
-    const bg = darkMode ? "#1E1E1E" : "#FFFFFF";
+    const bg = darkMode ? "#101010" : "#FFFFFF";
     document.documentElement.style.backgroundColor = bg;
     document.body.style.backgroundColor = bg;
     document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
@@ -1551,19 +1540,19 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
 
   const dm = darkMode;
   const t = {
-    bg: dm ? "#1A1A1A" : "#FAF8F5",
-    headerBg: dm ? "#1E1E1E" : "#FFF",
-    border: dm ? "#333" : "#8A8580",
-    cardBg: dm ? "#242424" : "#FFF",
-    cardBorder: dm ? "#3A3A3A" : "#E8E5E0",
-    text: dm ? "#E8E5E0" : "#2C2C2C",
+    bg: dm ? "#0B0B0B" : "#FAF8F5",
+    headerBg: dm ? "#101010" : "#FFF",
+    border: dm ? "#2A2A2A" : "#8A8580",
+    cardBg: dm ? "#171717" : "#FFF",
+    cardBorder: dm ? "#2C2C2C" : "#E8E5E0",
+    text: dm ? "#DEDAD4" : "#2C2C2C",
     textSec: dm ? "#A09B94" : "#6B665F",
     textMuted: dm ? "#9A958E" : "#6B665F",
-    inputBg: dm ? "#2A2A2A" : "#FFF",
-    inputBorder: dm ? "#444" : "#8A8580",
-    title: dm ? "#F0EDE8" : "#1A1A1A",
-    desc: dm ? "#D0CCC6" : "#000000",
-    skeleton: dm ? "#333" : "#EBE8E3",
+    inputBg: dm ? "#1F1F1F" : "#FFF",
+    inputBorder: dm ? "#3E3E3E" : "#8A8580",
+    title: dm ? "#E8E4DE" : "#1A1A1A",
+    desc: dm ? "#C6C2BC" : "#000000",
+    skeleton: dm ? "#2A2A2A" : "#EBE8E3",
   };
 
   // Bright yellow in both themes, so it stands out from the white story cards
@@ -1634,11 +1623,11 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const pickInk = dm ? "#F2A9B8" : "#A8243A";
   const pickCardEl = showFeature && (
     <section aria-label={`${PICKS_LABEL}: ${feature.title}`} className="pick-feature"
-      style={{ gridColumn: "1 / -1", background: dm ? "#35222A" : "#FCF0F2", border: `1.5px solid ${dm ? "#5A3040" : "#F0D0D7"}`, borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "flex-start", gap: 16 }}>
+      style={{ gridColumn: "1 / -1", background: dm ? "#24151B" : "#FCF0F2", border: `1.5px solid ${dm ? "#4A2634" : "#F0D0D7"}`, borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "flex-start", gap: 16 }}>
       {feature.image && pickPhotoFailed !== feature.image && (
         <img src={cardImage(feature.image)} alt="" loading="lazy" decoding="async" className="pick-feature-img"
           onError={() => setPickPhotoFailed(feature.image)}
-          style={{ width: 132, height: 99, objectFit: "cover", borderRadius: 10, flexShrink: 0, background: dm ? "#2A1D23" : "#F6E3E7" }} />
+          style={{ width: 132, height: 99, objectFit: "cover", borderRadius: 10, flexShrink: 0, background: dm ? "#1B1015" : "#F6E3E7" }} />
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "2px 8px", marginBottom: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase", color: pickInk }}>
@@ -1660,7 +1649,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
             All {PICKS_LABEL}
           </button>
           <button onClick={hidePick} aria-label={`Hide this Editor's Pick: ${feature.title}`}
-            style={{ padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1.5px solid ${dm ? "#4A4A4A" : "#D4D0CA"}` }}>
+            style={{ padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1.5px solid ${dm ? "#444" : "#D4D0CA"}` }}>
             Hide
           </button>
         </div>
@@ -1680,7 +1669,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
       {showPicker && <TownPicker dm={dm} onPick={chooseTown} onSkip={skipTown} />}
       {showInstallSheet && <InstallSheet dm={dm} onClose={() => setShowInstallSheet(false)} />}
       {/* ===== HEADER ===== */}
-      <header style={{ background: t.headerBg, borderBottom: `1px solid ${dm ? "#2A2A2A" : "#E8E5E0"}`, zIndex: 100 }}>
+      <header style={{ background: t.headerBg, borderBottom: `1px solid ${dm ? "#1F1F1F" : "#E8E5E0"}`, zIndex: 100 }}>
         <div className="page-width header-inner" style={{ padding: "20px clamp(16px, 4vw, 24px) 16px" }}>
 
           {/* Top row: wordmark - capsules - search. The capsules sit in the middle
@@ -1748,8 +1737,8 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                 })}
                 {/* Clear pill: "Clear" for one filter, "Clear all" for several */}
                 {activeCats.length > 0 && (
-                  <button onClick={clearAllFilters} className={activeCats.length === 1 ? "clear-btn clear-one" : "clear-btn"} aria-label={activeCats.length > 1 ? "Clear all filters" : `Clear the ${activeCats[0]} filter`} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 14px", borderRadius: 20, fontSize: 14, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", background: "transparent", border: `1.5px solid ${dm ? "#555" : "#D4D0CA"}`, color: t.textSec }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = dm ? "#333" : "#F0EDE8"; }}
+                  <button onClick={clearAllFilters} className={activeCats.length === 1 ? "clear-btn clear-one" : "clear-btn"} aria-label={activeCats.length > 1 ? "Clear all filters" : `Clear the ${activeCats[0]} filter`} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 14px", borderRadius: 20, fontSize: 14, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", background: "transparent", border: `1.5px solid ${dm ? "#4F4F4F" : "#D4D0CA"}`, color: t.textSec }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = dm ? "#2A2A2A" : "#F0EDE8"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1785,8 +1774,8 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                 <button onClick={() => setShowPicker(true)}
                   aria-label="Set your town"
                   style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600,
-                    background: dm ? "#3A2E1C" : "#F6ECD9",
-                    border: `1.5px solid ${dm ? "#7A5F2E" : "#E0B978"}`,
+                    background: dm ? "#261D10" : "#F6ECD9",
+                    border: `1.5px solid ${dm ? "#6B5226" : "#E0B978"}`,
                     color: dm ? "#E8C98A" : "#8A5A12",
                     borderRadius: 22, padding: "10px 14px", fontSize: 15, fontFamily: "inherit", cursor: "pointer", lineHeight: 1, whiteSpace: "nowrap" }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -1819,12 +1808,12 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                              as the Subscription pill, so it is obviously not green
                              and still obviously part of this site. */
                           style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 600,
-                            background: dm ? "#3A2E1C" : "#F6ECD9",
-                            border: `1.5px solid ${dm ? "#7A5F2E" : "#E0B978"}`,
+                            background: dm ? "#261D10" : "#F6ECD9",
+                            border: `1.5px solid ${dm ? "#6B5226" : "#E0B978"}`,
                             color: dm ? "#E8C98A" : "#8A5A12",
                             borderRadius: 22, padding: "10px 13px", fontSize: 14, fontFamily: "inherit", cursor: "pointer", lineHeight: 1, whiteSpace: "nowrap", transition: "all 0.15s ease" }}
-                          onMouseEnter={(e) => { e.currentTarget.style.background = dm ? "#4A3A22" : "#F0E0C2"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = dm ? "#3A2E1C" : "#F6ECD9"; }}>
+                          onMouseEnter={(e) => { e.currentTarget.style.background = dm ? "#352916" : "#F0E0C2"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = dm ? "#261D10" : "#F6ECD9"; }}>
                           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
                           <span className="change-town-label">Change</span>
                         </button>
@@ -1875,7 +1864,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         </div>
 
         {showPicks && (
-          <div role="note" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.55, background: dm ? "#35222A" : "#FCF0F2", border: `1px solid ${dm ? "#5A3040" : "#F0D0D7"}`, color: t.text }}>
+          <div role="note" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.55, background: dm ? "#24151B" : "#FCF0F2", border: `1px solid ${dm ? "#4A2634" : "#F0D0D7"}`, color: t.text }}>
             <strong>{PICKS_LABEL}</strong> are stories chosen by Debrief.TO as worth reading in full.
           </div>
         )}
@@ -1885,7 +1874,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           const a = sharedStory.article;
           return (
             <section aria-label={`Shared with you: ${a.title}`} className="shared-story"
-              style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 14, background: dm ? "#23302A" : "#EEF5F1", border: `1.5px solid ${dm ? "#35503F" : "#CDE3D7"}` }}>
+              style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 14, background: dm ? "#14201A" : "#EEF5F1", border: `1.5px solid ${dm ? "#2A4234" : "#CDE3D7"}` }}>
               <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "2px 8px", marginBottom: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase", color: dm ? "#7FD3A8" : "#2D6A4F" }}>
                 <span>Shared with you</span>
                 <span aria-hidden="true" style={{ color: t.textMuted }}>{"·"}</span>
@@ -1902,7 +1891,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                   Read it at {a.source}
                 </a>
                 <button onClick={closeShared}
-                  style={{ padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1.5px solid ${dm ? "#4A4A4A" : "#D4D0CA"}` }}>
+                  style={{ padding: "8px 14px", borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1.5px solid ${dm ? "#444" : "#D4D0CA"}` }}>
                   Close
                 </button>
               </div>
@@ -1910,9 +1899,9 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           );
         })()}
         {!showPicks && sharedStory?.state === "gone" && (
-          <div role="status" className="shared-gone" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.5, background: dm ? "#23302A" : "#EEF5F1", border: `1px solid ${dm ? "#35503F" : "#CDE3D7"}`, color: t.text, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div role="status" className="shared-gone" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.5, background: dm ? "#14201A" : "#EEF5F1", border: `1px solid ${dm ? "#2A4234" : "#CDE3D7"}`, color: t.text, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             <span style={{ flex: 1, minWidth: 200 }}>The story shared with you has left our feed: we keep about a month of news. Here&apos;s the latest instead.</span>
-            <button onClick={closeShared} style={{ padding: "6px 12px", borderRadius: 16, fontSize: 13, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1px solid ${dm ? "#4A4A4A" : "#D4D0CA"}` }}>Close</button>
+            <button onClick={closeShared} style={{ padding: "6px 12px", borderRadius: 16, fontSize: 13, fontFamily: "inherit", cursor: "pointer", background: "transparent", color: t.textSec, border: `1px solid ${dm ? "#444" : "#D4D0CA"}` }}>Close</button>
           </div>
         )}
 
@@ -1935,7 +1924,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           else if ((council.meetings.length > 0 || council.checkedAt || council.note || (homeIsToronto && council.town)) && homeBoxWanted) boxes.push({ ...council, showEmpty: false });
           if (wantToronto && torontoCouncil?.available && !homeIsToronto) boxes.push({ ...torontoCouncil, showEmpty: true });
           return boxes.map((box) => (
-            <section key={box.town} className="council-box" aria-label={`Coming up at ${box.town} council`} style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 12, background: dm ? "#1F2A2F" : "#F3F7FA", border: `1px solid ${dm ? "#2F4450" : "#D6E4EC"}` }}>
+            <section key={box.town} className="council-box" aria-label={`Coming up at ${box.town} council`} style={{ marginBottom: 24, padding: "16px 18px", borderRadius: 12, background: dm ? "#121A1E" : "#F3F7FA", border: `1px solid ${dm ? "#24363F" : "#D6E4EC"}` }}>
               <div className="council-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "4px 12px", flexWrap: "wrap", marginBottom: 10 }}>
                 <p className="council-title" style={{ margin: 0, fontSize: 15, fontWeight: 700, color: t.text }}>
                   <span className="council-title-prefix">Coming up at </span>
@@ -1948,7 +1937,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                 {/* Phones only (globals.css): the box is this one line until tapped */}
                 <button className="council-toggle" onClick={() => setCouncilOpen((o) => ({ ...o, [box.town]: !o[box.town] }))}
                   aria-expanded={!!councilOpen[box.town]} aria-controls={`council-${box.town.replace(/[^a-z0-9]+/gi, "-")}`}
-                  style={{ marginLeft: "auto", alignItems: "center", gap: 6, minHeight: 36, padding: "6px 12px", borderRadius: 18, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", background: dm ? "#2A3A42" : "#FFFFFF", color: dm ? "#7FB8E0" : "#1A5E8A", border: `1px solid ${dm ? "#3A5462" : "#C5D9E6"}` }}>
+                  style={{ marginLeft: "auto", alignItems: "center", gap: 6, minHeight: 36, padding: "6px 12px", borderRadius: 18, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", background: dm ? "#1B272D" : "#FFFFFF", color: dm ? "#7FB8E0" : "#1A5E8A", border: `1px solid ${dm ? "#2F4551" : "#C5D9E6"}` }}>
                   {box.pending ? "Checking…"
                     : box.meetings.length ? `${box.meetings.length} meeting${box.meetings.length === 1 ? "" : "s"}`
                     : box.checkedAt ? "None this week" : "Details"}
@@ -2043,7 +2032,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         ) : (
           <>
           {showingFallback && (
-            <div role="status" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.5, background: dm ? "#23302A" : "#EEF5F1", border: `1px solid ${dm ? "#35503F" : "#CDE3D7"}`, color: t.text }}>
+            <div role="status" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.5, background: dm ? "#14201A" : "#EEF5F1", border: `1px solid ${dm ? "#2A4234" : "#CDE3D7"}`, color: t.text }}>
               Nothing new {timeFilter === "Today" ? "in the last 24 hours" : timeFilter === "This Week" ? "in the last 7 days" : "in the last 31 days"}
               {searchQuery ? " for this search" : ""}. Here are the most recent articles instead.
             </div>
@@ -2096,19 +2085,19 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                         </React.Fragment>
                       ))}
                       {article.opinion && (
-                        <span title="Commentary, not straight reporting" style={{ marginLeft: 8, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, color: dm ? "#A9B7D0" : "#44506B", background: dm ? "#252B36" : "#EDF0F6", border: `1px solid ${dm ? "#3A4454" : "#D6DDE9"}` }}>
+                        <span title="Commentary, not straight reporting" style={{ marginLeft: 8, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, color: dm ? "#A9B7D0" : "#44506B", background: dm ? "#171C25" : "#EDF0F6", border: `1px solid ${dm ? "#2E3746" : "#D6DDE9"}` }}>
                           Opinion
                         </span>
                       )}
                       {article.republishedFrom && (() => {
-                        const style = { marginLeft: 8, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, color: dm ? "#C9C3BA" : "#5F5A54", background: dm ? "#2A2826" : "#F2F0EC", border: `1px solid ${dm ? "#45413C" : "#DEDAD3"}`, textDecoration: "none" };
+                        const style = { marginLeft: 8, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, color: dm ? "#C9C3BA" : "#5F5A54", background: dm ? "#1C1B19" : "#F2F0EC", border: `1px solid ${dm ? "#37342F" : "#DEDAD3"}`, textDecoration: "none" };
                         const text = `Republished from ${article.republishedFrom}`;
                         return article.republishedLink
                           ? <a href={article.republishedLink} target="_blank" rel="noopener" title={`Written by ${article.republishedFrom}. Open the original`} style={style}>{text}</a>
                           : <span title={`Written by ${article.republishedFrom}, carried by ${article.source}`} style={style}>{text}</span>;
                       })()}
                       {article.paywall && (
-                        <span title="This article needs a subscription" style={{ marginLeft: 8, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, color: dm ? "#E0B978" : "#8A5A12", background: dm ? "#3A2E1C" : "#F6ECD9", border: `1px solid ${dm ? "#5A4526" : "#E8D5B0"}` }}>
+                        <span title="This article needs a subscription" style={{ marginLeft: 8, fontSize: 12, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, color: dm ? "#E0B978" : "#8A5A12", background: dm ? "#261D10" : "#F6ECD9", border: `1px solid ${dm ? "#4A381E" : "#E8D5B0"}` }}>
                           Subscription
                         </span>
                       )}
@@ -2133,7 +2122,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                   <a href={article.link} target="_blank" rel="noopener" style={{ textDecoration: "none", color: "inherit", flex: 1, display: "flex", flexDirection: "column" }}>
                     <h3 style={{ fontFamily: "'Georgia', serif", fontSize: 17, fontWeight: 600, lineHeight: 1.4, marginBottom: 8, color: t.title, letterSpacing: "-0.3px" }}>{article.title}</h3>
                     <p style={{ fontSize: 14, lineHeight: 1.65, color: t.desc, flex: 1, marginBottom: 14 }}>{article.description}</p>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${dm ? "#333" : "#F0EDE8"}`, paddingTop: 14, marginTop: "auto" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${dm ? "#2A2A2A" : "#F0EDE8"}`, paddingTop: 14, marginTop: "auto" }}>
                       <span style={{ fontSize: 12, color: t.textMuted }}>{timeAgo(article.pubDate, renderNow)}</span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: dm ? "#7FD3A8" : "#2D6A4F", display: "flex", alignItems: "center", gap: 4, letterSpacing: "0.2px" }}>
                         Read<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
@@ -2214,7 +2203,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
 
       {/* "Link copied", after sharing where there's no share menu */}
       <div role="status" aria-live="polite" style={{ position: "fixed", left: "50%", bottom: "max(24px, env(safe-area-inset-bottom))", transform: "translateX(-50%)", zIndex: 60, pointerEvents: "none" }}>
-        {toast && <span style={{ display: "inline-block", padding: "10px 18px", borderRadius: 20, fontSize: 14, fontWeight: 500, background: dm ? "#F0EDE8" : "#1A1A1A", color: dm ? "#1A1A1A" : "#FFF", boxShadow: "0 6px 20px rgba(0,0,0,0.25)" }}>{toast}</span>}
+        {toast && <span style={{ display: "inline-block", padding: "10px 18px", borderRadius: 20, fontSize: 14, fontWeight: 500, background: dm ? "#E8E4DE" : "#1A1A1A", color: dm ? "#1A1A1A" : "#FFF", boxShadow: "0 6px 20px rgba(0,0,0,0.25)" }}>{toast}</span>}
       </div>
 
       {/* ===== FOOTER ===== */}
@@ -2224,7 +2213,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5" /><polyline points="5 12 12 5 19 12" /></svg>
         </button>
       )}
-      <footer style={{ borderTop: `1px solid ${dm ? "#2A2A2A" : "#E8E5E0"}`, padding: "36px 24px", textAlign: "center", background: t.headerBg }}>
+      <footer style={{ borderTop: `1px solid ${dm ? "#1F1F1F" : "#E8E5E0"}`, padding: "36px 24px", textAlign: "center", background: t.headerBg }}>
         <p style={{ fontSize: 12, color: t.textMuted, maxWidth: 560, margin: "0 auto 12px", lineHeight: 1.7, letterSpacing: "0.1px" }}>
           Debrief.TO gathers headlines from independent and local newsrooms and links straight back to them.
           All content belongs to the newsroom that reported it — click through to read it there, and subscribe if you can.
