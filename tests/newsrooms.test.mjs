@@ -278,6 +278,10 @@ test("the newest pick is featured in the main feed for its first 7 days as a pic
   // The latest batch, and in it the most recently published
   assert.equal(featuredPick(now, list)?.url, "batch-b");
   assert.equal(featuredPick(now + 6 * day, list)?.url, "batch-b");
+  // unless another of the batch is marked to be the one; a later batch still comes first
+  const chosen = [{ ...list[1], featured: true }, list[2]];
+  assert.equal(featuredPick(now, chosen)?.url, "batch-a");
+  assert.equal(featuredPick(now + 2 * day, [...chosen, { url: "next", published: "2026-12-20T09:00:00Z", added: "2026-12-23" }])?.url, "next");
   // After a week as a pick, nothing is featured
   assert.equal(featuredPick(now + 8 * day, list), null);
   // Without an added date it counts from publication
