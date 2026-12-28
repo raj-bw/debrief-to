@@ -9,6 +9,7 @@ import { councilPortal } from "./lib/councils";
 import { TORONTO_PORTAL } from "./lib/toronto-council";
 import { FEEDBACK_URL } from "./lib/links";
 import { storyId, viewPath, storyPath, shownTabs, STORY_ID } from "./lib/share";
+import { clearSavedFilters, HOME_TIME } from "./lib/saved-filters";
 
 /* The newsrooms Debrief.TO carries. This list is the credit roll on the About
    page — it is no longer what drives the filters, because categories now
@@ -97,6 +98,7 @@ const TIME_OPTIONS = ["Today", "This Week", "This Month"];
 // What each view asks the server for. The server reaches into the archive for
 // anything longer than a day.
 const RANGE_FOR = { "Today": "today", "This Week": "week", "This Month": "month" };
+const RANGE_ORDER = ["today", "week", "month"];   // each holds the one before it
 
 // Helper: get a visible tint for category pill backgrounds
 // Dark source colours like #0F2E4A need stronger opacity to show up
@@ -185,13 +187,12 @@ function groupByDate(articles) {
     .map(([dateKey, arts]) => ({ label: formatDateHeading(dateKey), articles: arts }));
 }
 
-/* ---- Header pieces shared by the feed, Saved and About pages ----
-   Keeping one component means the three capsules land in exactly the same
-   place on every page, so the button you clicked is the button you click
-   again to come back. ---- */
+/* ---- Header pieces ----
+   One header for the feed, Editor's Picks, Saved and About (see <header> in
+   Home): nothing in it moves or changes size from one to the next, and all of
+   it works on each. On December 28, 2026 Saved and About still had their own,
+   with a smaller logo and no second row, and the page jumped. ---- */
 
-// Left block: the wordmark. Fixed width so the capsules never shift sideways
-// between pages, whatever size the wordmark is.
 /* When the council calendar was read, in Toronto time: "Checked 11:42 p.m.",
    or "Checked Thu 11:42 p.m." if that was on an earlier day. */
 function checkedNote(iso) {
@@ -203,58 +204,34 @@ function checkedNote(iso) {
   return `Checked ${when}${when.endsWith(".") ? "" : "."}`;
 }
 
-function Wordmark({ dm, size = 28, tagline = true, onClick }) {
-  /* On the feed the logo is the page's heading. On the Saved and About pages
-     it is also the way back, a button, and a button may only hold plain
-     text, so there the heading goes around the button and the logo inside
-     is drawn with spans. */
-  const mark = (size, tagline, inButton) => {
-    const Name = inButton ? "span" : "h1";
-    const Line = inButton ? "span" : "p";
-    return (
-      <>
-        <Name style={{ display: "block", fontFamily: "'Georgia', serif", fontSize: size, fontWeight: 700, letterSpacing: "-0.5px", lineHeight: 1, margin: 0 }}>
+// The logo: the page's heading, and the way back to the front page
+function Wordmark({ dm, onClick }) {
+  return (
+    <h1 style={{ flex: "0 0 auto", display: "flex", margin: 0, fontSize: "inherit", fontWeight: "inherit" }}>
+      <button onClick={onClick}
+        style={{ display: "block", textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit", color: "inherit" }}>
+        <span style={{ display: "block", fontFamily: "'Georgia', serif", fontSize: 28, fontWeight: 700, letterSpacing: "-0.5px", lineHeight: 1 }}>
           {/* The brand green is too dark to read on the dark header (2.6:1), so
               dark mode uses a lighter green from the same family (6.2:1). */}
           <span style={{ color: dm ? "#4CAF83" : "#2D6A4F" }}>Debrief</span>
           <span style={{ color: dm ? "#DEDAD4" : "#2C2C2C" }}>.TO</span>
-        </Name>
-        {tagline && <Line style={{ display: "block", fontSize: 12, color: dm ? "#C8C4BE" : "#000", marginTop: 4, fontWeight: 400 }}>Local news, in one place</Line>}
-      </>
-    );
-  };
-  /* The box is exactly as wide as the logo, so the capsules beside it sit with
-     even space on both sides. The Saved and About pages show a smaller logo;
-     an invisible copy of the full-size one keeps their box the same width as
-     the feed's, so the capsules stay in the same spot on every page, whatever
-     font the reader's device draws the logo in. */
-  const compact = size !== 28 || !tagline;
-  const box = { flex: "0 0 auto", display: "grid", textAlign: "left" };
-  const Wrap = onClick ? "span" : "div";
-  const inner = (
-    <>
-      <Wrap style={{ gridArea: "1 / 1", alignSelf: "center", display: "block" }}>{mark(size, tagline, !!onClick)}</Wrap>
-      {compact && <Wrap aria-hidden="true" style={{ gridArea: "1 / 1", visibility: "hidden", height: 0, overflow: "hidden", display: "block" }}>{mark(28, true, true)}</Wrap>}
-    </>
-  );
-  if (!onClick) return <div style={box}>{inner}</div>;
-  return (
-    <h1 style={{ flex: "0 0 auto", display: "flex", margin: 0, fontSize: "inherit", fontWeight: "inherit" }}>
-      <button onClick={onClick} aria-label="Debrief.TO, back to the feed" style={{ ...box, background: "none", border: "none", padding: "6px 0", cursor: "pointer", font: "inherit", color: "inherit" }}>
-        {inner}
+        </span>
+        <span style={{ display: "block", fontSize: 12, color: dm ? "#C8C4BE" : "#000", marginTop: 4, fontWeight: 400 }}>Local news, in one place</span>
+        <span className="sr-only">. Home page</span>
       </button>
     </h1>
   );
 }
 
 // The three capsules. On the Saved and About pages the matching capsule is
-// filled in and shows an x — clicking it takes you back to the feed.
+// filled in and shows an x — clicking it takes you back to the feed. It keeps
+// its size when filled (same weight, same count), so its neighbours stay put.
 function NavCapsules({ dm, page, savedCount, onToggleDark, onGo }) {
   // All three share one size: a common minimum width, centred content. On the
   // narrowest phones the minimum eases off so the row still fits.
   const base = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: "min(96px, 27vw)", gap: 6, padding: "12px 14px", borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", whiteSpace: "nowrap" };
   const X = () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
   );
   const savedOpen = page === "bookmarks";
   const aboutOpen = page === "about";
@@ -270,18 +247,18 @@ function NavCapsules({ dm, page, savedCount, onToggleDark, onGo }) {
       </button>
 
       <button onClick={() => onGo(savedOpen ? "feed" : "bookmarks")} aria-pressed={savedOpen}
-        aria-label={savedOpen ? "Close saved articles and go back to the feed" : undefined}
-        style={{ ...base, fontWeight: savedOpen ? 600 : 500, background: savedOpen ? "#C0354A" : "transparent", border: `1.5px solid ${savedOpen ? "#C0354A" : (dm ? "#4A2634" : "#E8D0D6")}`, color: savedOpen ? "#FFF" : (dm ? "#F2788C" : "#C0354A") }}>
+        aria-label={savedOpen ? `Saved ${savedCount || ""}, close and go back to the feed` : undefined}
+        style={{ ...base, background: savedOpen ? "#C0354A" : "transparent", border: `1.5px solid ${savedOpen ? "#C0354A" : (dm ? "#4A2634" : "#E8D0D6")}`, color: savedOpen ? "#FFF" : (dm ? "#F2788C" : "#C0354A") }}>
         {savedOpen ? <X /> : <svg width="15" height="15" viewBox="0 0 24 24" fill="#E63956" stroke="#2B2D5B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>}
         <span className="nav-label">Saved</span>{" "}
-        {savedCount > 0 && !savedOpen && (
-          <span className="saved-count" style={{ fontSize: 12, fontWeight: 700, background: "#C0354A", color: "#FFF", padding: "1px 6px", borderRadius: 9, lineHeight: "17px" }}>{savedCount}</span>
+        {savedCount > 0 && (
+          <span className="saved-count" style={{ fontSize: 12, fontWeight: 700, background: savedOpen ? "#FFF" : "#C0354A", color: savedOpen ? "#C0354A" : "#FFF", padding: "1px 6px", borderRadius: 9, lineHeight: "17px" }}>{savedCount}</span>
         )}
       </button>
 
       <button onClick={() => onGo(aboutOpen ? "feed" : "about")} aria-pressed={aboutOpen}
         aria-label={aboutOpen ? "Close About and go back to the feed" : "Open About"}
-        style={{ ...base, fontWeight: aboutOpen ? 600 : 500, background: aboutOpen ? "#2D6A4F" : "transparent", border: `1.5px solid ${aboutOpen ? "#2D6A4F" : (dm ? "#2E5A47" : "#CDE3D7")}`, color: aboutOpen ? "#FFF" : (dm ? "#7FD3A8" : "#2D6A4F") }}>
+        style={{ ...base, background: aboutOpen ? "#2D6A4F" : "transparent", border: `1.5px solid ${aboutOpen ? "#2D6A4F" : (dm ? "#2E5A47" : "#CDE3D7")}`, color: aboutOpen ? "#FFF" : (dm ? "#7FD3A8" : "#2D6A4F") }}>
         {aboutOpen ? <X /> : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>}
         <span className="nav-label">About</span>
       </button>
@@ -556,7 +533,7 @@ function InstallSheet({ dm, onClose }) {
    The site argues that opaque algorithms decide too much of what people see.
    Publishing our own rules is the consistent thing to do — and it is a
    promise we can be held to. ---- */
-function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel, localFeeds = [] }) {
+function AboutPage({ darkMode, homeLabel, localFeeds = [] }) {
   const dm = darkMode;
   const c = {
     bg: dm ? "#0B0B0B" : "#FAF8F5",
@@ -630,21 +607,7 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
   const newsroomCount = localNewsrooms().length;
 
   return (
-    <div style={{ fontFamily: "inherit", minHeight: "100vh", background: c.bg, color: c.text }}>
-      <header style={{ background: dm ? "#101010" : "#FFF", borderBottom: `1px solid ${dm ? "#1F1F1F" : "#E8E5E0"}`, zIndex: 100 }}>
-        <div className="page-width" style={{ padding: "20px clamp(16px, 4vw, 24px) 16px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
-          <Wordmark dm={dm} size={22} tagline={false} onClick={onBack} />
-          <NavCapsules dm={dm} page="about" savedCount={savedCount} onToggleDark={onToggleDark} onGo={onGo} />
-          <div className="page-title" style={{ flex: "0 1 480px", minWidth: "min(240px, 100%)", display: "flex", alignItems: "center", justifyContent: "flex-end", order: 3 }}>
-            <h2 style={{ fontFamily: "'Georgia', serif", fontSize: 22, fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: 10, color: c.title }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={c.accent} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-              About
-            </h2>
-          </div>
-        </div>
-      </header>
-
-      <main style={{ maxWidth: 760, margin: "0 auto", padding: "44px clamp(16px, 4vw, 24px) 96px" }}>
+    <main style={{ maxWidth: 760, margin: "0 auto", padding: "44px clamp(16px, 4vw, 24px) 96px", minHeight: "100vh", color: c.text }}>
 
         <section>
           <H2>About Debrief.TO</H2>
@@ -851,29 +814,18 @@ function AboutPage({ onBack, darkMode, onToggleDark, onGo, savedCount, homeLabel
           </p>
         </section>
 
-      </main>
-    </div>
+    </main>
   );
 }
-function BookmarksPage({ bookmarks, onBack, onRemove, darkMode, onToggleDark, onGo }) {
+function BookmarksPage({ bookmarks, onRemove, darkMode }) {
   const dm = darkMode;
   const grouped = groupByDate(bookmarks);
   return (
-    <div style={{ fontFamily: "inherit", minHeight: "100vh", background: dm ? "#0B0B0B" : "#FAF8F5", color: dm ? "#DEDAD4" : "#2C2C2C" }}>
-      <header style={{ background: dm ? "#101010" : "#FFF", borderBottom: `1px solid ${dm ? "#1F1F1F" : "#E8E5E0"}`, zIndex: 100 }}>
-        <div className="page-width" style={{ padding: "20px clamp(16px, 4vw, 24px) 16px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
-          <Wordmark dm={dm} size={22} tagline={false} onClick={onBack} />
-          <NavCapsules dm={dm} page="bookmarks" savedCount={bookmarks.length} onToggleDark={onToggleDark} onGo={onGo} />
-          <div style={{ flex: "0 1 480px", minWidth: "min(240px, 100%)", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, order: 3 }}>
-            <h2 style={{ fontFamily: "'Georgia', serif", fontSize: 22, fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: 10, color: dm ? "#DEDAD4" : "#2C2C2C" }}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="#E63956" stroke="#2B2D5B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-              Saved Articles
-            </h2>
-            <span style={{ fontSize: 13, color: dm ? "#9A958E" : "#6B665F" }}>{bookmarks.length} saved</span>
-          </div>
+    <main style={{ maxWidth: 900, margin: "0 auto", padding: "32px clamp(16px, 4vw, 24px) 64px", minHeight: "100vh", color: dm ? "#DEDAD4" : "#2C2C2C" }}>
+        <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "2px 12px", margin: "0 0 24px" }}>
+          <h2 style={{ fontFamily: "'Georgia', serif", fontSize: "clamp(22px, 4.6vw, 26px)", fontWeight: 700, lineHeight: 1.25, margin: 0, color: dm ? "#E8E4DE" : "#1A1A1A" }}>Saved Articles</h2>
+          <span style={{ fontSize: 13, color: dm ? "#9A958E" : "#6B665F" }}>{bookmarks.length} saved</span>
         </div>
-      </header>
-      <main style={{ maxWidth: 900, margin: "0 auto", padding: "32px clamp(16px, 4vw, 24px) 64px" }}>
         {bookmarks.length === 0 ? (
           <div style={{ textAlign: "center", padding: "80px 24px", background: dm ? "#1F1F1F" : "#FFF", borderRadius: 12, border: `1px solid ${dm ? "#2C2C2C" : "#E8E5E0"}` }}>
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={dm ? "#3E3E3E" : "#D4D0CA"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 16 }}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
@@ -908,8 +860,7 @@ function BookmarksPage({ bookmarks, onBack, onRemove, darkMode, onToggleDark, on
             </div>
           ))
         )}
-      </main>
-    </div>
+    </main>
   );
 }
 
@@ -1174,6 +1125,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
     // the new town is home and selected
     if (pageTown && slug !== pageTown) router.push("/");
   };
+  const openPicker = () => { leaveView(); setShowPicker(true); };
   const skipTown = () => {
     try { localStorage.setItem("cp_townAsked", "1"); } catch {}
     setShowPicker(false);
@@ -1183,6 +1135,8 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const [feedError, setFeedError] = useState(null);
   const [fetchedAt, setFetchedAt] = useState(initialFeed?.fetchedAt || null);
   const [reloadKey, setReloadKey] = useState(0); // bump this to load the feed again
+  // The town and dates the stories held here were loaded for
+  const [loadedFor, setLoadedFor] = useState({ town: initialFeed?.town?.slug || null, range: initialFeed ? "week" : null });
   // The reader asked for the latest stories (the Updated button)
   const [refreshing, setRefreshing] = useState(false);
   const lastLoadedRef = useRef(0);
@@ -1223,6 +1177,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         const sorted = (data.articles || []).sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
         setArticles(sorted);
         setPartial(false);
+        setLoadedFor({ town: townSlug, range });
         setFetchedAt(data.fetchedAt || null);
         setArchiveInfo(data.archive || { enabled: false, days: 0 });
         setServerTown(data.town || null);
@@ -1297,6 +1252,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
       router.push("/");
       return;
     }
+    leaveView();
     setActiveCategories(next);
   };
   const toggleCategory = (catLabel) => {
@@ -1369,6 +1325,14 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const drawnCats = initialFeed?.chip ? [initialFeed.chip] : [];
   const onDrawnView = activeCategories.length === drawnCats.length && activeCategories.every((c) => drawnCats.includes(c))
     && timeFilter === "This Week" && !searchQuery && !sharedStory && resolveTown(townSlug).slug === initialFeed?.town?.slug;
+  /* Going to a longer range (This Week to This Month) or another town, the
+     stories already here stay up until the new ones arrive. They are only
+     part of what was asked for, so the page says it is still loading, and
+     says so if the rest never comes: until December 28, 2026 it called the
+     week's 67 Canada stories "this month", and stayed there without a word
+     when the month's failed to load. */
+  const onlySome = hydrated && articles.length > 0 && (loadedFor.town !== townSlug || RANGE_ORDER.indexOf(range) > RANGE_ORDER.indexOf(loadedFor.range));
+  const waiting = onlySome && !feedError;
   const showLoading = loading || (partial && !onDrawnView && !feedError);
 
   /* "Now", for the page's first frame: the moment the server drew it, so the
@@ -1485,6 +1449,29 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
       applyView("feed");
     }
   };
+  /* The header is the same on every view, and works on each: a date, a
+     source, a filter's x or (from Saved and About) the search box opens the
+     feed with that choice, from its top. */
+  const onFeed = page === "feed" && !showPicks;
+  const leaveView = () => {
+    if (onFeed) return;
+    feedScrollRef.current = 0;
+    goToFeed();
+  };
+  // The logo: the front page, every place and topic, Today (saved-filters.js)
+  const goHome = () => {
+    clearSavedFilters();
+    visitingRef.current = false;
+    if (pageTown) { router.push("/"); return; }
+    setActiveCategories([]);
+    setTimeFilter(HOME_TIME);
+    setSearchQuery("");
+    setSharedStory(null);
+    if (!onFeed) { leaveView(); return; }
+    // A shared link's ?show= or ?story= goes from the address too
+    window.history.replaceState({ ...window.history.state, debriefDepth: 0 }, "", base);
+    window.scrollTo(0, 0);
+  };
   // The capsules name pages the way the old code did: "feed", "bookmarks", "about"
   const onGo = (p) => (p === "feed" ? goToFeed() : goTo(p === "bookmarks" ? "saved" : p));
   useEffect(() => {
@@ -1517,26 +1504,6 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
     restoreFeedScrollRef.current = false;
     requestAnimationFrame(() => window.scrollTo(0, feedScrollRef.current));
   }, [page, showPicks]);
-
-  // Full-page views. These early returns must come AFTER every hook above so
-  // the hook order stays identical on every render (Rules of Hooks).
-  if (page === "bookmarks") {
-    return (
-      <>
-        <SiteIcons dark={darkMode} town={townChosen ? townSlug : null} />
-        <BookmarksPage bookmarks={bookmarks} onBack={goToFeed} onRemove={toggleBookmark} darkMode={darkMode} onToggleDark={() => setDarkMode(!darkMode)} onGo={onGo} />
-      </>
-    );
-  }
-
-  if (page === "about") {
-    return (
-      <>
-        <SiteIcons dark={darkMode} town={townChosen ? townSlug : null} />
-        <AboutPage onBack={goToFeed} darkMode={darkMode} onToggleDark={() => setDarkMode(!darkMode)} onGo={onGo} savedCount={bookmarks.length} homeLabel={homeChip} localFeeds={localGuess.feeds} />
-      </>
-    );
-  }
 
   const dm = darkMode;
   const t = {
@@ -1666,7 +1633,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   return (
     <div style={{ fontFamily: "inherit", minHeight: "100vh", background: t.bg, color: t.text }}>
       <SiteIcons dark={darkMode} town={townChosen ? townSlug : null} />
-      {showPicker && <TownPicker dm={dm} onPick={chooseTown} onSkip={skipTown} />}
+      {showPicker && page === "feed" && <TownPicker dm={dm} onPick={chooseTown} onSkip={skipTown} />}
       {showInstallSheet && <InstallSheet dm={dm} onClose={() => setShowInstallSheet(false)} />}
       {/* ===== HEADER ===== */}
       <header style={{ background: t.headerBg, borderBottom: `1px solid ${dm ? "#1F1F1F" : "#E8E5E0"}`, zIndex: 100 }}>
@@ -1675,8 +1642,8 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           {/* Top row: wordmark - capsules - search. The capsules sit in the middle
               with even space on both sides, and in the same spot on every page. */}
           <div className="header-top" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 14 }}>
-            <Wordmark dm={dm} />
-            <NavCapsules dm={dm} page="feed" savedCount={bookmarks.length} onToggleDark={() => setDarkMode(!dm)} onGo={onGo} />
+            <Wordmark dm={dm} onClick={goHome} />
+            <NavCapsules dm={dm} page={page} savedCount={bookmarks.length} onToggleDark={() => setDarkMode(!dm)} onGo={onGo} />
             <div className="header-search" style={{ flex: "0 1 480px", minWidth: "min(240px, 100%)", display: "flex", justifyContent: "flex-end", order: 3 }}>
               <div style={{ position: "relative", width: "100%", maxWidth: 480 }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={t.textMuted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }}>
@@ -1688,7 +1655,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                   placeholder="Search articles..."
                   aria-label="Search articles"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { if (page !== "feed") leaveView(); setSearchQuery(e.target.value); }}
                 />
               </div>
             </div>
@@ -1707,12 +1674,13 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
 
             <div className="filter-divider" style={{ width: 1, height: 22, background: dm ? t.desc : t.border, margin: "0 4px" }} />
 
-            {/* Editor's Picks ignores the date filter, so the buttons dim and
-                switch off while it is open */}
+            {/* Filled in on the feed only: Editor's Picks, Saved and About
+                aren't filtered by date. There the choice is only bolder, so
+                the button keeps its width, and any of them opens the feed. */}
             {TIME_OPTIONS.map((opt) => {
-              const isActive = timeFilter === opt;
+              const chosen = timeFilter === opt, isActive = chosen && onFeed;
               return (
-                <button key={opt} onClick={() => setTimeFilter(opt)} disabled={showPicks} title={showPicks ? "Editor's Picks isn't filtered by date" : undefined} style={{ opacity: showPicks ? 0.35 : 1, padding: "11px clamp(9px, 2.6vw, 16px)", borderRadius: 24, fontSize: "clamp(13px, 3.4vw, 15px)", fontWeight: isActive ? 600 : 400, fontFamily: "inherit", cursor: showPicks ? "default" : "pointer", transition: "all 0.15s ease", whiteSpace: "nowrap", background: isActive ? "#2D6A4F" : "transparent", color: isActive ? "#FFF" : (dm ? t.desc : t.textSec), border: isActive ? "1.5px solid #2D6A4F" : "1.5px solid transparent" }}>
+                <button key={opt} onClick={() => { leaveView(); setTimeFilter(opt); }} aria-pressed={isActive} style={{ padding: "11px clamp(9px, 2.6vw, 16px)", borderRadius: 24, fontSize: "clamp(13px, 3.4vw, 15px)", fontWeight: chosen ? 600 : 400, fontFamily: "inherit", cursor: "pointer", transition: "all 0.15s ease", whiteSpace: "nowrap", background: isActive ? "#2D6A4F" : "transparent", color: isActive ? "#FFF" : (dm ? t.desc : t.textSec), border: isActive ? "1.5px solid #2D6A4F" : "1.5px solid transparent" }}>
                   {opt.startsWith("This ") ? (<><span className="time-prefix">This </span>{opt.slice(5)}</>) : opt}
                 </button>
               );
@@ -1771,7 +1739,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                   control off, and the reader would be stuck with a town they
                   can't change. So it stands on its own instead. */}
               {!homeChip && (
-                <button onClick={() => setShowPicker(true)}
+                <button onClick={openPicker}
                   aria-label="Set your town"
                   style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600,
                     background: dm ? "#261D10" : "#F6ECD9",
@@ -1790,7 +1758,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                   <React.Fragment key={cat.label}>
                     {showDivider && <div className="cat-divider" style={{ width: 1.5, height: 26, background: dm ? t.desc : t.border, margin: "0 6px", borderRadius: 1 }} />}
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <button onClick={() => toggleCategory(cat.label)} aria-pressed={isActive} className="cat-chip" style={{ padding: "10px 14px", borderRadius: 22, fontSize: 15, whiteSpace: "nowrap", fontFamily: "inherit", cursor: "pointer", transition: "all 0.15s ease", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, lineHeight: 1, fontWeight: isActive ? 600 : 500,
+                      <button onClick={() => (isActive && !onFeed ? leaveView() : toggleCategory(cat.label))} aria-pressed={isActive} className="cat-chip" style={{ padding: "10px 14px", borderRadius: 22, fontSize: 15, whiteSpace: "nowrap", fontFamily: "inherit", cursor: "pointer", transition: "all 0.15s ease", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, lineHeight: 1, fontWeight: isActive ? 600 : 500,
                         background: isActive ? (dm ? cat.color : getCatTint(cat.color, 0.12)) : "transparent",
                         color: isActive ? (dm ? "#FFF" : readableInk(cat.color, 0.12)) : (dm ? "#D0CCC6" : t.textSec),
                         border: `1.5px solid ${isActive ? (dm ? cat.color : getCatTint(cat.color, 0.3)) : (dm ? "#3C3C3C" : t.border)}` }}>
@@ -1801,7 +1769,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
                       {/* The local tab is the only one that can be changed — this is
                           where a reader swaps Newmarket for their own town. */}
                       {cat.home && (
-                        <button onClick={() => setShowPicker(true)} title="Change your town" className="change-town"
+                        <button onClick={openPicker} title="Change your town" className="change-town"
                           aria-label={`Change your town, currently ${homeChip}`}
                           /* Amber, so it reads as an action rather than as one more
                              category to filter by. It borrows the same warm palette
@@ -1827,6 +1795,12 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         </div>
       </header>
 
+      {page === "about" ? (
+        <AboutPage darkMode={dm} homeLabel={homeChip} localFeeds={localGuess.feeds} />
+      ) : page === "bookmarks" ? (
+        <BookmarksPage bookmarks={bookmarks} onRemove={toggleBookmark} darkMode={dm} />
+      ) : (
+      <>
       {/* ===== MAIN CONTENT ===== */}
       {/* At least a screen tall, so the footer starts below the fold: while
           the stories load, the short loading cards left the footer on screen,
@@ -1841,8 +1815,8 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
             filtered by place, so it doesn't name one. */}
         <div style={{ marginBottom: 20, fontSize: 13, color: t.textSec, fontWeight: 400, letterSpacing: "0.2px", textTransform: "none", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px" }}>
           <span>
-            {!showPicks && showLoading
-              ? "Loading stories…"
+            {!showPicks && (showLoading || waiting)
+              ? (waiting ? `Loading ${timeFilter.toLowerCase()}’s stories…` : "Loading stories…")
               : <>Showing {visibleArticles.length}{hasMore ? ` of ${filtered.length}` : ""} {showPicks ? "pick" : "article"}{filtered.length !== 1 ? "s" : ""} {"·"} {showPicks ? PICKS_LABEL : showingFallback ? "most recent" : timeFilter.toLowerCase()}
                 {!showPicks && activeCats.length > 0 && ` · ${activeCats.join(", ")}`}</>}
           </span>
@@ -1982,7 +1956,17 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           ));
         })()}
 
-        {showLoading && !showPicks ? (
+        {/* Part of the stories, and the rest didn't come */}
+        {(onlySome || partial) && feedError && articles.length > 0 && !showPicks && (
+          <div role="alert" style={{ marginBottom: 20, padding: "12px 16px", borderRadius: 10, fontSize: 14, lineHeight: 1.5, background: dm ? "#261D10" : "#F6ECD9", border: `1px solid ${dm ? "#4A381E" : "#E8D5B0"}`, color: t.text, display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 14px" }}>
+            <span style={{ flex: "1 1 240px" }}>Some of {timeFilter.toLowerCase()}&rsquo;s stories are missing here. {feedError}</span>
+            <button onClick={() => setReloadKey((k) => k + 1)} style={{ padding: "8px 16px", borderRadius: 20, fontSize: 14, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", background: "#2D6A4F", color: "#FFF", border: "none" }}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {(showLoading || (waiting && filtered.length === 0)) && !showPicks ? (
           <div style={gridStyle}>
             {[...Array(6)].map((_, i) => (
               <div key={i} style={{ background: t.cardBg, border: `1px solid ${t.cardBorder}`, borderRadius: 10, overflow: "hidden" }}>
@@ -2170,11 +2154,11 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
               Show {Math.min(PAGE_SIZE, filtered.length - visibleCount)} more stories
             </button>
             <span style={{ fontSize: 13, color: t.textMuted }}>
-              Showing {visibleCount} of {filtered.length}
+              {waiting && !showPicks ? "Loading more…" : `Showing ${visibleCount} of ${filtered.length}`}
             </span>
           </div>
         )}
-        {!showLoading && !hasMore && filtered.length > PAGE_SIZE && (
+        {!showLoading && !waiting && !hasMore && filtered.length > PAGE_SIZE && (
           <div style={{ display: "flex", justifyContent: "center", padding: "24px 0" }}>
             <span style={{ fontSize: 13, color: t.textMuted }}>You&apos;re all caught up ✓</span>
           </div>
@@ -2236,6 +2220,8 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           )}
         </div>
       </footer>
+      </>
+      )}
     </div>
   );
 }

@@ -64,8 +64,6 @@ body {
   .pill-divider { display: none; }
   .clear-one { display: none !important; }
   .feed-main { padding-top: 18px !important; }
-  /* About's own heading says "About Debrief.TO" just below */
-  .page-title { display: none !important; }
   /* Town picker: the newsroom goes under the town, not squeezed beside it */
   .town-row { flex-direction: column; align-items: flex-start !important; gap: 2px !important; }
   .town-row-source { text-align: left !important; max-width: none !important; flex-shrink: 1 !important; }
@@ -129,6 +127,10 @@ body {
 @media (min-width: 1600px) {
   .page-width { max-width: 1480px; }
 }
+
+/* Room for the scrollbar even on a page too short to have one (Saved, with a
+   story or two), or the header sits 8px further right there */
+html { scrollbar-gutter: stable; }
 
 /* A story picture that doesn't load leaves its card without one, rather than
    with a broken-picture icon (data-broken is set in app/layout.js) */
