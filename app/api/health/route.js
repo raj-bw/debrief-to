@@ -5,6 +5,7 @@ import { tidyArchive } from "../../lib/tidy";
 import { fetchItems, lineOf } from "../../lib/fetch-feed";
 import { archiveStats, takeTurn, getState, setState } from "../../lib/archive";
 import { republishedFrom } from "../../lib/republished";
+import { creditedToAgency } from "../../lib/agency";
 import { buildArticles } from "../../lib/articles";
 import { auditArchive, limitsReport } from "../../lib/audit";
 import { checkPictures } from "../../lib/picture-check";
@@ -46,6 +47,8 @@ async function check(feed) {
        with 30 items and still give readers nothing. */
     const kept = buildArticles(asSource(feed), items, { limit: 60 });
     const keptNewest = kept.map((a) => a.pubDate).sort().pop() || null;
+    // Stories credited to a news agency: which readers get, and which not
+    const wire = items.filter(creditedToAgency), stays = new Set(kept.map((a) => a.link));
     return {
       name: feed.name, ok: true, url, items: items.length, newest, door,
       kept: kept.length,
@@ -53,6 +56,7 @@ async function check(feed) {
       // "honest" means the first attempt was refused and the plain-named
       // retry got through: the Cloudflare question, answered per feed.
       via,
+      ...(wire.length ? { agency: { kept: wire.filter((it) => stays.has(it.link)).map((it) => it.title), out: wire.filter((it) => !stays.has(it.link)).map((it) => it.title) } } : {}),
       // Answered, but the category filter kept nothing: what it did carry.
       ...(filteredFrom ? { filteredFrom, categoriesSeen } : {}),
       // A feed that still answers but stopped publishing months ago is its
@@ -96,13 +100,16 @@ export async function GET(request) {
     return Response.json(last || { ok: false, error: "No feed check saved yet." }, { headers: { "Cache-Control": "no-store" } });
   }
 
-  /* ?sample=Be Giant shows what one newsroom's feed actually carries for
-     its first stories: byline, categories, any credit line, and the
-     "Republished from" label we'd give each. Read-only, one feed. */
-  const sample = (searchParams.get("sample") || "").trim().toLowerCase();
-  if (sample) {
-    const feed = [...SOURCES, ...publisherFeeds()].find((f) => f.name.toLowerCase().includes(sample));
-    if (!feed) return Response.json({ ok: false, error: "No newsroom by that name." }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  /* ?sample=Be Giant shows what a newsroom's feed actually carries for its
+     first stories: byline, categories, any credit line, the "Republished
+     from" label we'd give each, and whether readers get it. &n=60 for more
+     of them, &raw=1 for every field the feed sent, and up to eight newsrooms
+     at once with a | between them. Read-only. */
+  const wanted = (searchParams.get("sample") || "").toLowerCase().split("|").map((s) => s.trim()).filter(Boolean).slice(0, 8);
+  if (wanted.length) {
+    const known = [...SOURCES, ...publisherFeeds()];
+    const feeds = wanted.map((name) => known.find((f) => f.name.toLowerCase().includes(name)));
+    if (!feeds.some(Boolean)) return Response.json({ ok: false, error: "No newsroom by that name." }, { status: 404, headers: { "Cache-Control": "no-store" } });
     const secret = process.env.CRON_SECRET;
     const trusted = secret && request.headers.get("authorization") === `Bearer ${secret}`;
     if (!trusted && !(await takeTurn("health", HEALTH_GAP_MS))) {
@@ -110,25 +117,28 @@ export async function GET(request) {
         { status: 429, headers: { "Retry-After": String(HEALTH_GAP_MS / 1000), "Cache-Control": "no-store" } });
     }
     const plain = (h) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    try {
+    const look = async (feed, i) => {
+      if (!feed) return { asked: wanted[i], ok: false, error: "No newsroom by that name." };
       const { items, url } = await fetchItems(feed, { fresh: true, patient: true });
       const src = asSource(feed);
-      return Response.json({
+      const kept = new Set(buildArticles(src, items, { limit: 60 }).map((a) => a.link));
+      return {
         name: feed.name, url, items: items.length,
         first: items.slice(0, Number(searchParams.get("n") || 6)).map((it) => {
           const text = plain(it.contentEncoded || it.content || it.description);
           return {
             title: it.title, link: it.link, date: it.isoDate || it.pubDate || null,
             creator: it.creator || null, author: it.author || null, categories: it.categories || [],
-            republishedFrom: republishedFrom(src, it),
+            republishedFrom: republishedFrom(src, it), kept: kept.has(it.link),
             credits: [...text.matchAll(/[^.]{0,80}\b(originally|republished|first (?:published|appeared)|courtesy of|be giant)\b[^.]{0,80}/gi)].map((m) => m[0].trim()).slice(0, 3),
             textEnd: text.slice(-200),
+            ...(searchParams.get("raw") === "1" ? { raw: Object.fromEntries(Object.entries(it).map(([k, v]) => [k, (typeof v === "string" ? v : JSON.stringify(v) || "").slice(0, 160)])) } : {}),
           };
         }),
-      }, { headers: { "Cache-Control": "no-store" } });
-    } catch (err) {
-      return Response.json({ name: feed.name, ok: false, error: err?.message || "failed" }, { headers: { "Cache-Control": "no-store" } });
-    }
+      };
+    };
+    const samples = await Promise.all(feeds.map((feed, i) => look(feed, i).catch((err) => ({ name: feed?.name, ok: false, error: err?.message || "failed" }))));
+    return Response.json(samples.length === 1 ? samples[0] : { samples }, { headers: { "Cache-Control": "no-store" } });
   }
 
   /* ?ownname=Walrus,Napanee Beaver asks up to six newsrooms once, under our
@@ -269,7 +279,7 @@ export async function GET(request) {
     notChecked: notChecked.map((r) => r.name),
     empty: empty.map((r) => ({ name: r.name, url: r.url, filteredFrom: r.filteredFrom, categoriesSeen: r.categoriesSeen })),
     stale: stale.map((r) => ({ name: r.name, daysSinceNewest: r.daysSinceNewest })),
-    answering: ok.map((r) => ({ name: r.name, items: r.items, kept: r.kept, daysSinceNewest: r.daysSinceNewest, keptDaysSinceNewest: r.keptDaysSinceNewest, via: r.via, ...(r.door === "api" ? { door: "api" } : {}) })),
+    answering: ok.map((r) => ({ name: r.name, items: r.items, kept: r.kept, daysSinceNewest: r.daysSinceNewest, keptDaysSinceNewest: r.keptDaysSinceNewest, via: r.via, ...(r.door === "api" ? { door: "api" } : {}), ...(r.agency ? { agency: r.agency } : {}) })),
     archive,
   };
   if (targets.length) await setState({ lastFeedCheck: { ...report, archive: undefined } }).catch(() => {});

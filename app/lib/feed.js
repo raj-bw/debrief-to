@@ -218,6 +218,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
     // Re-tag only stories filed under older rules (see TOPIC_RULES_VERSION).
     if (a.tv !== TOPIC_RULES_VERSION) r.topics = settleTopics(r, [...new Set([...(r.topics || []), ...topicsFor(r, null)])]);
     delete r.tv;
+    delete r.own;
     return r;
   };
   let older = stored.articles.filter((a) => !regionSet.has(a.bucket)).filter(stillWanted).map(retag);

@@ -1,7 +1,7 @@
 # Backlog
 
 Agreed with Raj, not started yet. Take an item off when it's done.
-Last updated December 23, 2026.
+Last updated December 29, 2026.
 
 ## Waiting on Raj
 
@@ -12,10 +12,7 @@ Last updated December 23, 2026.
 - **Account security.** Two-factor login on Porkbun, GitHub, Vercel, the Redis host and the email behind them; auto-renew and Domain Lock on at Porkbun; a rule for `main` in GitHub (pull requests and passing checks required); Dependabot alerts on (still off on December 22).
 - **The newest Editor's Pick in the main feed.** Live since pull request #53 (December 21) as a preview: keep it, or take it off?
 - **Newsrooms that show nothing, or will soon.** For each, remove it, email it, or keep it listed?
-  - The Walrus refuses us, on purpose, since October 6.
-  - The Napanee Beaver drops every connection, since October 16, though its website still publishes.
   - The Ottawa Citizen sends a block page instead of its feed, since December 5, and since December 22 often refuses us outright (403).
-  - The Bruce Peninsula Press refuses us (403).
   - The Orangeville Citizen: every feed address is "not found", December 17. Its new feed address is unknown.
   - Two Row Times: nothing new since November 18, on its website too.
 - **The cron-job.org token** needs renewing by November 2, 2027 (GitHub → Settings → Developer settings → Fine-grained tokens), and paste the new one into the cron-job.org job's Authorization header.
@@ -39,7 +36,7 @@ Last updated December 23, 2026.
 
 ## Watching
 
-- **Metroland/Torstar papers turned away with "too many requests"** (429), from Vercel and from GitHub's network alike. We ask each paper once per run, slowly, so this is their limit and not to be worked around. 75 towns depend on one of these papers for their own news; when it has nothing in the week, their tab shows the region's newsroom instead.
+- **Metroland/Torstar papers turned away with "too many requests"** (429). We ask each paper once per run, slowly, so this is their limit and not to be worked around. Asking again from GitHub's network stopped on December 29: in a month it had made stories arrive about 3 hours sooner (half of the Toronto Star's, 4 hours), and 8 in 10 of those requests were refused too. 75 towns depend on one of these papers for their own news; when it has nothing in the week, their tab shows the region's newsroom instead.
 - **The collector.** Runs hourly at :47 (cron-job.org) and :17 (GitHub's schedule, often late), each in two parts of four minutes, so every publication is reached. The nightly stats report lists failures.
 - **Database space: talk it over with Raj after December 4.** 80% of the free 30 MB on December 2, 77% (23.0 MB) on December 22. At 85% the oldest days start being trimmed early.
   - Since December 23, a daily tidy (app/lib/tidy.js) removes a newsroom's shelf a week after its towns leave collection, and stories over two weeks old that take more than 15 presses of "Show more" to reach in every tab (`MONTH_PRESSES`). `/api/health?tidy=1` says what it would remove now; `lastTidy` in the health report, what it last did.
@@ -49,7 +46,11 @@ Last updated December 23, 2026.
 
 ## Long-term plan
 
-- **Learn from other news aggregators.** Find out which there are and how they work, what their design looks like, and which features and ideas would suit Debrief.TO. Not started; no research done yet (added December 23, 2026).
+- **Ideas from other news aggregators.** Researched December 29, 2026; remind Raj once the changes of that day are live. In this order: who owns each newsroom, free and easy to find (Ground News charges for it; the About page already lists it), a "You're caught up" line at the end of Today (Kagi News), and links to Documenters Canada's meeting notes beside Toronto's council box, with their permission (it began with The Green Line). Not: bias scores, AI summaries, ranking.
+
+## Decided, so it isn't asked again
+
+- **Queen's Park Observer** isn't carried (December 29): 19 of its last 20 editions were for paying subscribers, at $56.50 a month.
 
 ## Later, not now
 

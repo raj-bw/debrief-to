@@ -63,7 +63,7 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
 1. **Collector** (`app/api/collect`) reads every newsroom's RSS feed (or WordPress API) and stores new stories in Redis. It runs whether or not anyone visits.
    - It runs every hour from GitHub Actions (`.github/workflows/archive-ping.yml`), started on time by a cron-job.org timer, plus once a day from Vercel Cron as a backup.
    - Each run comes in two parts (`?part=1&of=2`, then `part=2`), each with four minutes, so every newsroom is reached.
-   - Metroland/Torstar papers that refuse Vercel with "too many requests" are asked once more from GitHub's network (`scripts/second-network.mjs` → `app/api/deliver`).
+   - Metroland/Torstar papers often answer "too many requests". Each gets one more try after ten seconds, then is left until the next run; it is never asked from another network. The Torstar dailies are asked for their own sections, not for "news", which there is mostly news agency copy (`dailySections` in `app/lib/publishers.js`).
 2. **Readers** (`app/api/feed`) read from Redis, not from newsrooms. A town is collected while someone has read it in the last 30 days. At most 25 new towns join per hour. Crawlers don't add towns.
 3. **Cleanup.** Stories older than 31 days are removed daily. So are newsrooms nobody reads (a week after their towns leave collection) and stories more than 20 presses of "Show more" deep in This Month, once over two weeks old (`app/lib/tidy.js`; `/api/health?tidy=1` shows what would go). If storage passes 85% full, older days are trimmed early, never below 21 days.
 4. **Story matching** (`app/lib/cluster.js`). The same story from several newsrooms becomes one card. Headline and summary are compared together, and when a later story reports a death, an arrest, a verdict or a vote that the earlier one didn't, both keep a card. A copy republished days later is marked "Republished from" (`app/lib/republished.js`).
@@ -72,7 +72,8 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
    - `?limit=0`: archive summary only (asks no newsroom).
    - `?scope=standing`: the Toronto, Ontario and Canada sources.
    - `?towns=1&offset=0&limit=30`: town feeds, in pages. `&skip=blox` leaves out Metroland/Torstar.
-   - `?sample=<name>`: what one feed carries.
+   - `?sample=<name>`: what one feed carries, and what readers would get of it (`&n=60` for more stories, `&raw=1` for every field, `|` between names for several feeds).
+   - `?ownname=<name>,<name>`: whether a newsroom that refuses us answers when asked only as "DebriefTO".
    - `?last=1`: the last full check.
    - `?pictures=1`: whether each newsroom's picture server answers ours, tried on its newest three (`&town=newmarket` for that page's). CBC's never does, though its pictures load for readers.
    - `?limits=1`: every story the daily limits kept off Toronto's page in the last two weeks, by headline (`&town=newmarket` for another town's). The limits are in `app/lib/feed-caps.js`: 15 a day for a town's own newsroom, 8 for a Toronto one, 5 for the others (10 in their own tab, Ontario or Canada), and two crime items a day from a town's own newsrooms plus two from the rest. A story several newsrooms carried always stays.
@@ -96,7 +97,8 @@ The full list of newsrooms, and what's left out of the feed and why, are on the 
 | `app/lib/publishers.js`, `app/lib/towns.js` | Local newsrooms and the towns they serve |
 | `app/lib/communities.js`, `app/lib/hamlets.js` | Communities and hamlets the town search knows, and the town each is part of |
 | `app/lib/picks.js` | Editor's Picks |
-| `app/lib/filters.js`, `app/lib/topics.js` | What's left out, and how topics and places are assigned |
+| `app/lib/filters.js`, `app/lib/agency.js` | What's left out; news agency stories, and which of them are about Ontario |
+| `app/lib/topics.js` | How topics and places are assigned |
 | `app/lib/cluster.js`, `app/lib/republished.js` | One card per story; "Republished from" |
 | `app/lib/archive.js`, `app/lib/collect-jobs.js` | Redis storage, the 31-day rule, which towns are collected |
 | `app/lib/councils.js`, `app/lib/escribe.js`, `app/lib/civicweb.js`, `app/lib/toronto-council.js` | Council meeting sources, and reading them |
@@ -126,7 +128,7 @@ The browser checks need Playwright (`npm install --no-save playwright`) and a te
 | Name | Purpose |
 |---|---|
 | `REDIS_URL` | Redis connection for the archive. Without it, the site asks newsrooms directly. |
-| `CRON_SECRET` | Protects `/api/collect` and `/api/deliver`. Set the same value as a GitHub Actions secret. |
+| `CRON_SECRET` | Protects `/api/collect`. Set the same value as a GitHub Actions secret. |
 | `ARCHIVE_CAPACITY_MB` | Optional. Storage limit used for the 85% safety trim (default 30). |
 
 </details>

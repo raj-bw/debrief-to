@@ -88,8 +88,8 @@ const LINE_GAP_MS = {
 const RATE_LIMITED_BACKOFF_MS = 10000; // after a 429, before the one retry
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export const isBloxUrl = (url) => String(url).includes("/search/?f=rss");
-export const isBlox = (src) => (src.urls || []).some(isBloxUrl);
+const isBloxUrl = (url) => String(url).includes("/search/?f=rss");
+const isBlox = (src) => (src.urls || []).some(isBloxUrl);
 
 // Which line a background job's first request waits in, if any. The
 // collector and /api/health give each line its own lane, so a paper waiting
@@ -138,13 +138,6 @@ async function parseWithRetry(url, slow = false, ownName = false) {
     const feed = await p.honest.parseURL(url);
     return { feed, via: "honest" };
   }
-}
-
-/* For a feed that arrived by another road (see /api/deliver): the XML is
-   already in hand, so it is only read, never fetched. */
-export async function itemsFromXml(src, xml) {
-  const feed = await parsers.honest.parseString(xml);
-  return keepWanted(src, feed.items || []);
 }
 
 /* ---- WordPress REST API ----

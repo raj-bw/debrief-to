@@ -155,6 +155,7 @@ test("Toronto Star's highway closures and weekly crime maps, TBNewsWatch's newsc
   assert.equal(skip(aptn, "https://www.aptnnews.ca/featured/aptn-nouvelles-nationales-27-novembre-2026/", "APTN Nouvelles nationales – 27 novembre 2026"), true);
   assert.equal(skip(aptn, "https://www.aptnnews.ca/national-news/federal-government-announces-overhaul-to-nutrition-north-canada/", "Federal government announces overhaul to Nutrition North Canada"), false);
   const no = { name: "National Observer" };
+  assert.equal(skip(no, "https://www.nationalobserver.com/2026/12/10/opinion/x", "Max Fawcett & Rachel Gilmore debate Bill C-39 on Zoom. Subscriber-exclusive"), true);
   assert.equal(skip(no, "https://www.nationalobserver.com/2026/11/27/news/mark-carney-climate-denier-join-us-live-debate", "Is Mark Carney a climate denier? Join us for a live debate"), true);
 });
 
@@ -179,4 +180,17 @@ test("a local CBC station keeps only its own desk's stories", () => {
   assert.equal(skip(hamilton, "https://www.cbc.ca/player/play/9.7439287?cmp=rss"), true);
   // CBC Toronto, a standing source, is unchanged
   assert.equal(skip({ name: "CBC Toronto" }, "https://www.cbc.ca/news/canada/toronto/x-9.1"), false);
+});
+
+test("Metroland's daily notices and round-ups are left out, its news about roads isn't", () => {
+  const src = { name: "DurhamRegion", kind: "metroland" }, at = "https://www.durhamregion.com/news/x/article_1.html";
+  for (const t of ["Durham highway closures for planned roadwork on Dec. 28", "Niagara highway closures for planned roadwork on Dec. 11",
+    "Ontario News Today: Coyote capture planned, food and product recalls", "Ontario News This Week: 60-acre sports park planned, blue bins change",
+    "St. Catharines Today: Brock students blast new AI program + Catholic board calls for reinstatement of student trustee",
+    "Top St. Catharines headlines this week: Lincoln Fabrics' new local owner ready to 'do Niagara proud'", "What were you reading this year? Top 2026 online headlines at Niagara Dailies"])
+    assert.equal(skip(src, at, t), true, t);
+  for (const t of ["Highway 407 tolls to rise in February", "Durham council asks for fewer highway closures", "Ontario news publishers win tax credit", "Top doctor in Durham steps down",
+    "Whitby today: what a century changed", "Students want two things today: rent control + transit passes"])
+    assert.equal(skip(src, at, t), false, t);
+  assert.equal(skip({ name: "Kingstonist" }, "https://www.kingstonist.com/news/x", "Ontario News Today: a new show"), false, "only Metroland's");
 });

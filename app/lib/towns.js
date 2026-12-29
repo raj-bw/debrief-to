@@ -1,5 +1,5 @@
 import PLACES from "./ontario-places.json";
-import { PUBLISHERS, KINGSTONIST_API } from "./publishers";
+import { PUBLISHERS, KINGSTONIST_API, dailySections } from "./publishers";
 import { SOURCES } from "./sources";
 
 /* ---- Where the reader lives ----
@@ -58,8 +58,19 @@ function villageMedia(name, host, color) {
    <head>, and on DurhamRegion that advertised feed last published in 2021.
    The advertised feed is not the working feed. These URLs are the ones that
    answered with today's date. */
-function metroland(name, host, color, section, owner = "Metroland Media (Torstar)", paywall = false) {
+function metroland(name, host, color, section, owner = "Metroland Media (Torstar)", paywall = false, sections = null) {
   const q = "f=rss&t=article&l=30&s=start_time&sd=desc";
+  /* A daily, asked for its own sections and nothing else (see dailySections
+     in publishers.js), and for twice as many: their platform once went 34
+     hours without answering us. Its shelf keeps the name it had when it was
+     asked for "news". */
+  if (sections) return {
+    name, color, owner, sections,
+    urls: [`https://www.${host}/search/?${q.replace("l=30", "l=60")}&c=${sections.map((s) => `${encodeURIComponent(s)}*`).join(",")}`],
+    shelfAs: `https://www.${host}/search/?${q}&c=news*`,
+    kind: "metroland",
+    ...(paywall ? { paywall: true } : {}),
+  };
   const scoped = section ? `${host}/search/?${q}&c=${encodeURIComponent(section)}*` : null;
   return {
     name,
@@ -169,7 +180,7 @@ const TOWN_FEEDS = {
   "Brampton": [metroland("Brampton Guardian", "bramptonguardian.com", "#A63D40")],
   "Caledon": [metroland("Caledon Enterprise", "caledonenterprise.com", "#A63D40")],
   "Mississauga": [metroland("Mississauga.com", "mississauga.com", "#A63D40")],
-  "Hamilton": [metroland("The Hamilton Spectator", "thespec.com", "#8C2F39", null, "Torstar (NordStar Capital)", true)],
+  "Hamilton": [metroland("The Hamilton Spectator", "thespec.com", "#8C2F39", null, "Torstar (NordStar Capital)", true, dailySections("hamilton-region"))],
   "Parry Sound": [metroland("ParrySound.com", "parrysound.com", "#3D5A80")],
   "Waterloo": [metroland("Waterloo Chronicle", "waterloochronicle.ca", "#6B4AA8")],
 
@@ -193,7 +204,7 @@ const DIVISION_FEEDS = {
   "Durham": { label: "Durham Region", feeds: [metroland("DurhamRegion", "durhamregion.com", "#B03A5B")] },
   "Halton": { label: "Halton Region", feeds: [metroland("InsideHalton", "insidehalton.com", "#2F7A5A")] },
   "Peel": { label: "Peel Region", feeds: [metroland("Mississauga.com", "mississauga.com", "#A63D40")] },
-  "Hamilton": { label: "Hamilton", feeds: [metroland("The Hamilton Spectator", "thespec.com", "#8C2F39", null, "Torstar (NordStar Capital)", true)] },
+  "Hamilton": { label: "Hamilton", feeds: [metroland("The Hamilton Spectator", "thespec.com", "#8C2F39", null, "Torstar (NordStar Capital)", true, dailySections("hamilton-region"))] },
   "Muskoka": { label: "Muskoka", feeds: [metroland("MuskokaRegion", "muskokaregion.com", "#4F7942")] },
   "Dufferin": { label: "Dufferin County", feeds: [metroland("Orangeville.com", "orangeville.com", "#96551F")] },
   "Northumberland": { label: "Northumberland County", feeds: [metroland("NorthumberlandNews", "northumberlandnews.com", "#7A4E2D")] },
@@ -305,9 +316,9 @@ function toFeed(p) {
     ...(p.desk ? { desk: p.desk } : {}),
   };
   if (p.village) return { ...villageMedia(p.name, p.village, base.color), ...base, kind: "village" };
-  if (p.blox) return { ...metroland(p.name, p.blox, base.color, null, p.owner, p.paywall), ...base };
+  if (p.blox) return { ...metroland(p.name, p.blox, base.color, null, p.owner, p.paywall, p.sections), ...base };
   if (p.wp) return { ...base, kind: "wpjson", api: p.wp.api, categoryId: p.wp.categoryId, category: p.wp.category };
-  return { ...base, urls: p.urls };
+  return { ...base, urls: p.urls, ...(p.kind ? { kind: p.kind } : {}) };
 }
 
 // Two records are the same feed if they would fetch the same thing.

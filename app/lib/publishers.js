@@ -28,7 +28,8 @@
                Seaway News is here too: since 5 Sept 2026 its RSS leaves out
                every news story (the section feeds are empty, and the main one
                holds only its sponsored posts), while its API serves them.
-     blox      Metroland and Torstar's platform, asked for its news section
+     blox      Metroland and Torstar's platform, asked for its news section,
+               or for the sections in `sections`
    and, for plain RSS:
      pages     also read the feed's page 2, 3... (WordPress ?paged=), for
                newsrooms that can post more than 10 stories between two
@@ -75,6 +76,16 @@ export const KINGSTONIST_API = { kind: "wpjson", api: "https://www.kingstonist.c
    second way in. Its sisters have it as well: it is only tried if their RSS
    fails, and they already need the honest name to be let in. */
 const myBroadcastingApi = (host) => ({ kind: "wpjson", api: `https://www.${host}`, allPosts: true });
+
+/* What a Torstar daily is asked for: its own region's sections, council and
+   crime. Asked for "news", as Metroland's weeklies are, these answer with the
+   chain's whole agency feed, and six stories in a hundred were local (see
+   agency.js). Nor for "news/ontario": it is the sister papers' Toronto and
+   Hamilton news, seven a day, which would be half of the town's local tab,
+   and everyone gets the Star's and CBC's anyway. */
+export const dailySections = (region) => [
+  `news/${region}`, "news/council", "news/crime", `business/${region}`, `life/${region}`,
+];
 
 export const PUBLISHERS = [
   { name: "Aurora Today", village: "auroratoday.ca", owner: "Village Media", serves: ["Aurora"] },
@@ -123,8 +134,11 @@ export const PUBLISHERS = [
   { name: "Walkerton Herald-Times", urls: ["https://midwesternnewspapers.com/category/walkerton-herald-times/feed/"], pages: 3, slow: true, excludeCategories: ["Sports"], owner: "Midwestern Newspapers", serves: ["Brockton"] },
   { name: "Mildmay Town Crier", urls: ["https://midwesternnewspapers.com/category/mildmay-town-crier/feed/"], pages: 2, slow: true, excludeCategories: ["Sports"], owner: "Midwestern Newspapers", serves: ["South Bruce"] },
   { name: "The Morrisburg Leader", urls: ["https://www.morrisburgleader.ca/feed"], serves: ["South Dundas"] },
-  { name: "Niagara-on-the-Lake Local", urls: ["https://www.notllocal.com/rss"], serves: ["Niagara-on-the-Lake"] },
-  { name: "Oakville News", urls: ["https://www.oakvillenews.org/rss"], serves: ["Oakville"] },
+  /* Independents on Village Media's system (kind: "village"), which puts the
+     same agency sections into their feeds: on December 28, 2026, 12 of the 20
+     newest stories in each were The Canadian Press's or The Associated Press's. */
+  { name: "Niagara-on-the-Lake Local", urls: ["https://www.notllocal.com/rss"], kind: "village", serves: ["Niagara-on-the-Lake"] },
+  { name: "Oakville News", urls: ["https://www.oakvillenews.org/rss"], kind: "village", serves: ["Oakville"] },
   { name: "Woolwich Observer", urls: ["https://observerxtra.com/feed"], serves: ["Woolwich"] },
   { name: "The Independent", urls: ["https://petrolialambtonindependent.ca/feed"], serves: ["Petrolia", "Plympton-Wyoming", "Warwick"] },
   // A week's issue (about 30 stories) goes up at once on Thursday
@@ -204,12 +218,12 @@ export const PUBLISHERS = [
   { name: "Brockville Recorder and Times", wp: { api: "https://www.recorder.ca", categoryId: 3, category: "news" }, owner: "Postmedia", home: "Brockville", area: "Brockville and area", serves: ["Athens", "Augusta", "Brockville", "Front of Yonge", "Prescott", "Rideau Lakes"] },
   { name: "Gananoque Reporter", wp: { api: "https://www.recorder.ca", categoryId: 4774, category: "gananoque" }, owner: "Postmedia", serves: ["Gananoque", "Leeds and the Thousand Islands"] },
   { name: "Pembroke Observer", wp: { api: "https://www.pembrokeobserver.com", categoryId: 9, category: "news" }, owner: "Postmedia", home: "Pembroke", area: "Upper Ottawa Valley", serves: ["Admaston/Bromley", "Bonnechere Valley", "Brudenell, Lyndoch and Raglan", "Deep River", "Greater Madawaska", "Head, Clara and Maria", "Horton", "Killaloe, Hagarty, Richards", "Laurentian Hills", "Laurentian Valley", "Madawaska Valley", "McNab/Braeside", "North Algona Wilberforce", "Pembroke", "Petawawa", "Renfrew"] },
-  { name: "Niagara Falls Review", blox: "niagarafallsreview.ca", owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Fort Erie", "Niagara Falls", "Wainfleet"] },
-  { name: "St. Catharines Standard", blox: "stcatharinesstandard.ca", owner: "Torstar (NordStar Capital)", paywall: true, home: "St. Catharines", area: "Niagara Region", serves: ["Grimsby", "Lincoln", "Port Colborne", "St. Catharines", "West Lincoln"] },
-  { name: "Welland Tribune", blox: "wellandtribune.ca", owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Welland"] },
-  { name: "Waterloo Region Record", blox: "therecord.com", owner: "Torstar (NordStar Capital)", paywall: true, home: "Kitchener", area: "Waterloo Region", serves: ["Cambridge", "Kitchener", "North Dumfries", "Waterloo", "Wellesley", "Wilmot", "Woolwich"] },
-  { name: "Peterborough Examiner", blox: "thepeterboroughexaminer.com", owner: "Torstar (NordStar Capital)", paywall: true, home: "Peterborough", area: "Peterborough and the Kawarthas", serves: ["Asphodel-Norwood", "Cavan Monaghan", "Douro-Dummer", "Havelock-Belmont-Methuen", "Kawartha Lakes", "North Kawartha", "Otonabee-South Monaghan", "Peterborough", "Selwyn", "Trent Lakes"] },
-  { name: "The Chronicle-Journal", blox: "chroniclejournal.com", serves: ["Thunder Bay"] },
+  { name: "Niagara Falls Review", blox: "niagarafallsreview.ca", sections: dailySections("niagara-region"), owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Fort Erie", "Niagara Falls", "Wainfleet"] },
+  { name: "St. Catharines Standard", blox: "stcatharinesstandard.ca", sections: dailySections("niagara-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "St. Catharines", area: "Niagara Region", serves: ["Grimsby", "Lincoln", "Port Colborne", "St. Catharines", "West Lincoln"] },
+  { name: "Welland Tribune", blox: "wellandtribune.ca", sections: dailySections("niagara-region"), owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Welland"] },
+  { name: "Waterloo Region Record", blox: "therecord.com", sections: dailySections("waterloo-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "Kitchener", area: "Waterloo Region", serves: ["Cambridge", "Kitchener", "North Dumfries", "Waterloo", "Wellesley", "Wilmot", "Woolwich"] },
+  { name: "Peterborough Examiner", blox: "thepeterboroughexaminer.com", sections: dailySections("peterborough-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "Peterborough", area: "Peterborough and the Kawarthas", serves: ["Asphodel-Norwood", "Cavan Monaghan", "Douro-Dummer", "Havelock-Belmont-Methuen", "Kawartha Lakes", "North Kawartha", "Otonabee-South Monaghan", "Peterborough", "Selwyn", "Trent Lakes"] },
+  { name: "The Chronicle-Journal", blox: "chroniclejournal.com", sections: ["news/local", "business/local_business"], serves: ["Thunder Bay"] },
   { name: "ParrySound.com", blox: "parrysound.com", owner: "Metroland Media (Torstar)", home: "Parry Sound", area: "Parry Sound District", serves: ["Armour", "Carling", "Joly", "Kearney", "Machar", "McDougall", "McKellar", "McMurrich/Monteith", "Parry Sound", "Perry", "Powassan", "Ryerson", "Seguin", "South River", "Strong", "Sundridge", "The Archipelago", "Whitestone"] },
   // Behind a "checking your browser" screen. If Vercel can't get through,
   // these towns simply stay without a local tab, which is where they are now.

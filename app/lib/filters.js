@@ -8,8 +8,11 @@
    These rules are published on the site's About page, in plain English. If you
    change what is in here, change that page too. ---- */
 
+import { storedAgencyCopy } from "./agency";
+
 // Village Media pipes Canadian Press wire copy through every one of its local
-// feeds, so this applies to all of them, in whatever town.
+// feeds, so this applies to all of them, in whatever town, and to the two
+// independents on its system (Oakville News, Niagara-on-the-Lake Local).
 const WIRE_PATHS = [
   "/beyond-local/", "/national-news/", "/world-news/", "/canada-news/",
   "/ontario-news/", "/national/", "/world/", "/canada/", "/sports-news/",
@@ -54,6 +57,17 @@ const METROLAND_SKIP_PATHS = [
   // The Torstar dailies (Spectator, Record, Standard...) share this platform
   // and file Canadian Press copy under news/canada and news/world.
   "/news/canada/", "/news/world/", "/news/national/", "/news/canada-news/", "/news/world-news/",
+];
+
+/* The chain's daily notices and round-ups, in every one of its papers: "Durham
+   highway closures for planned roadwork on Dec. 28", "Ontario News Today: ...
+   plus save on pantry staples", "St. Catharines Today: Brock students blast
+   new AI program + Catholic board calls for...", "Top St. Catharines headlines
+   this week". They were about 40 of a town's stories in December 2026. The
+   Star's own closures are in SKIP_TITLES. */
+const METROLAND_SKIP_TITLES = [
+  /\bhighway closures for planned roadwork\b/i, /^ontario news (today|this week)\b/i,
+  /^[A-Z][\w. '’-]{2,28} Today: .+ \+ /, /^top [\w. -]+ headlines this week\b/i, /\btop 20\d\d online (headlines|stories)\b/i,
 ];
 
 /* Paid-for announcements arrive through every chain — Metroland files them
@@ -199,7 +213,7 @@ const SKIP_TITLES = {
   // Its French-language daily newscast
   "APTN News": [/^aptn nouvelles\b/i],
   // Ads for its own subscriber events
-  "National Observer": [/\bjoin us for a live\b/i, /\bsubscriber-exclusive event\b/i],
+  "National Observer": [/\bjoin us for a live\b/i, /\bsubscriber-exclusive\b/i],
   // The weekly e-edition is a link to the whole paper, not a story
   "NewsNow": [/^newsnow e-edition\b/i],
   // Likewise its twice-weekly e-editions, for members only ("The Speaker –
@@ -251,6 +265,11 @@ export function shouldSkip(src, article) {
   if (src.kind === "village" && WIRE_PATHS.some((p) => path.startsWith(p))) return true;
   if (src.kind === "village" && VILLAGE_SYNDICATED_TITLES.some((re) => re.test(article.title || ""))) return true;
   if (src.kind === "metroland" && METROLAND_SKIP_PATHS.some((p) => path.includes(p))) return true;
+  if (src.kind === "metroland" && METROLAND_SKIP_TITLES.some((re) => re.test(article.title || ""))) return true;
+  // The Torstar dailies' sports and entertainment, from the same agencies
+  if (src.sections && /\/(sports|entertainment)\//.test(path)) return true;
+  // Agency copy among the Torstar dailies' and the National Observer's stories
+  if (storedAgencyCopy(src, article)) return true;
   if (src.owner === "Postmedia" && POSTMEDIA_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (src.owner === "Postmedia" && COLUMN_TITLE.test(article.title || "")) return true;
   if (src.owner === "My Broadcasting Corporation" && STATION_CONTEST_TITLE.test(article.title || "")) return true;
