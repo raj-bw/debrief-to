@@ -146,7 +146,9 @@ async function run({ name, width, height, phone }) {
   const pressed = (time) => timeButton(time).getAttribute("aria-pressed");
 
   await check("the header is the same on Saved, About and Editor's Picks, and nothing in it moves", async () => {
-    await page.evaluate(() => { localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_timeFilter", "This Week"); });
+    // With the Sources panel closed: Saved and About close it (next check)
+    const sources = await page.evaluate(() => localStorage.getItem("cp_showSources"));
+    await page.evaluate(() => { localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_timeFilter", "This Week"); localStorage.setItem("cp_showSources", "false"); });
     await page.goto(BASE + "/", { waitUntil: "load" });
     await page.locator(storySel).first().waitFor({ timeout: 20000 });
     const read = () => page.evaluate(() => {
@@ -164,6 +166,35 @@ async function run({ name, width, height, phone }) {
       await page.goBack();
       await onFeed();
     }
+    await page.evaluate((v) => { if (v === null) localStorage.removeItem("cp_showSources"); else localStorage.setItem("cp_showSources", v); }, sources);
+  });
+
+  await check("Saved and About open with the Sources panel closed, and the feed's comes back as it was", async () => {
+    const before = await page.evaluate(() => localStorage.getItem("cp_showSources"));
+    const sources = head.getByRole("button", { name: "Sources", exact: true });
+    const expanded = async () => (await sources.getAttribute("aria-expanded")) === "true";
+    const panel = page.locator(".sources-panel");
+    for (const open of [true, false]) {
+      await page.evaluate((v) => { localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_showSources", v); }, String(open));
+      await page.goto(BASE + "/", { waitUntil: "load" });
+      await page.waitForFunction(() => document.documentElement.hasAttribute("data-ready"), null, { timeout: 10000 });
+      if ((await expanded()) !== open) return `the feed starts with it ${open ? "closed" : "open"}`;
+      for (const view of ["saved", "about"]) {
+        await at(view);
+        if ((await expanded()) || (await panel.count())) return `${view} opened with the panel open`;
+        // Opened there and left there, it's closed again next time
+        await sources.click();
+        if (!(await expanded()) || !(await panel.count())) return `Sources doesn't open on ${view}`;
+        await page.goBack();
+        await onFeed();
+        if ((await expanded()) !== open) return `back from ${view}, the feed's panel is ${open ? "closed" : "open"}`;
+      }
+      // From one to the other, with the panel opened on the way
+      await at("saved"); await sources.click(); await at("about");
+      if (await expanded()) return "About, from Saved, opened with the panel open";
+      await page.goBack(); await page.goBack(); await onFeed();
+    }
+    await page.evaluate((v) => { if (v === null) localStorage.removeItem("cp_showSources"); else localStorage.setItem("cp_showSources", v); }, before);
   });
 
   await check("every header button works from Saved, About and Editor's Picks", async () => {
@@ -189,6 +220,7 @@ async function run({ name, width, height, phone }) {
       await page.getByText(/· Canada$/).first().waitFor({ timeout: 5000 });
       // Picked already: the feed on it, not without it
       await at(view);
+      await open(true);
       await head.locator(".cat-chip", { hasText: "Canada" }).click();
       await onFeed();
       await page.getByText(/· Canada$/).first().waitFor({ timeout: 5000 });
@@ -241,6 +273,9 @@ async function run({ name, width, height, phone }) {
       if (!text.includes(part)) return `doesn't say "${part}": ${text}`;
     }
   });
+
+  // The checks from here on use the places in the Sources panel
+  await page.evaluate(() => localStorage.setItem("cp_showSources", "true"));
 
   await check("the logo goes to the front page with every filter cleared, on Today", async () => {
     const mess = async (path) => {

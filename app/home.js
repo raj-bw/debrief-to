@@ -919,6 +919,10 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const [activeCategories, setActiveCategories] = useState(initialFeed?.chip ? [initialFeed.chip] : []);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSources, setShowSources] = useState(false);
+  /* On Saved and About the panel is closed, whatever the feed's is: neither is
+     filtered, and it pushed them down the page. It opens there if asked, and
+     the feed's comes back as the reader left it. */
+  const [sourcesInView, setSourcesInView] = useState(false);
   // Editor's Picks view: the hand-chosen list instead of the feed.
   const [showPicks, setShowPicks] = useState(false);
   // The featured pick a reader chose to hide (its address), so it stays
@@ -939,6 +943,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const [darkMode, setDarkMode] = useState(false);
   const [bookmarks, setBookmarks] = useState([]);
   const [page, setPage] = useState("feed");
+  const sourcesOpen = page === "feed" ? showSources : sourcesInView;
   const [hydrated, setHydrated] = useState(false);
   // The reader's town. Newmarket until they say otherwise — it's the town the
   // site was built for.
@@ -1448,6 +1453,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const feedScrollRef = useRef(0);
   const restoreFeedScrollRef = useRef(false);
   const applyView = (view) => {
+    setSourcesInView(false);
     setPage(view === "about" ? "about" : view === "saved" ? "bookmarks" : "feed");
     setShowPicks(view === "picks");
   };
@@ -1475,6 +1481,8 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const onFeed = page === "feed" && !showPicks;
   const leaveView = () => {
     if (onFeed) return;
+    // Opened on Saved or About and used there: it stays open on the feed
+    if (sourcesInView) setShowSources(true);
     feedScrollRef.current = 0;
     goToFeed();
   };
@@ -1682,14 +1690,14 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
           </div>
 
           {/* Second row: Sources + Time + Active filters */}
-          <div className={`filter-row${showSources ? " sources-open" : ""}`} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <button onClick={() => setShowSources(!showSources)} aria-expanded={showSources} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "11px clamp(11px, 2.8vw, 16px)", borderRadius: 24, fontSize: "clamp(13px, 3.4vw, 15px)", fontWeight: 600, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", whiteSpace: "nowrap",
+          <div className={`filter-row${sourcesOpen ? " sources-open" : ""}`} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <button onClick={() => (page === "feed" ? setShowSources(!showSources) : setSourcesInView(!sourcesInView))} aria-expanded={sourcesOpen} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "11px clamp(11px, 2.8vw, 16px)", borderRadius: 24, fontSize: "clamp(13px, 3.4vw, 15px)", fontWeight: 600, fontFamily: "inherit", cursor: "pointer", transition: "all 0.2s ease", whiteSpace: "nowrap",
               // Same look as the time capsules: solid green when on, outlined when off
-              background: showSources ? "#2D6A4F" : "transparent",
-              color: showSources ? "#FFF" : (dm ? "#7FD3A8" : "#2D6A4F"),
-              border: `1.5px solid ${showSources ? "#2D6A4F" : (dm ? "#3E6B57" : t.inputBorder)}` }}>
+              background: sourcesOpen ? "#2D6A4F" : "transparent",
+              color: sourcesOpen ? "#FFF" : (dm ? "#7FD3A8" : "#2D6A4F"),
+              border: `1.5px solid ${sourcesOpen ? "#2D6A4F" : (dm ? "#3E6B57" : t.inputBorder)}` }}>
               Sources
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transition: "transform 0.2s ease", transform: showSources ? "rotate(180deg)" : "rotate(0deg)" }}><polyline points="6 9 12 15 18 9" /></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transition: "transform 0.2s ease", transform: sourcesOpen ? "rotate(180deg)" : "rotate(0deg)" }}><polyline points="6 9 12 15 18 9" /></svg>
             </button>
 
             <div className="filter-divider" style={{ width: 1, height: 22, background: dm ? t.desc : t.border, margin: "0 4px" }} />
@@ -1753,7 +1761,7 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
               they were clutter, and now that categories belong to articles
               rather than publications they were misleading too. The full list
               of newsrooms lives on the About page. */}
-          {showSources && (
+          {sourcesOpen && (
             <div className="sources-panel" style={{ padding: "20px 0 8px", marginTop: 12, borderTop: `1px solid ${dm ? t.desc : t.border}`, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8 }}>
               {/* When there is no local tab there is no chip to hang the Change
                   control off, and the reader would be stuck with a town they
