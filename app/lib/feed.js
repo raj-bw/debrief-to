@@ -278,7 +278,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   articles = articles.filter(inWindow);
 
   /* Nothing on the reader's own tab in this window, not even from the region:
-     a small paper between issues, or on its Christmas break (24 towns in the
+     a small paper between issues, or on its Christmas break (19 towns in the
      week of December 29, 2026). Its last few stories go along, and the page
      shows them, saying there's nothing new, instead of an empty tab
      (showingFallback in app/home.js). In every other view the page's own
