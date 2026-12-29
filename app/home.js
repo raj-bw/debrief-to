@@ -1174,7 +1174,9 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
         }
         if (!data) throw new Error("The server sent back something we couldn't read.");
         if (cancelled) return;
-        const sorted = (data.articles || []).sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+        // tabOnly: more of the Ontario and Canada newsrooms, for their own tabs
+        const sorted = [...(data.articles || []), ...(data.tabOnly || []).map((a) => ({ ...a, tabOnly: true }))]
+          .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
         setArticles(sorted);
         setPartial(false);
         setLoadedFor({ town: townSlug, range });
@@ -1294,7 +1296,10 @@ export default function Home({ pageTown = null, initialFeed = null } = {}) {
   const activeTopics = activeCats.filter((l) => kindOf(l) === "topic");
   const inPlaces = (a) => activePlaces.length === 0 || activePlaces.some((l) => (a.places || []).includes(l));
   const inTopics = (a) => activeTopics.length === 0 || activeTopics.some((l) => (a.topics || []).includes(l));
-  const matchesCategory = (a) => inPlaces(a) && inTopics(a);
+  // A busy Ontario or Canada newsroom's extra stories show in its own tab only
+  // (tabOnly in feed.js): with Canada picked, not in the whole feed or a topic
+  const inItsTab = (a) => !a.tabOnly || activePlaces.includes(a.sourcePlace);
+  const matchesCategory = (a) => inPlaces(a) && inTopics(a) && inItsTab(a);
 
   // Editor's Picks, shaped like feed articles so the same cards show them.
   const pickColor = (name) => PUBLISHERS.find((p) => p.name === name)?.color || "#6B665F";

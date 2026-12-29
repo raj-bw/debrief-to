@@ -75,6 +75,9 @@ async function probe(candidate) {
         feedUrl: url,
         items: items.length,
         newest,
+        // How much it publishes, and what: enough to judge it by
+        lastWeek: items.filter((it) => Date.now() - new Date(it.isoDate || it.pubDate) < 7 * 86400000).length,
+        latest: items.slice(0, 8).map((it) => ({ title: it.title, date: (it.isoDate || it.pubDate || "").slice(0, 10), by: it.creator || undefined, link: it.link })),
         daysSinceNewest: newest ? Math.floor((Date.now() - new Date(newest)) / 86400000) : null,
         // A feed that answers but stopped publishing months ago is its own
         // kind of broken, so the verdict says so rather than just "ok".
@@ -98,7 +101,7 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const offset = Math.max(0, parseInt(searchParams.get("offset") || "0", 10) || 0);
   const limit = Math.min(20, Math.max(1, parseInt(searchParams.get("limit") || "10", 10) || 10));
-  // "town" | "regional" | "independent" | "cbc" | omit for all
+  // "town" | "regional" | "independent" | "cbc" | "ontario" | omit for all
   const scope = searchParams.get("scope");
 
   const pool = scope ? CANDIDATES.filter((c) => c.scope === scope) : CANDIDATES;

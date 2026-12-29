@@ -295,6 +295,26 @@ async function run({ name, width, height, phone }) {
     await reset();
   });
 
+  await check("a Canada newsroom's extra stories show with Canada picked, and nowhere else", async () => {
+    const extra = Array.from({ length: 5 }, (_, i) => ({ title: `Extra for the Canada tab ${i + 1}`, description: "", link: `https://extra.test/${i}`, source: "National Observer", sourcePlace: "Canada", sourceColor: "#0B7285", topics: ["Environment"], places: ["Canada"], pubDate: new Date(Date.now() - (i + 1) * 60000).toISOString() }));
+    const add = async (route) => { const res = await route.fetch(); const body = await res.json(); return route.fulfill({ response: res, json: { ...body, tabOnly: extra } }); };
+    await page.route(/\/api\/feed\?/, add);
+    await page.evaluate(() => { localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_timeFilter", "This Week"); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.getByText(/^Showing 24 of/).first().waitFor({ timeout: 15000 });
+    const shown = () => page.locator('h3:has-text("Extra for the Canada tab")').count();
+    const pick = async (cats) => { await page.evaluate((c) => localStorage.setItem("cp_categories", JSON.stringify(c)), cats); await page.reload({ waitUntil: "load" }); await page.getByText(new RegExp(`· ${cats.join(", ")}$`)).first().waitFor({ timeout: 15000 }); await page.locator(storySel).first().waitFor({ timeout: 15000 }); };
+    const all = await shown();
+    await pick(["Canada"]);
+    const canada = await shown();
+    await pick(["Canada", "Environment"]);
+    const both = await shown();
+    await page.unroute(/\/api\/feed\?/, add);
+    await page.evaluate(() => localStorage.setItem("cp_categories", "[]"));
+    if (all) return `${all} in the whole feed`;
+    if (canada !== 5 || both !== 5) return `${canada} of 5 with Canada picked, ${both} with Canada and Environment`;
+  });
+
   await check("Editor's Picks opens", async () => {
     // The header's button (the featured pick has an "All Editor's Picks" one)
     await page.getByRole("button", { name: "Editor's Picks", exact: true }).click();

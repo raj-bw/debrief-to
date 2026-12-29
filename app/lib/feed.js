@@ -11,7 +11,7 @@ import { isBlotter, shouldSkip } from "./filters";
 // RSS, WordPress API and the rest all come in through one door, shared with
 // /api/health so that page tests exactly what readers depend on.
 import { fetchItems } from "./fetch-feed";
-import { withinDailyLimit, withinCrimeLimit, RANGE_DAYS } from "./feed-caps";
+import { withinDailyLimit, withinCrimeLimit, tabLimit, RANGE_DAYS } from "./feed-caps";
 
 /* ---- The feed, put together ----
    What /api/feed answers, and what a page drawn on the server starts with
@@ -285,15 +285,22 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   // 3. crime items have a limit of their own: so many from the town's own
   //    newsrooms, and so many from everyone else
   articles = withinCrimeLimit(articles, isBlotter, byLink);
-  // What the two limits left out, for /api/health?limits=1. Never sent to a reader.
   const without = (list, kept) => { const k = new Set(kept); return list.filter((a) => !k.has(a)); };
-  const leftOut = { dailyLimit: without(folded, inLimit), crimeLimit: without(inLimit, articles) };
+  /* An Ontario or Canada newsroom's stories past its limit here that have room
+     in its own tab (tabLimit). Sent apart from the rest, so nothing that reads
+     `articles` shows them by mistake, a page opened before this among them;
+     the page adds them when the reader picks that tab (app/home.js). Crime
+     items have limits of their own, and aren't among them. */
+  const tabOnly = without(withinDailyLimit(folded, byLink, tabLimit), inLimit).filter((a) => !isBlotter(a));
+  // What the limits left out altogether, for /api/health?limits=1. Never sent to a reader.
+  const leftOut = { dailyLimit: without(without(folded, inLimit), tabOnly), crimeLimit: without(inLimit, articles) };
   // 4. every newsroom gets a turn before anyone gets a second slot
   articles = fairShare(articles);
   spreadOutSources(articles);
 
   const body = {
     articles,
+    tabOnly,
     errors,
     fetchedAt: new Date().toISOString(),
     sourceCount: allSources.length,
