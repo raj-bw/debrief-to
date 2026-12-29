@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "redis";
-import { withinDailyLimit, withinCrimeLimit, BLOTTER_PER_DAY, PER_SOURCE_PER_DAY, TORONTO_PER_DAY, HOME_PER_DAY } from "../app/lib/feed-caps.js";
+import { withinDailyLimit, withinCrimeLimit, BLOTTER_PER_DAY, PER_SOURCE_PER_DAY, PER_SOURCE_PER_DAY_IN_TAB, TORONTO_PER_DAY, HOME_PER_DAY, tabLimit } from "../app/lib/feed-caps.js";
 import { clusterStories } from "../app/lib/cluster.js";
 import { archiveEnabled, bucketFor } from "../app/lib/archive.js";
 import { resolveTown } from "../app/lib/towns.js";
@@ -72,13 +72,48 @@ test("crime items: a town's own don't compete with the city's, and a shared one 
 
 const skip = !process.env.REDIS_URL || !archiveEnabled() ? "no REDIS_URL" : false;
 let r, bucket;
+const maple = [];                           // stories put on the shared shelf below
 after(async () => {
-  if (r) { await r.del([`z:${bucket}`, `h:${bucket}`]); await r.hDel("archive:buckets", bucket); await r.quit(); }
+  if (maple.length) { await r.zRem("z:shared", maple); await r.hDel("h:shared", maple); }
+  if (r) { if (bucket) { await r.del([`z:${bucket}`, `h:${bucket}`]); await r.hDel("archive:buckets", bucket); } await r.quit(); }
   setTimeout(() => process.exit(process.exitCode || 0), 50).unref();
 });
 
+test("a busy Canada newsroom's sixth to tenth stories of a day are sent for its own tab, apart from the rest", { skip }, async () => {
+  assert.deepEqual(["Canada", "Ontario", "Toronto", "home"].map(tabLimit), [10, 10, TORONTO_PER_DAY, HOME_PER_DAY]);
+  r ||= await createClient({ url: process.env.REDIS_URL, RESP: 2 }).connect();
+  const { buildFeed } = await import("../app/lib/feed.js");
+  const { limitsReport } = await import("../app/lib/audit.js");
+  const { withinReach } = await import("../app/lib/tidy.js");
+  const slug = "hearst";                    // nowhere near the other test's town, whose shelves would be remembered
+  // Twelve in one afternoon, three days ago
+  const start = new Date(Date.now() - 3 * 86400000); start.setUTCHours(16, 0, 0, 0);
+  const rows = Array.from({ length: 12 }, (_, i) => ({ link: `https://readthemaple.example/tab/${i}`, source: "The Maple", sourcePlace: "Canada",
+    title: `Pension item number ${i}: ${"abcdefghijkl"[i].repeat(7)}`, description: "", pubDate: new Date(+start + i * 1200000).toISOString() }));
+  maple.push(...rows.map((a) => a.link));
+  await r.zAdd("z:shared", rows.map((s) => ({ score: Date.parse(s.pubDate), value: s.link })));
+  await r.hSet("h:shared", Object.fromEntries(rows.map(({ link, ...s }) => [link, JSON.stringify(s)])));
+
+  const { body, leftOut } = await buildFeed({ townSlug: slug, rangeKey: "week", archiveOnly: true });
+  const mine = (list) => list.filter((a) => maple.includes(a.link)).map((a) => Number(a.link.split("/").pop())).sort((a, b) => b - a);
+  assert.deepEqual(mine(body.articles), [11, 10, 9, 8, 7], "the page everyone gets keeps its limit");
+  assert.equal(mine(body.articles).length, PER_SOURCE_PER_DAY);
+  assert.deepEqual(mine(body.tabOnly), [6, 5, 4, 3, 2]);
+  assert.equal(PER_SOURCE_PER_DAY + mine(body.tabOnly).length, PER_SOURCE_PER_DAY_IN_TAB);
+  assert.deepEqual(mine(leftOut.dailyLimit), [1, 0], "past ten, nobody sees it");
+  assert.ok(body.tabOnly.every((a) => a.sourcePlace === "Canada" || a.sourcePlace === "Ontario"));
+
+  // The report tells the three apart, and the tidy keeps what the tab shows
+  const line = (await limitsReport({ townSlug: slug })).newsrooms.find((n) => n.name === "The Maple");
+  assert.deepEqual([line.dailyLimit, line.inItsTab], [5, 10]);
+  assert.ok(line.onlyInItsTab >= 5 && line.hidden >= 2, JSON.stringify(line));   // other checks' stories may add to these
+  const reach = withinReach(body.articles, Date.now(), 20, body.tabOnly);
+  assert.ok(body.tabOnly.every((a) => reach.has(a.link)));
+  assert.ok(!reach.has(maple[0]));
+});
+
 test("the report names each story the limits hid, and what's on the page stays out of it", { skip }, async () => {
-  r = await createClient({ url: process.env.REDIS_URL, RESP: 2 }).connect();
+  r ||= await createClient({ url: process.env.REDIS_URL, RESP: 2 }).connect();
   const { limitsReport } = await import("../app/lib/audit.js");
   const slug = "dryden";                    // a town no other test reads
   const src = resolveTown(slug).feeds[0] || resolveTown(slug).regionFeeds[0];

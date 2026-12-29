@@ -62,7 +62,7 @@ export const LEAVE_ALONE_DAYS = 14;
 const PAGE = 24;                        // PAGE_SIZE in app/home.js
 
 // Links a reader could get to on this page, in any one tab
-export function withinReach(articles, now = Date.now(), presses = MONTH_PRESSES) {
+export function withinReach(articles, now = Date.now(), presses = MONTH_PRESSES, tabOnly = []) {
   const most = PAGE * (presses + 1);
   const inTab = new Map();
   const reach = new Set();
@@ -77,6 +77,13 @@ export function withinReach(articles, now = Date.now(), presses = MONTH_PRESSES)
     }
     if (near) for (const link of [a.link, a.republishedLink, ...(a.alsoLinks || []).map((x) => x.link)]) if (link) reach.add(link);
   }
+  // The stories only their newsroom's own tab shows (feed.js), in that tab
+  for (const a of tabOnly) {
+    if (Date.parse(a.pubDate) < now - RETENTION_DAYS * DAY) continue;
+    const n = (inTab.get(a.sourcePlace) || 0) + 1;
+    inTab.set(a.sourcePlace, n);
+    if (n <= most) reach.add(a.link);
+  }
   return reach;
 }
 
@@ -86,7 +93,7 @@ export async function tidyDeep({ dryRun = false, now = Date.now(), towns = null,
   for (const slug of towns || new Set([DEFAULT_TOWN, "toronto", ...(await activeTowns(now))])) {
     const { body, archiveOk } = await buildFeed({ townSlug: slug, rangeKey: "month", archiveOnly: true });
     if (!archiveOk) throw new Error("the archive stopped answering");
-    for (const link of withinReach(body.articles, now, presses)) reach.add(link);
+    for (const link of withinReach(body.articles, now, presses, body.tabOnly)) reach.add(link);
     const t = resolveTown(slug);
     for (const f of [...(t.feeds || []), ...(t.regionFeeds || [])]) shelves.add(bucketFor(f));
   }

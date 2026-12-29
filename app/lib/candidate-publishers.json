@@ -22,4 +22,21 @@
 {"name":"CBC London","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/london","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-london"},
 {"name":"CBC Windsor","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/windsor","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-windsor"},
 {"name":"CBC Sudbury","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/sudbury","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-sudbury"},
-{"name":"CBC Thunder Bay","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/thunder-bay","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"}]
+{"name":"CBC Thunder Bay","domain":"cbc.ca","url":"https://www.cbc.ca/news/canada/thunder-bay","scope":"cbc","serves":[],"servesCount":0,"feed":"https://www.cbc.ca/webfeed/rss/rss-canada-thunderbay"},
+{"name":"TVO Today: politics","domain":"tvo.org","url":"https://www.tvo.org","scope":"ontario","serves":[],"servesCount":0,"feed":"https://feed.tvo.org/politics"},
+{"name":"TVO Today: society","domain":"tvo.org","url":"https://www.tvo.org","scope":"ontario","serves":[],"servesCount":0,"feed":"https://feed.tvo.org/society"},
+{"name":"TVO Today: Ontario Hubs","domain":"tvo.org","url":"https://www.tvo.org","scope":"ontario","serves":[],"servesCount":0,"feed":"https://feed.tvo.org/ontario-hubs"},
+{"name":"Toronto Star: Queen's Park","domain":"thestar.com","url":"https://www.thestar.com","scope":"ontario","serves":[],"servesCount":0,"feed":"https://www.thestar.com/search/?f=rss&t=article&c=politics%2Fprovincial*&l=30&s=start_time&sd=desc"},
+{"name":"Toronto Star: Ontario","domain":"thestar.com","url":"https://www.thestar.com","scope":"ontario","serves":[],"servesCount":0,"feed":"https://www.thestar.com/search/?f=rss&t=article&c=news%2Fontario*&l=30&s=start_time&sd=desc"},
+{"name":"Queen's Park Observer","domain":"qpobserver.ca","url":"https://www.qpobserver.ca","scope":"ontario","serves":[],"servesCount":0,"feed":"https://www.qpobserver.ca/feed"},
+{"name":"Global News: Ontario politics","domain":"globalnews.ca","url":"https://globalnews.ca/tag/ontario-politics","scope":"ontario","serves":[],"servesCount":0,"feed":"https://globalnews.ca/tag/ontario-politics/feed/"},
+{"name":"Northern Ontario Business","domain":"northernontariobusiness.com","url":"https://www.northernontariobusiness.com","scope":"ontario","serves":[],"servesCount":0,"feed":"https://www.northernontariobusiness.com/rss"},
+{"name":"Farmtario","domain":"farmtario.com","url":"https://farmtario.com","scope":"ontario","serves":[],"servesCount":0,"feed":"https://farmtario.com/feed/"},
+{"name":"Ontario Construction News","domain":"ontarioconstructionnews.com","url":"https://ontarioconstructionnews.com","scope":"ontario","serves":[],"servesCount":0,"feed":"https://ontarioconstructionnews.com/feed/"},
+{"name":"Healthy Debate, again","domain":"healthydebate.ca","url":"https://healthydebate.ca","scope":"ontario","serves":[],"servesCount":0,"feed":"https://healthydebate.ca/feed/"},
+{"name":"Wawatay News, again","domain":"wawataynews.ca","url":"https://wawataynews.ca","scope":"ontario","serves":[],"servesCount":0,"feed":"https://wawataynews.ca/rss.xml"},
+{"name":"Turtle Island News, again","domain":"theturtleislandnews.com","url":"https://theturtleislandnews.com","scope":"ontario","serves":[],"servesCount":0,"feed":"https://theturtleislandnews.com/feed/"},
+{"name":"ONFR, again","domain":"onfr.tfo.org","url":"https://onfr.tfo.org","scope":"ontario","serves":[],"servesCount":0,"feed":"https://onfr.tfo.org/feed/"},
+{"name":"The Pointer, again","domain":"thepointer.com","url":"https://thepointer.com","scope":"ontario","serves":[],"servesCount":0,"feed":"https://thepointer.com/feed"},
+{"name":"Canadian Affairs","domain":"canadianaffairs.news","url":"https://www.canadianaffairs.news","scope":"ontario","serves":[],"servesCount":0,"feed":"https://www.canadianaffairs.news/feed/"}
+]

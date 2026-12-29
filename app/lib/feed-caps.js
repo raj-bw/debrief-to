@@ -6,6 +6,11 @@
 
 // An Ontario or Canada newsroom: at most this many stories a day
 export const PER_SOURCE_PER_DAY = 5;
+/* The same newsroom in its own tab. The 5 keeps one newsroom from filling the
+   page everyone gets; a reader who picks Canada has asked for these. In two
+   weeks of December 2026 the 5 hid 66 of the National Observer's 113
+   stories, from a tab that showed 56 in the week. Agreed with Raj. */
+export const PER_SOURCE_PER_DAY_IN_TAB = 10;
 /* A Toronto newsroom. At 5, the Star, CBC Toronto and TorontoToday, which
    run 7 to 9 a day, had 100 of 335 stories hidden in 13 days of December
    2026, and since the newest are kept, 62 of those were the morning's,
@@ -23,6 +28,11 @@ export const BLOTTER_PER_DAY = 2;
 // place: a story's sourcePlace ("home" is the reader's own newsroom)
 export function dailyLimit(place) {
   return place === "home" ? HOME_PER_DAY : place === "Toronto" ? TORONTO_PER_DAY : PER_SOURCE_PER_DAY;
+}
+
+// In its own tab: only the Ontario and Canada newsrooms get more there
+export function tabLimit(place) {
+  return place === "Ontario" || place === "Canada" ? PER_SOURCE_PER_DAY_IN_TAB : dailyLimit(place);
 }
 
 // How far back each view reaches. "This Month" is the last 31 days.
@@ -58,14 +68,14 @@ const isShared = (a, inView) => Boolean(a.alsoLinks?.length || (a.republishedLin
    original.
 
    Cards newest first. inView: a Map with every story's link, before the
-   stories were folded into cards. */
-export function withinDailyLimit(cards, inView = new Map()) {
+   stories were folded into cards. limitOf: dailyLimit, or tabLimit. */
+export function withinDailyLimit(cards, inView = new Map(), limitOf = dailyLimit) {
   const seen = new Map();
   return cards.filter((a) => {
     const key = a.source + "|" + dayKey(a.pubDate);
     const n = (seen.get(key) || 0) + 1;
     seen.set(key, n);
-    return n <= dailyLimit(a.sourcePlace) || isShared(a, inView);
+    return n <= limitOf(a.sourcePlace) || isShared(a, inView);
   });
 }
 
