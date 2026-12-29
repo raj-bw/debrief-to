@@ -214,6 +214,9 @@ const SKIP_TITLES = {
   "APTN News": [/^aptn nouvelles\b/i],
   // Ads for its own subscriber events
   "National Observer": [/\bjoin us for a live\b/i, /\bsubscriber-exclusive\b/i],
+  // Its daily round-up of its own stories: "News of the day: Last butcher
+  // standing, rainy Christmas may loom and more..." (14 in December 2026)
+  "London Free Press": [/^news of the day:/i],
   // The weekly e-edition is a link to the whole paper, not a story
   "NewsNow": [/^newsnow e-edition\b/i],
   // Likewise its twice-weekly e-editions, for members only ("The Speaker –

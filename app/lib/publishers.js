@@ -68,8 +68,12 @@
 
 /* Kingstonist turned the browser's name away every hour (403), and let ours
    in straight after, so since December 29, 2026 it's asked under ours only
-   (ownName). The same goes for Seaway News and The Review. Its WordPress API
-   is a second way in to the same stories, should its RSS fail. */
+   (ownName). The same goes for The Review. Its WordPress API is a second way
+   in to the same stories, should its RSS fail.
+
+   Not for Seaway News, though it looks the same: it let our name in straight
+   after turning the browser's away in all of 832 hourly runs, but refused it
+   when the live site asked under that name alone (December 29, 2026). */
 export const KINGSTONIST_API = { kind: "wpjson", api: "https://www.kingstonist.com", allPosts: true };
 
 /* My Broadcasting's sites run WordPress too. My Kemptville Now's RSS once
@@ -117,7 +121,7 @@ export const PUBLISHERS = [
   { name: "Windsor News Today", urls: ["https://windsornewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Windsor", area: "Windsor-Essex", serves: ["Amherstburg", "Essex", "Kingsville", "Lakeshore", "LaSalle", "Leamington", "Pelee", "Tecumseh", "Windsor"] },
   { name: "Sarnia News Today", urls: ["https://sarnianewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Sarnia", area: "Sarnia-Lambton", serves: ["Brooke-Alvinston", "Dawn-Euphemia", "Enniskillen", "Lambton Shores", "Oil Springs", "Petrolia", "Plympton-Wyoming", "Point Edward", "Sarnia", "St. Clair", "Warwick"] },
   { name: "CKNX News Today", urls: ["https://cknxnewstoday.ca/feed"], owner: "Blackburn Media", area: "Huron County", serves: ["Ashfield-Colborne-Wawanosh", "Bluewater", "Goderich", "Howick", "Huron East", "Huron-Kinloss", "North Huron", "South Huron"] },
-  { name: "Seaway News", wp: { api: "https://www.cornwallseawaynews.com", categoryId: 19, category: "local" }, ownName: true, home: "Cornwall", area: "Stormont, Dundas and Glengarry", serves: ["Cornwall", "North Dundas", "North Glengarry", "North Stormont", "South Dundas", "South Glengarry", "South Stormont"] },
+  { name: "Seaway News", wp: { api: "https://www.cornwallseawaynews.com", categoryId: 19, category: "local" }, home: "Cornwall", area: "Stormont, Dundas and Glengarry", serves: ["Cornwall", "North Dundas", "North Glengarry", "North Stormont", "South Dundas", "South Glengarry", "South Stormont"] },
   { name: "Countylive", urls: ["https://www.countylive.ca/feed"], serves: ["Prince Edward"] },
   { name: "Eganville Leader", urls: ["https://www.eganvilleleader.ca/feed"], serves: ["Bonnechere Valley", "Killaloe, Hagarty, Richards", "North Algona Wilberforce"] },
   { name: "Exeter Lakeshore Times", urls: ["https://www.exetertoday.ca/feed"], serves: ["South Huron"] },
