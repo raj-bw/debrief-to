@@ -112,5 +112,5 @@ test("a newsroom marked ownName is asked once, as DebriefTO, never as a browser"
 
 test("the newsrooms that refuse the browser's name every hour carry ownName", () => {
   const marked = new Set([...SOURCES, ...publisherFeeds()].filter((f) => f.ownName).map((f) => f.name.match(/\(([^)]*)\)$/)?.[1] ?? f.name));
-  assert.deepEqual([...marked].sort(), ["Bruce Peninsula Press", "Kingstonist", "Seaway News", "The Napanee Beaver", "The Review", "The Walrus"]);
+  assert.deepEqual([...marked].sort(), ["Bruce Peninsula Press", "Kingstonist", "The Napanee Beaver", "The Review", "The Walrus"]);
 });

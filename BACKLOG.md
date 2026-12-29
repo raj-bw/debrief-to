@@ -27,6 +27,7 @@ Last updated December 29, 2026.
     - Orangeville.com: Orangeville
 - **Local stories among the Editor's Picks.** None of the 48 on December 29 came from a local newsroom. Raj asked what to add; examples given that day, no answer yet.
 - **Newsrooms that show nothing, or will soon.** For each, remove it, email it, or keep it listed?
+  - The Walrus refuses the live site (403), under the browser's name since October and under our own since December 29. A preview of the site gets through at the same moment, so it's the live site's address that's turned away, perhaps automatically. Choices: write to them and ask to be let in, ask only once a day meanwhile, or take it off the list. Not: asking from another address.
   - The Ottawa Citizen sends a block page instead of its feed, since December 5, and since December 22 often refuses us outright (403).
   - The Orangeville Citizen: every feed address is "not found", December 17. Its new feed address is unknown.
   - Two Row Times: nothing new since November 18, on its website too.
@@ -52,7 +53,7 @@ Last updated December 29, 2026.
 ## Watching
 
 - **Metroland/Torstar papers turned away with "too many requests"** (429). We ask each paper once per run, slowly, so this is their limit and not to be worked around. Asking again from GitHub's network stopped on December 29: in a month it had made stories arrive about 3 hours sooner (half of the Toronto Star's, 4 hours), and 8 in 10 of those requests were refused too. 75 towns depend on one of these papers for their own news; when it has nothing in the week, their tab shows the region's newsroom instead.
-- **Newsrooms asked under our own name only** (`ownName` in `app/lib/publishers.js` and `sources.js`), since December 29: The Walrus, Bruce Peninsula Press, The Napanee Beaver, Kingstonist, Seaway News and The Review, which all turn away the browser's name. The Napanee Beaver's and Kingstonist's host now and then answers with a robot check instead of the feed (one of the Beaver's seven answers that night). That's not to be worked around; the next hour's request is asked as usual.
+- **Newsrooms asked under our own name only** (`ownName` in `app/lib/publishers.js` and `sources.js`), since December 29: The Napanee Beaver (its first answer since October), Kingstonist, The Review and Bruce Peninsula Press, which all turn away the browser's name, and The Walrus, which still refuses (see above). The Napanee Beaver's and Kingstonist's host now and then answers with a robot check instead of the feed (one of the Beaver's seven answers that night). That's not to be worked around; the next hour's request is asked as usual.
 - **The collector.** Runs hourly at :47 (cron-job.org) and :17 (GitHub's schedule, often late), each in two parts of four minutes, so every publication is reached. The nightly stats report lists failures.
 - **Database space: talk it over with Raj after December 4.** 80% of the free 30 MB on December 2, 77% (23.0 MB) on December 22. At 85% the oldest days start being trimmed early.
   - Since December 23, a daily tidy (app/lib/tidy.js) removes a newsroom's shelf a week after its towns leave collection, and stories over two weeks old that take more than 15 presses of "Show more" to reach in every tab (`MONTH_PRESSES`). `/api/health?tidy=1` says what it would remove now; `lastTidy` in the health report, what it last did.

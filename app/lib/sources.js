@@ -37,9 +37,11 @@ const STANDING = [
   // Canadaland was removed in Oct 2026: no new story on its feed in 105 days.
   /* The Walrus refused every hourly request for a month (830 of 830, "403"),
      though each one tried our own name after the browser's. On December 29,
-     2026 it answered at once when asked under our own name only, and so did
-     the Bruce Peninsula Press and The Napanee Beaver: it was the first try,
-     as a browser, that got us turned away. */
+     2026, asked under our own name only, it answered a preview of this site
+     every time and the live site not once, in the same minutes: it turns away
+     the address the live site asks from. That's not to be worked around by
+     asking from another; see BACKLOG.md. The Napanee Beaver and the Bruce
+     Peninsula Press do answer the live site under our name. */
   { name: "The Walrus",      urls: ["https://thewalrus.ca/feed/"], color: "#D4872C", place: "Canada", ownName: true, excludeCategories: ["Paid Post"] },
 ];
 
