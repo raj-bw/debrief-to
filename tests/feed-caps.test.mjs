@@ -86,8 +86,9 @@ test("a busy Canada newsroom's sixth to tenth stories of a day are sent for its 
   const { limitsReport } = await import("../app/lib/audit.js");
   const { withinReach } = await import("../app/lib/tidy.js");
   const slug = "hearst";                    // nowhere near the other test's town, whose shelves would be remembered
-  // Twelve in one afternoon, three days ago
-  const start = new Date(Date.now() - 3 * 86400000); start.setUTCHours(16, 0, 0, 0);
+  // Twelve in one afternoon, five days ago: tests/seed.mjs, when it ran first,
+  // has a Maple story in each of the last three days
+  const start = new Date(Date.now() - 5 * 86400000); start.setUTCHours(16, 0, 0, 0);
   const rows = Array.from({ length: 12 }, (_, i) => ({ link: `https://readthemaple.example/tab/${i}`, source: "The Maple", sourcePlace: "Canada",
     title: `Pension item number ${i}: ${"abcdefghijkl"[i].repeat(7)}`, description: "", pubDate: new Date(+start + i * 1200000).toISOString() }));
   maple.push(...rows.map((a) => a.link));
