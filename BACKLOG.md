@@ -16,6 +16,7 @@ Last updated December 29, 2026.
   - The Ottawa Citizen sends a block page instead of its feed, since December 5, and since December 22 often refuses us outright (403).
   - The Orangeville Citizen: every feed address is "not found", December 17. Its new feed address is unknown.
   - Two Row Times: nothing new since November 18, on its website too.
+- **YorkRegion.com's stories in Chinese**, about five a month, most of them also there in English. They show in the York Region towns' tabs, Markham's most of all. APTN's French reports are left out because the site is in English; the same here, or keep them for the readers who'd want them?
 - **The cron-job.org token** needs renewing by November 2, 2027 (GitHub → Settings → Developer settings → Fine-grained tokens), and paste the new one into the cron-job.org job's Authorization header.
 
 ## Ready when Raj says go
@@ -54,7 +55,10 @@ Last updated December 29, 2026.
 ## Decided, so it isn't asked again
 
 - **The newest Editor's Pick stays in the main feed** (December 29), after a trial since December 21.
-- **A Metroland town's tab shows the town's own section only** (December 29), not the region's news filed as the town's. 40 towns.
+- **A Metroland town's tab shows the town's own section only** (December 29), not the region's news filed as the town's. 40 towns. All 40 sections checked that day (they answer with their newest 60 stories each; 7% of the stories are filed under more than one town, being about the whole region):
+  - Most have several stories a week; Clarington, Oshawa and Burlington one or two a day.
+  - 7 had nothing in the last seven days (Bracebridge, Brighton, Clearview, Fort Erie, King, North Grenville, Orangeville). Unless another newsroom covers the town, its tab then shows the region's newsroom under the region's name.
+  - 9 had five or fewer in 30 days: Clearview none, New Tecumseth and Orangeville 2, Bracebridge, Brighton and North Grenville 3, Arnprior 4, Gravenhurst and Welland 5.
 - **Queen's Park Observer** isn't carried (December 29): 19 of its last 20 editions were for paying subscribers, at $56.50 a month.
 
 ## Later, not now
