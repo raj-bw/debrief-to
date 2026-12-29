@@ -348,3 +348,10 @@ test("a standing newsroom's copy is labelled too, and its own story isn't", () =
   assert.deepEqual([copy.republishedFrom, copy.republishedLink], ["Be Giant", original.link]);
   assert.equal(own.republishedFrom, undefined, "a newsroom doesn't republish itself");
 });
+
+test("a story run again under a label shows once, its newest; an unlike story keeps its label", () => {
+  const a = (title, source, day) => ({ title, source, link: `https://x.example/${encodeURIComponent(title)}`, pubDate: `2026-12-${day}T12:00:00Z` });
+  const surf = "Surfing Santa braves choppy waters to support Niagara causes";
+  const list = [a(`MUST READ: ${surf}`, "Thorold News", 27), a("BEYOND LOCAL: Terry Fox Monument sculptor living the quiet life", "Thorold News", 26), a(`HOLIDAY REPLAY: ${surf}`, "Pelham Today", 26), a(surf, "Thorold News", 25), a("Must read list for the new year", "Thorold News", 24)];
+  assert.deepEqual(newestPerHeadline(list).map((x) => x.link), [list[0], list[1], list[2], list[4]].map((x) => x.link));
+});

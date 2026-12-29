@@ -33,12 +33,13 @@ export async function initialFeed(pageTown = null) {
     // that's what the town's tab is showing this week, or Toronto's
     const chip = pageTown ? homeTab(body.town) : null;
     const time = (a) => new Date(a.pubDate).getTime();
-    const articles = body.articles
+    const onTab = body.articles
       .slice()
       .sort((a, b) => time(b) - time(a))      // the order the page shows (stable, as there)
-      .filter((a) => time(a) >= now - WEEK_MS)
-      .filter((a) => !chip || (a.places || []).includes(chip))
-      .slice(0, INITIAL_COUNT);
+      .filter((a) => !chip || (a.places || []).includes(chip));
+    const thisWeek = onTab.filter((a) => time(a) >= now - WEEK_MS);
+    // Nothing this week: the last stories there are, as the page does (showingFallback)
+    const articles = (thisWeek.length ? thisWeek : onTab).slice(0, INITIAL_COUNT);
     if (!articles.length) return null;
     return {
       articles,

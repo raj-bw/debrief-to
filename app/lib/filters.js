@@ -209,7 +209,8 @@ const SKIP_TITLES = {
   // the Star gets on the page.
   "Toronto Star": [/forecast:/i, /^weather:/i, /^toronto highway closures for planned roadwork\b/i, /^where .+ were reported this week\b/i],
   // The daily video newscast
-  "TBNewsWatch": [/^tbt newshour\b/i],
+  // ...and its reports, one video to a page ("VIDEO: Region hit with major winter storm")
+  "TBNewsWatch": [/^tbt newshour\b/i, /^video:/i],
   // Its French-language daily newscast
   "APTN News": [/^aptn nouvelles\b/i],
   // Ads for its own subscriber events
@@ -227,7 +228,14 @@ const SKIP_TITLES = {
   "NewsNow": [/^newsnow e-edition\b/i],
   // Likewise its twice-weekly e-editions, for members only ("The Speaker –
   // December 16, 2026", "The Weekender – December 18, 2026")
-  "The Temiskaming Speaker": [/^the (speaker|weekender)\s*[–—-]\s*[a-z]+\.? \d{1,2},? \d{4}\s*$/i],
+  // (sometimes without the dash)
+  "The Temiskaming Speaker": [/^the (speaker|weekender)\s*(?:[–—-]\s*)?[a-z]+\.? \d{1,2},? \d{4}\s*$/i],
+  // What's in this week's paper, a list of its other headlines
+  "The Morrisburg Leader": [/^this week[’']s headlines in the leader\b/i],
+  // A realtor's listing on most weekdays, and the day's forecast
+  "Kawartha411": [/\bfeature home of the day\b/i, /^(?:[a-z]+ )?weather forecast for the city of kawartha lakes\b/i],
+  // Job ads, one page kept at the top
+  "Countylive": [/^help wanted\b/i],
   // Event round-ups, and the county's paid "Local Advantage" series
   "kawarthaNOW": [/^(encore|nightlife)NOW\b/i, /^the local advantage\b/i],
   // Daily gas price posts, should one ever be filed as news (their daily
@@ -235,6 +243,9 @@ const SKIP_TITLES = {
   "Pembroke Today": [/^looking for the cheapest gas/i],
   "Napanee Today": [/^looking for the cheapest gas/i],
   "Strathroy Today": [/^looking for the cheapest gas/i],
+  "Renfrew Today": [/^looking for the cheapest gas/i],
+  "Arnprior Today": [/^looking for the cheapest gas/i],
+  "Exeter Today": [/^looking for the cheapest gas/i],
 };
 
 /* Which individual articles actually need a subscription.

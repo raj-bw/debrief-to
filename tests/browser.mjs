@@ -619,6 +619,30 @@ async function run({ name, width, height, phone }) {
     await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", "[]"); });
   });
 
+  await check("a town whose newsroom is on a break shows its last stories, and says so", async () => {
+    for (const time of ["This Week", "Today"]) {
+      await page.evaluate((t) => {
+        localStorage.setItem("cp_town", "minden-hills");
+        localStorage.setItem("cp_townAsked", "1");
+        localStorage.setItem("cp_categories", JSON.stringify(["Minden Hills"]));
+        localStorage.setItem("cp_timeFilter", t);
+      }, time);
+      await page.goto(BASE + "/", { waitUntil: "load" });
+      await page.getByText(/Nothing new in the last (7 days|24 hours)\. Here are the most recent articles instead/).waitFor({ timeout: 15000 });
+      const names = await page.getByText("The Highlander", { exact: true }).count();
+      if (names < 6) return `${time}: ${names} of The Highlander's stories, expected its last 6`;
+      if (await page.getByText("CBC Toronto", { exact: true }).count()) return `${time}: another newsroom is showing on the town's tab`;
+      // Unselecting the tab brings the news of the week back, without them
+      await page.getByRole("button", { name: /Minden Hills/, pressed: true }).first().click();
+      await page.getByText("CBC Toronto", { exact: true }).first().waitFor({ timeout: 15000 });
+      if (await page.getByText("The Highlander", { exact: true }).count()) return `${time}: two-week-old stories among this week's`;
+    }
+    // Its own page, as the server draws it, before any script runs
+    const html = await (await page.request.get(BASE + "/minden-hills")).text();
+    if (!html.includes("Nothing new")) return "the page the server draws doesn't say there's nothing new";
+    await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_timeFilter", "This Week"); });
+  });
+
   // Runs a check from a blank first visit, then puts the reader's saved
   // settings back for the checks that follow
   const asNewReader = async (fn) => {

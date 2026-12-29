@@ -81,6 +81,14 @@ for (const [name, title] of twice) {
   const cbc = SOURCES.find((x) => x.name === "CBC Toronto");
   added += (await storeArticles("shared", cbc.name, buildArticles(cbc, [{ title: "TTC adds new bus route along Eglinton", link: "https://www.cbc.ca/news/canada/toronto/ttc-route-test-story", isoDate: new Date(Date.now() - 6 * HOUR).toISOString(), contentSnippet: "A made-up Toronto transit story for the filter checks.", enclosure: { url: "https://images.test/photo-4.png" } }], { limit: 60 }))).added;
 }
+// Minden Hills: its only newsroom is its county's too, and is on a break, so
+// nothing this week: its tab shows the newsroom's last stories, saying so
+{
+  const mh = resolveTown("minden-hills").feeds[0];
+  const old = items(new URL(mh.urls[0]).host, 9, 30, SOURCES.length + 1, "2026").map((it, i) => ({ ...it, isoDate: new Date(Date.now() - (12 * 24 + i * 6) * HOUR).toISOString() }));
+  added += (await storeArticles(bucketFor(mh), mh.name, buildArticles({ ...mh, place: "home" }, old, { limit: 60 }))).added;
+  await activateTown("minden-hills");
+}
 // Picked before, so the feed reads the archive rather than asking Newmarket Today
 await activateTown("newmarket");
 console.log(`seeded ${added} stories`);

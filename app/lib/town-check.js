@@ -18,6 +18,7 @@ import { fetcherForRun, lineOf } from "./fetch-feed";
 import { buildFeed } from "./feed";
 import { activeTowns } from "./archive";
 import { isBlotter } from "./filters";
+import { RANGE_DAYS } from "./feed-caps";
 
 const NOT_ASKED = "not asked (Metroland/Torstar)";
 const TOWNS_AT_ONCE = 5;
@@ -65,6 +66,7 @@ export async function checkTowns({ offset = 0, limit = 25 } = {}) {
       try {
         const { body, archiveOk } = await buildFeed({ townSlug: slug, rangeKey: "week", crawler: true, ask, firstVisit: !active.has(slug) });
         const tab = slug === "toronto" ? "Toronto" : body.town.label;
+        const isOld = (a) => Date.parse(a.pubDate) < Date.now() - (RANGE_DAYS.week + 1) * 86400000;
         const isLocal = (a) => a.sourcePlace === (slug === "toronto" ? "Toronto" : "home");
         towns[i] = {
           slug, name, region, tier: town.tier, council,
@@ -72,7 +74,9 @@ export async function checkTowns({ offset = 0, limit = 25 } = {}) {
           tab, usingRegion: body.town.usingRegion, collected: active.has(slug),
           page: body.articles.length,
           // From the tab's own newsrooms, then those other newsrooms wrote about the place
-          local: body.articles.filter(isLocal).map(indexOf),
+          local: body.articles.filter((a) => isLocal(a) && !isOld(a)).map(indexOf),
+          // Nothing this week: the last stories shown in their place (feed.js)
+          lastStories: body.articles.filter((a) => isLocal(a) && isOld(a)).map(indexOf),
           alsoOnTab: body.articles.filter((a) => !isLocal(a) && a.places.includes(tab)).map(indexOf),
           errors: body.errors,
           ...(archiveOk ? {} : { archive: "not answering" }),

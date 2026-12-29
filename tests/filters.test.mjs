@@ -114,6 +114,22 @@ test("newscast recordings and daily score lists are left out, the news beside th
   assert.equal(skip(ck, "https://cknewstoday.ca/chatham/sports/2026/12/22/x", "Maroons headed to the GOHL Prospect's Challenge"), false);
 });
 
+test("regular posts that aren't stories are left out (found by the town check, December 2026)", () => {
+  const at = "https://example.ca/2026/12/24/x/";
+  for (const [name, out, stays] of [
+    ["TBNewsWatch", "VIDEO: Region hit with major winter storm", "Region hit with major winter storm"],
+    ["The Morrisburg Leader", "This week’s headlines in The Leader — December 23, 2026", "This week’s storm closes roads"],
+    ["Kawartha411", "Thursday’s Feature Home Of The Day!", "Assault Charges Laid After Disturbance In Lindsay"],
+    ["Kawartha411", "Christmas Weather Forecast For The City Of Kawartha Lakes", "Weather Warning Issued For The City Of Kawartha Lakes"],
+    ["Countylive", "HELP WANTED – career, volunteer & employment", "Donors help kickstart outdoor education at South Shore Nature Centre"],
+    ["Renfrew Today", "Looking for the cheapest gas? Here’s where Renfrew drivers can find the lowest prices", "Gas line break closes Renfrew street"],
+    ["The Temiskaming Speaker", "The Speaker December 23, 2026", "The Speaker, December’s guest at the legion"],
+  ]) {
+    assert.equal(skip({ name }, at, out), true, out);
+    assert.equal(skip({ name }, at, stays), false, stays);
+  }
+});
+
 test("The Temiskaming Speaker's e-editions and My Broadcasting's station contests are left out (December 2026)", () => {
   const speaker = { name: "The Temiskaming Speaker" };
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-speaker-december-16-2026/", "The Speaker – December 16, 2026"), true);

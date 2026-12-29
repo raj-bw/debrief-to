@@ -48,3 +48,32 @@ test("a collected town is read from its shelf; Metroland isn't asked; no town jo
   await r.zRem("archive:active", slug);
   assert.equal(await r.zScore("archive:active", "ajax"), null);
 });
+
+/* What a town's first reader gets, with made-up publishers: `ask` stands in
+   for asking them. Its own paper's newest story is `own` days old. */
+const firstVisit = async (slug, rangeKey, own, region) => {
+  const { buildFeed } = await import("../app/lib/feed.js");
+  const mine = new Set(resolveTown(slug).feeds.map((f) => f.name));
+  const made = (src, daysAgo, n) => Array.from({ length: n }, (_, i) => ({ title: `${src.name} story ${"abcdefghij"[i].repeat(6)} ${daysAgo}`, link: `https://made-up.example/${encodeURIComponent(src.name)}/${daysAgo}/${i}`,
+    source: src.name, sourcePlace: "home", description: "", topics: [], pubDate: new Date(Date.now() - daysAgo * 86400000 - i * 3600000).toISOString() }));
+  const ask = async (src) => (mine.has(src.name) ? made(src, own, 9) : made(src, region, 3));
+  const { body } = await buildFeed({ townSlug: slug, rangeKey, crawler: true, firstVisit: true, ask });
+  return { town: body.town, home: body.articles.filter((a) => a.sourcePlace === "home"), mine };
+};
+
+test("on a first visit too, a paper with nothing this week gives way to its region's newsroom", { skip }, async () => {
+  // Northern Bruce Peninsula's twice-monthly paper; Bayshore covers its region
+  const quiet = await firstVisit("northern-bruce-peninsula", "week", 14, 1);
+  assert.deepEqual([quiet.town.usingRegion, quiet.town.label], [true, resolveTown("northern-bruce-peninsula").regionName]);
+  assert.ok(quiet.home.length > 0 && quiet.home.every((a) => !quiet.mine.has(a.source)));
+  const busy = await firstVisit("northern-bruce-peninsula", "week", 2, 1);
+  assert.deepEqual([busy.town.usingRegion, busy.home.every((a) => busy.mine.has(a.source))], [false, true]);
+});
+
+test("with nothing from the region either, the paper's last six stories stand in; a month already has them", { skip }, async () => {
+  for (const [range, count] of [["today", 6], ["week", 6], ["month", 9]]) {
+    const { town, home } = await firstVisit("minden-hills", range, 14, 14);
+    assert.deepEqual([range, town.label, town.usingRegion, home.length], [range, "Minden Hills", false, count]);
+    assert.ok(home.every((a) => a.places.includes("Minden Hills")), "they're on the town's tab");
+  }
+});
