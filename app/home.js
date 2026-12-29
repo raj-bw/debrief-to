@@ -654,8 +654,9 @@ function AboutPage({ darkMode, homeLabel, localFeeds = [] }) {
           <P>
             <Strong>Your town.</Strong> Choose your town and the local tab shows the newsroom that covers it
             {homeLabel ? <> (yours is set to <Strong>{homeLabel}</Strong>)</> : null}. If we don&apos;t carry a newsroom for your
-            town, the tab shows the one covering your region and is named after the region. Everyone also sees
-            newsrooms covering Toronto, Ontario and Canada.
+            town, or it has nothing new, the tab shows the one covering your region and is named after the region. If there
+            is nothing new there either, it shows the latest stories there are and says so. Everyone also sees newsrooms
+            covering Toronto, Ontario and Canada.
           </P>
           <P>
             <Strong>The newsrooms.</Strong> The list is chosen by hand: local papers, independent outlets and non-profit
@@ -731,9 +732,9 @@ function AboutPage({ darkMode, homeLabel, localFeeds = [] }) {
             <li>stories a local CBC station carries from other CBC newsrooms</li>
             <li>stories newsrooms file under sports or entertainment, and daily weather posts</li>
             <li>obituaries and other notices, such as cards of thanks</li>
-            <li>press releases, sponsored content and contests</li>
+            <li>press releases, sponsored content, contests, and job and real estate ads</li>
             <li>event listings, round-ups and daily morning posts</li>
-            <li>automatic notices, such as highway closures and weekly crime maps</li>
+            <li>automatic notices, such as highway closures, weekly crime maps, gas prices and lists of sports scores</li>
             <li>video clips, podcasts and newscasts</li>
             <li>lottery results</li>
             <li>columns that run in many papers at once</li>

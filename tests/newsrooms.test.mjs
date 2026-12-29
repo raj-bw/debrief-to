@@ -306,3 +306,15 @@ test("a pick moves from the top to Past picks after 60 days, or after its own en
   assert.equal(currentPicks(later).length, 0);
   assert.equal(pastPicks(later).length, PICKS.length);
 });
+
+test("the About page says who owns each newsroom, and says nothing for the seven not confirmed", () => {
+  const all = new Map(localNewsrooms().map((n) => [n.name, n]));
+  assert.deepEqual([...all.values()].filter((n) => !n.owner).map((n) => n.name).sort(),
+    ["Countylive", "Kawartha411", "The Highlander", "The Meaford Independent", "The Temiskaming Speaker", "Wellington Advertiser", "West Nipissing This Week"]);
+  for (const n of all.values()) if (/^My .+ Now$/.test(n.name)) assert.equal(n.owner, "Vista Radio", n.name);
+  assert.equal(all.get("Pembroke Today").owner, "My Broadcasting Corporation");
+  assert.equal(all.get("The Napanee Beaver").note, "owned by Adam Prudhomme");
+  assert.equal(all.get("CityNews Kitchener").owner, "Rogers Sports & Media");
+  // `owner` for a company or a family, `ownedBy` for people: never both
+  for (const p of PUBLISHERS) assert.ok(!(p.owner && p.ownedBy), p.name);
+});

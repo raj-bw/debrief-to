@@ -60,13 +60,13 @@ test("any newsroom's story credited to an agency goes, unless it's about Ontario
   assert.equal(shows(today, "Burlington bakery wins best croissant in Vermont"), false, "in Toronto's it may not be");
 });
 
-test("the independents on Village Media's system get its rules, and only they do", () => {
+test("the two sites Village Media bought get its rules, and APTN doesn't", () => {
   const skip = (src, path) => shouldSkip(src, { link: `https://x.ca${path}`, title: "A story" });
   for (const name of ["Oakville News", "Niagara-on-the-Lake Local"]) {
     const src = feedOf(name);
     for (const p of ["/national-news/x-1", "/world-news/x-1", "/local-sports/x-1"]) assert.equal(skip(src, p), true, `${name} ${p}`);
     for (const p of ["/local-news/x-1", "/the-trillium/x-1", "/police-beat/x-1"]) assert.equal(skip(src, p), false, `${name} ${p}`);
-    assert.equal(src.owner, null, "still an independent");
+    assert.equal(src.owner, "Village Media");
   }
   // APTN files its own reporting under /national-news/
   assert.equal(skip(SOURCES.find((s) => s.name === "APTN News"), "/national-news/x"), false);

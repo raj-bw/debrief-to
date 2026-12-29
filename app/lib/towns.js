@@ -123,7 +123,7 @@ const TOWN_FEEDS = {
   // site's home page — the "malformed XML" this used to fail on. The new
   // site's Local News section has a feed of its own; its main feed is mostly
   // national and world wire copy.
-  "Kitchener": [feed("CityNews Kitchener", ["https://kitchener.citynews.ca/category/local/feed/"], "#5B3E96")],
+  "Kitchener": [{ ...feed("CityNews Kitchener", ["https://kitchener.citynews.ca/category/local/feed/"], "#5B3E96"), owner: "Rogers Sports & Media" }],
   "Guelph": [villageMedia("Guelph Today", "guelphtoday.com", "#8C2F39")],
   "Thorold": [villageMedia("Thorold News", "thoroldnews.com", "#1F7A8C")],
   "Greater Sudbury": [villageMedia("Sudbury.com", "sudbury.com", "#2E5E4E")],
@@ -310,8 +310,8 @@ function toFeed(p) {
   const base = {
     name: p.name,
     color: p.color || colorFor(p.name),
-    owner: p.owner || null,
-    ...(p.note ? { note: p.note } : {}),
+    owner: p.owner || p.ownedBy || null,
+    ...(p.note || p.ownedBy ? { note: p.note || `owned by ${p.ownedBy}` } : {}),
     reach: p.serves.length,
     ...(p.paywall ? { paywall: true } : {}),
     ...(p.onlyCategories ? { onlyCategories: p.onlyCategories } : {}),

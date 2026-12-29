@@ -11,8 +11,8 @@
 import { storedAgencyCopy } from "./agency";
 
 // Village Media pipes Canadian Press wire copy through every one of its local
-// feeds, so this applies to all of them, in whatever town, and to the two
-// independents on its system (Oakville News, Niagara-on-the-Lake Local).
+// feeds, so this applies to all of them, in whatever town, and to the two it
+// bought (Oakville News, Niagara-on-the-Lake Local).
 const WIRE_PATHS = [
   "/beyond-local/", "/national-news/", "/world-news/", "/canada-news/",
   "/ontario-news/", "/national/", "/world/", "/canada/", "/sports-news/",
@@ -128,12 +128,13 @@ const POSTMEDIA_SKIP_PATHS = [
 // "WARMINGTON: ...", "LILLEY: ..." — the house style for a syndicated column.
 const COLUMN_TITLE = /^[A-Z][A-Z'’.\-]{2,}(?:\s+[A-Z][A-Z'’.\-]{2,})?\s*:/;
 
-/* My Broadcasting's radio stations ("My Stratford Now" and the rest) post
-   their own on-air contests in the news feed, named in title case and
+/* The radio groups' stations (Vista's "My Stratford Now" and the rest, My
+   Broadcasting's "Pembroke Today" and the rest) post their own on-air contests in the news feed, named in title case and
    ending in "Contest" ("Secret Santa Word of the Day Contest"). Their news
    is written in sentence case, so a story about a contest ("...top a strong
    field in tree decorating contest") keeps its small c and stays. Their
    giveaways ("...Giftcard Giveaway!") are caught for every newsroom below. */
+const RADIO_GROUPS = ["Vista Radio", "My Broadcasting Corporation"];
 const STATION_CONTEST_TITLE = /\bContest!?\s*$/;
 
 /* Words that mean the same thing on any platform. A WordPress independent
@@ -292,7 +293,7 @@ export function shouldSkip(src, article) {
   if (storedAgencyCopy(src, article)) return true;
   if (src.owner === "Postmedia" && POSTMEDIA_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (src.owner === "Postmedia" && COLUMN_TITLE.test(article.title || "")) return true;
-  if (src.owner === "My Broadcasting Corporation" && STATION_CONTEST_TITLE.test(article.title || "")) return true;
+  if (RADIO_GROUPS.includes(src.owner) && STATION_CONTEST_TITLE.test(article.title || "")) return true;
   if (UNIVERSAL_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (UNIVERSAL_SKIP_PATH_PATTERNS.some((re) => re.test(path))) return true;
   /* A local CBC station keeps only its own desk's stories. Its feed also

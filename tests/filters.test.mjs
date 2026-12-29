@@ -130,15 +130,15 @@ test("regular posts that aren't stories are left out (found by the town check, D
   }
 });
 
-test("The Temiskaming Speaker's e-editions and My Broadcasting's station contests are left out (December 2026)", () => {
+test("The Temiskaming Speaker's e-editions and radio stations' own contests are left out (December 2026)", () => {
   const speaker = { name: "The Temiskaming Speaker" };
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-speaker-december-16-2026/", "The Speaker – December 16, 2026"), true);
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-weekender-december-18-2026/", "The Weekender – December 18, 2026"), true);
   // Its stories stay, and so does anything else called "The Speaker"
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/upgrades-to-aging-arena-a-can-of-worms/", "Upgrades to aging arena a ‘can of worms’"), false);
   assert.equal(skip(plain, "https://example.ca/x/", "The Speaker – December 16, 2026"), false);
-  const stratford = { name: "My Stratford Now", owner: "My Broadcasting Corporation" };
-  const bancroft = { name: "My Bancroft Now", owner: "My Broadcasting Corporation" };
+  const stratford = { name: "My Stratford Now", owner: "Vista Radio" };
+  const bancroft = { name: "My Bancroft Now", owner: "Vista Radio" };
   // The station's own contest, named in title case
   assert.equal(skip(stratford, "https://www.mystratfordnow.com/121330/secret-santa-word-of-the-day-contest/", "Secret Santa Word of the Day Contest"), true);
   // Stories about contests, written as headlines, stay

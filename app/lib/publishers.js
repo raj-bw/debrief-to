@@ -49,8 +49,9 @@
                feed also carries other desks' and national stories, and
                video clips, which are left out (see filters.js)
 
-   `owner` is shown on the About page. Left blank where we haven't confirmed
-   it, rather than guessed.
+   `owner` is shown on the About page: a company or a family. `ownedBy` is
+   for people, shown as "owned by ...". Left blank where we haven't confirmed
+   it, rather than guessed. Each one's source is in docs/newsroom-owners.md.
 
    `paywall` is set only where we checked. Each paper's own article pages
    carry a standard marker (schema.org isAccessibleForFree) that tells
@@ -81,10 +82,10 @@
    RSS ran about four days behind then. Its main RSS is only sponsored posts. */
 export const KINGSTONIST_API = { kind: "wpjson", api: "https://www.kingstonist.com", allPosts: true };
 
-/* My Broadcasting's sites run WordPress too. My Kemptville Now's RSS once
+/* Vista Radio's sites ("My ... Now") run WordPress too. My Kemptville Now's RSS once
    refused Vercel under both names, so it gets the same second way in, only
    tried if its RSS fails. Its sisters have it as well. */
-const myBroadcastingApi = (host) => ({ kind: "wpjson", api: `https://www.${host}`, allPosts: true });
+const vistaApi = (host) => ({ kind: "wpjson", api: `https://www.${host}`, allPosts: true });
 
 /* What a Torstar daily is asked for: its own region's sections, council and
    crime. Asked for "news", as Metroland's weeklies are, these answer with the
@@ -116,26 +117,26 @@ export const PUBLISHERS = [
   { name: "Elliot Lake Today", village: "elliotlaketoday.com", owner: "Village Media", home: "Elliot Lake", area: "North Shore", serves: ["Blind River", "Elliot Lake", "Huron Shores", "North Shore", "Spanish", "Thessalon"] },
   { name: "SooToday", village: "sootoday.com", owner: "Village Media", home: "Sault Ste. Marie", area: "Algoma District", serves: ["Blind River", "Bruce Mines", "Dubreuilville", "Elliot Lake", "Hilton", "Hornepayne", "Huron Shores", "Jocelyn", "Johnson", "Laird", "Macdonald, Meredith", "North Shore", "Plummer Additional", "Prince", "Sault Ste. Marie", "Spanish", "St. Joseph", "Tarbutt", "Thessalon", "Wawa", "White River"] },
   { name: "TimminsToday", village: "timminstoday.com", owner: "Village Media", home: "Timmins", area: "Cochrane District", serves: ["Black River-Matheson", "Cochrane", "Fauquier-Strickland", "Iroquois Falls", "Kapuskasing", "Mattice-Val Côté", "Moonbeam", "Opasatika", "Smooth Rock Falls", "Timmins"] },
-  { name: "Arnprior Today", urls: ["https://arnpriortoday.ca/feed"], serves: ["Arnprior", "McNab/Braeside"] },
-  { name: "Aylmer Express", urls: ["https://aylmerexpress.com/feed"], serves: ["Aylmer", "Malahide"] },
-  { name: "Bancroft This Week", urls: ["https://www.bancroftthisweek.com/feed"], home: "Bancroft", area: "North Hastings", serves: ["Carlow/Mayo", "Faraday", "Hastings Highlands", "Limerick", "South Algonquin", "Tudor and Cashel", "Bancroft"] },
-  { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], ownName: true, serves: ["Northern Bruce Peninsula"] },
-  { name: "Orangeville Citizen", urls: ["https://citizen.on.ca/feed"], pages: 3, area: "Dufferin County", serves: ["Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
+  { name: "Arnprior Today", urls: ["https://arnpriortoday.ca/feed"], owner: "My Broadcasting Corporation", serves: ["Arnprior", "McNab/Braeside"] },
+  { name: "Aylmer Express", urls: ["https://aylmerexpress.com/feed"], owner: "Hueston family", serves: ["Aylmer", "Malahide"] },
+  { name: "Bancroft This Week", urls: ["https://www.bancroftthisweek.com/feed"], home: "Bancroft", area: "North Hastings", owner: "White Pine Media, part of London Publishing", serves: ["Carlow/Mayo", "Faraday", "Hastings Highlands", "Limerick", "South Algonquin", "Tudor and Cashel", "Bancroft"] },
+  { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], ownName: true, ownedBy: "Marianne Wood, John Francis and Scott McFarlane", serves: ["Northern Bruce Peninsula"] },
+  { name: "Orangeville Citizen", urls: ["https://citizen.on.ca/feed"], pages: 3, area: "Dufferin County", owner: "London Publishing", serves: ["Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
   // The county's news too: with the Citizen's feed gone (December 2026), the
   // townships around Shelburne and Orangeville had an empty tab
-  { name: "Shelburne Free Press", urls: ["https://shelburnefreepress.ca/feed"], home: "Shelburne", area: "Dufferin County", serves: ["Shelburne", "Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
+  { name: "Shelburne Free Press", urls: ["https://shelburnefreepress.ca/feed"], home: "Shelburne", area: "Dufferin County", owner: "London Publishing", serves: ["Shelburne", "Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
   { name: "CK News Today", urls: ["https://cknewstoday.ca/feed"], owner: "Blackburn Media", serves: ["Chatham-Kent"] },
   { name: "Windsor News Today", urls: ["https://windsornewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Windsor", area: "Windsor-Essex", serves: ["Amherstburg", "Essex", "Kingsville", "Lakeshore", "LaSalle", "Leamington", "Pelee", "Tecumseh", "Windsor"] },
   { name: "Sarnia News Today", urls: ["https://sarnianewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Sarnia", area: "Sarnia-Lambton", serves: ["Brooke-Alvinston", "Dawn-Euphemia", "Enniskillen", "Lambton Shores", "Oil Springs", "Petrolia", "Plympton-Wyoming", "Point Edward", "Sarnia", "St. Clair", "Warwick"] },
   { name: "CKNX News Today", urls: ["https://cknxnewstoday.ca/feed"], owner: "Blackburn Media", area: "Huron County", serves: ["Ashfield-Colborne-Wawanosh", "Bluewater", "Goderich", "Howick", "Huron East", "Huron-Kinloss", "North Huron", "South Huron"] },
-  { name: "Seaway News", urls: ["https://www.cornwallseawaynews.com/category/local/feed/"], shelfAs: "https://www.cornwallseawaynews.com#19", home: "Cornwall", area: "Stormont, Dundas and Glengarry", serves: ["Cornwall", "North Dundas", "North Glengarry", "North Stormont", "South Dundas", "South Glengarry", "South Stormont"] },
+  { name: "Seaway News", urls: ["https://www.cornwallseawaynews.com/category/local/feed/"], shelfAs: "https://www.cornwallseawaynews.com#19", home: "Cornwall", area: "Stormont, Dundas and Glengarry", owner: "icimédias", serves: ["Cornwall", "North Dundas", "North Glengarry", "North Stormont", "South Dundas", "South Glengarry", "South Stormont"] },
   { name: "Countylive", urls: ["https://www.countylive.ca/feed"], serves: ["Prince Edward"] },
-  { name: "Eganville Leader", urls: ["https://www.eganvilleleader.ca/feed"], serves: ["Bonnechere Valley", "Killaloe, Hagarty, Richards", "North Algona Wilberforce"] },
-  { name: "Exeter Today", urls: ["https://www.exetertoday.ca/feed"], serves: ["South Huron"] },
-  { name: "Fort Frances Times", urls: ["https://fftimes.com/feed"], home: "Fort Frances", area: "Rainy River District", serves: ["Alberton", "Atikokan", "Chapple", "Dawson", "Emo", "Fort Frances", "La Vallee", "Lake of the Woods", "Morley", "Rainy River"] },
+  { name: "Eganville Leader", urls: ["https://www.eganvilleleader.ca/feed"], owner: "London Publishing and the Aylmer Express", serves: ["Bonnechere Valley", "Killaloe, Hagarty, Richards", "North Algona Wilberforce"] },
+  { name: "Exeter Today", urls: ["https://www.exetertoday.ca/feed"], owner: "My Broadcasting Corporation", serves: ["South Huron"] },
+  { name: "Fort Frances Times", urls: ["https://fftimes.com/feed"], home: "Fort Frances", area: "Rainy River District", owner: "London Publishing", serves: ["Alberton", "Atikokan", "Chapple", "Dawson", "Emo", "Fort Frances", "La Vallee", "Lake of the Woods", "Morley", "Rainy River"] },
   { name: "The Highlander", urls: ["https://thehighlander.ca/feed"], serves: ["Algonquin Highlands", "Haliburton", "Minden Hills"] },
   { name: "Kawartha411", urls: ["https://www.kawartha411.ca/feed"], serves: ["Kawartha Lakes"] },
-  { name: "Manitoulin Expositor", urls: ["https://www.manitoulin.com/feed"], area: "Manitoulin Island", serves: ["Assiginack", "Billings", "Burpee and Mills", "Gordon/Barrie Island", "Gore Bay", "Northeastern Manitoulin", "Tehkummah"] },
+  { name: "Manitoulin Expositor", urls: ["https://www.manitoulin.com/feed"], area: "Manitoulin Island", owner: "McCutcheon family", serves: ["Assiginack", "Billings", "Burpee and Mills", "Gordon/Barrie Island", "Gore Bay", "Northeastern Manitoulin", "Tehkummah"] },
   /* Midwestern Newspapers publishes several weeklies on one site. Each has
      its own category feed (the site-wide feed mixed them all under one
      name); five stories a page, a week's issue posted on Thursday, and a
@@ -144,19 +145,19 @@ export const PUBLISHERS = [
   { name: "Listowel Banner", urls: ["https://midwesternnewspapers.com/category/listowel-banner/feed/"], pages: 4, slow: true, excludeCategories: ["Sports"], owner: "Midwestern Newspapers", serves: ["North Perth"] },
   { name: "Walkerton Herald-Times", urls: ["https://midwesternnewspapers.com/category/walkerton-herald-times/feed/"], pages: 3, slow: true, excludeCategories: ["Sports"], owner: "Midwestern Newspapers", serves: ["Brockton"] },
   { name: "Mildmay Town Crier", urls: ["https://midwesternnewspapers.com/category/mildmay-town-crier/feed/"], pages: 2, slow: true, excludeCategories: ["Sports"], owner: "Midwestern Newspapers", serves: ["South Bruce"] },
-  { name: "The Morrisburg Leader", urls: ["https://www.morrisburgleader.ca/feed"], serves: ["South Dundas"] },
-  /* Independents on Village Media's system (kind: "village"), which puts the
-     same agency sections into their feeds: on December 28, 2026, 12 of the 20
+  { name: "The Morrisburg Leader", urls: ["https://www.morrisburgleader.ca/feed"], ownedBy: "Sam, Terry and Mike Laurin", serves: ["South Dundas"] },
+  /* Bought by Village Media, with addresses of their own on its system (kind:
+     "village"), which puts the same agency sections into their feeds: on December 28, 2026, 12 of the 20
      newest stories in each were The Canadian Press's or The Associated Press's. */
-  { name: "Niagara-on-the-Lake Local", urls: ["https://www.notllocal.com/rss"], kind: "village", serves: ["Niagara-on-the-Lake"] },
-  { name: "Oakville News", urls: ["https://www.oakvillenews.org/rss"], kind: "village", serves: ["Oakville"] },
-  { name: "Woolwich Observer", urls: ["https://observerxtra.com/feed"], serves: ["Woolwich"] },
-  { name: "The Independent", urls: ["https://petrolialambtonindependent.ca/feed"], serves: ["Petrolia", "Plympton-Wyoming", "Warwick"] },
+  { name: "Niagara-on-the-Lake Local", urls: ["https://www.notllocal.com/rss"], kind: "village", owner: "Village Media", serves: ["Niagara-on-the-Lake"] },
+  { name: "Oakville News", urls: ["https://www.oakvillenews.org/rss"], kind: "village", owner: "Village Media", serves: ["Oakville"] },
+  { name: "Woolwich Observer", urls: ["https://observerxtra.com/feed"], owner: "Cathedral Communications", serves: ["Woolwich"] },
+  { name: "The Independent", urls: ["https://petrolialambtonindependent.ca/feed"], ownedBy: "Heather Wright", serves: ["Petrolia", "Plympton-Wyoming", "Warwick"] },
   // A week's issue (about 30 stories) goes up at once on Thursday
-  { name: "Haldimand Press", urls: ["https://haldimandpress.com/feed/"], pages: 4, excludeCategories: ["Sports", "hockey"], serves: ["Haldimand"] },
-  { name: "River Town Times", urls: ["https://www.rivertowntimes.com/blog-feed.xml"], excludeCategories: ["Sports"], serves: ["Amherstburg"] },
-  { name: "Southpoint Sun", urls: ["https://southpointsun.ca/feed/"], excludeCategories: ["Sports"], serves: ["Kingsville", "Leamington"] },
-  { name: "NewsNow", urls: ["https://www.newsnowniagara.com/feed/"], serves: ["Grimsby", "Lincoln", "West Lincoln"] },
+  { name: "Haldimand Press", urls: ["https://haldimandpress.com/feed/"], pages: 4, excludeCategories: ["Sports", "hockey"], ownedBy: "Kaitlyn Clark and Jillian Taylor", serves: ["Haldimand"] },
+  { name: "River Town Times", urls: ["https://www.rivertowntimes.com/blog-feed.xml"], excludeCategories: ["Sports"], ownedBy: "Ron Giofu, Laura D'Alessandro and Dominic D'Alessandro", serves: ["Amherstburg"] },
+  { name: "Southpoint Sun", urls: ["https://southpointsun.ca/feed/"], excludeCategories: ["Sports"], ownedBy: "Jim Heyens", serves: ["Kingsville", "Leamington"] },
+  { name: "NewsNow", urls: ["https://www.newsnowniagara.com/feed/"], ownedBy: "Mike Williscraft", serves: ["Grimsby", "Lincoln", "West Lincoln"] },
   // Its obituaries, sports and the local MPP's announcements are filed as their own categories
   { name: "The Meaford Independent", urls: ["https://themeafordindependent.ca/feed/"], excludeCategories: ["Obituaries", "Athletics", "Queen's Park News"], serves: ["Meaford"] },
   // Bilingual: each story runs in English ("News") and French ("Actualité")
@@ -164,31 +165,31 @@ export const PUBLISHERS = [
   /* Peterborough and the Kawarthas. Its arts and entertainment, event
      round-ups (encoreNOW, nightlifeNOW) and sponsored business and tourism
      features are left out (see filters.js). */
-  { name: "kawarthaNOW", urls: ["https://kawarthanow.com/feed/"], excludeCategories: ["Arts & Entertainment", "Local Business", "Keep It In The Kawarthas"], home: "Peterborough", area: "Peterborough and the Kawarthas", serves: ["Asphodel-Norwood", "Cavan Monaghan", "Douro-Dummer", "Havelock-Belmont-Methuen", "Kawartha Lakes", "North Kawartha", "Otonabee-South Monaghan", "Peterborough", "Selwyn", "Trent Lakes"] },
+  { name: "kawarthaNOW", urls: ["https://kawarthanow.com/feed/"], excludeCategories: ["Arts & Entertainment", "Local Business", "Keep It In The Kawarthas"], home: "Peterborough", area: "Peterborough and the Kawarthas", ownedBy: "Jeannine Taylor", serves: ["Asphodel-Norwood", "Cavan Monaghan", "Douro-Dummer", "Havelock-Belmont-Methuen", "Kawartha Lakes", "North Kawartha", "Otonabee-South Monaghan", "Peterborough", "Selwyn", "Trent Lakes"] },
   /* Three sister sites run by a radio newsroom. Only what they file as news
      is kept: the daily gas-price and things-to-do posts, event promotions
      and obituaries are filed apart. */
-  { name: "Pembroke Today", urls: ["https://www.pembroketoday.ca/feed/"], pages: 2, onlyCategories: ["Post To 104.9 Pembroke"], home: "Pembroke", area: "Upper Ottawa Valley", serves: ["Admaston/Bromley", "Bonnechere Valley", "Brudenell, Lyndoch and Raglan", "Deep River", "Greater Madawaska", "Head, Clara and Maria", "Horton", "Killaloe, Hagarty, Richards", "Laurentian Hills", "Laurentian Valley", "Madawaska Valley", "McNab/Braeside", "North Algona Wilberforce", "Pembroke", "Petawawa", "Renfrew"] },
-  { name: "Napanee Today", urls: ["https://www.napaneetoday.ca/feed/"], pages: 2, onlyCategories: ["Post To Napanee News"], home: "Greater Napanee", area: "Lennox and Addington", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
-  { name: "Strathroy Today", urls: ["https://www.strathroytoday.ca/feed/"], pages: 2, onlyCategories: ["Post To Strathroy News"], serves: ["Strathroy-Caradoc"] },
+  { name: "Pembroke Today", urls: ["https://www.pembroketoday.ca/feed/"], pages: 2, onlyCategories: ["Post To 104.9 Pembroke"], home: "Pembroke", area: "Upper Ottawa Valley", owner: "My Broadcasting Corporation", serves: ["Admaston/Bromley", "Bonnechere Valley", "Brudenell, Lyndoch and Raglan", "Deep River", "Greater Madawaska", "Head, Clara and Maria", "Horton", "Killaloe, Hagarty, Richards", "Laurentian Hills", "Laurentian Valley", "Madawaska Valley", "McNab/Braeside", "North Algona Wilberforce", "Pembroke", "Petawawa", "Renfrew"] },
+  { name: "Napanee Today", urls: ["https://www.napaneetoday.ca/feed/"], pages: 2, onlyCategories: ["Post To Napanee News"], home: "Greater Napanee", area: "Lennox and Addington", owner: "My Broadcasting Corporation", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
+  { name: "Strathroy Today", urls: ["https://www.strathroytoday.ca/feed/"], pages: 2, onlyCategories: ["Post To Strathroy News"], owner: "My Broadcasting Corporation", serves: ["Strathroy-Caradoc"] },
   { name: "Quinte News", urls: ["https://www.quintenews.com/feed"], pages: 3, owner: "Quinte Broadcasting", home: "Belleville", area: "Quinte and Hastings", serves: ["Bancroft", "Belleville", "Carlow/Mayo", "Centre Hastings", "Deseronto", "Faraday", "Hastings Highlands", "Limerick", "Madoc", "Marmora and Lake", "Quinte West", "Stirling-Rawdon", "Tudor and Cashel", "Tweed", "Tyendinaga"] },
-  { name: "Renfrew Today", urls: ["https://renfrewtoday.ca/feed"], serves: ["Renfrew"] },
+  { name: "Renfrew Today", urls: ["https://renfrewtoday.ca/feed"], owner: "My Broadcasting Corporation", serves: ["Renfrew"] },
   // Each week's death notices arrive in one batch, which can fill nearly
   // the whole feed (14 of the newest 15 on December 21; its feed has no
   // second page). So it's read from its News section's own feed, with the
   // main feed as the fallback.
   { name: "Wellington Advertiser", urls: ["https://www.wellingtonadvertiser.com/category/news/feed/", "https://www.wellingtonadvertiser.com/feed"], home: "Centre Wellington", area: "Wellington County", serves: ["Centre Wellington", "Erin", "Guelph", "Guelph/Eramosa", "Mapleton", "Minto", "Puslinch", "Wellington North"] },
   { name: "The Temiskaming Speaker", urls: ["https://northernontario.ca/feed", "https://northernontario.ca/rss"], home: "Temiskaming Shores", area: "Temiskaming", serves: ["Armstrong", "Brethour", "Casey", "Chamberlain", "Charlton and Dack", "Cobalt", "Englehart", "Evanturel", "Gauthier", "Harley", "Harris", "Hilliard", "Hudson", "James", "Kerns", "Kirkland Lake", "Larder Lake", "Latchford", "Matachewan", "McGarry", "Temiskaming Shores"] },
-  { name: "Kingstonist", urls: ["https://www.kingstonist.com/feed"], fallback: KINGSTONIST_API, ownName: true, home: "Kingston", area: "Kingston and Frontenac", serves: ["Central Frontenac", "Frontenac Islands", "Kingston", "North Frontenac", "South Frontenac"] },
-  { name: "The Napanee Beaver", urls: ["https://napaneebeaver.ca/feed", "https://www.napaneebeaver.ca/feed"], ownName: true, home: "Greater Napanee", area: "Lennox and Addington", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
-  { name: "Your Kenora", urls: ["https://yourkenora.ca/feed"], home: "Kenora", area: "Kenora District", serves: ["Dryden", "Ear Falls", "Ignace", "Kenora", "Machin", "Pickle Lake", "Red Lake", "Sioux Lookout", "Sioux Narrows-Nestor Falls"] },
+  { name: "Kingstonist", urls: ["https://www.kingstonist.com/feed"], fallback: KINGSTONIST_API, ownName: true, home: "Kingston", area: "Kingston and Frontenac", ownedBy: "Tori Stafford, AJ Keilty and Cris Vilela", serves: ["Central Frontenac", "Frontenac Islands", "Kingston", "North Frontenac", "South Frontenac"] },
+  { name: "The Napanee Beaver", urls: ["https://napaneebeaver.ca/feed", "https://www.napaneebeaver.ca/feed"], ownName: true, home: "Greater Napanee", area: "Lennox and Addington", ownedBy: "Adam Prudhomme", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
+  { name: "Your Kenora", urls: ["https://yourkenora.ca/feed"], home: "Kenora", area: "Kenora District", owner: "Acadia Broadcasting", serves: ["Dryden", "Ear Falls", "Ignace", "Kenora", "Machin", "Pickle Lake", "Red Lake", "Sioux Lookout", "Sioux Narrows-Nestor Falls"] },
   { name: "Bayshore Broadcasting", urls: ["https://www.bayshorebroadcasting.ca/feed"], pages: 3, owner: "Bayshore Broadcasting", home: "Owen Sound", area: "Grey-Bruce", serves: ["Arran-Elderslie", "Brockton", "Chatsworth", "Georgian Bluffs", "Hanover", "Kincardine", "Northern Bruce Peninsula", "Owen Sound", "Saugeen Shores", "South Bruce", "South Bruce Peninsula", "Southgate", "West Grey"] },
-  { name: "My Bancroft Now", urls: ["https://www.mybancroftnow.com/feed/"], fallback: myBroadcastingApi("mybancroftnow.com"), owner: "My Broadcasting Corporation", serves: ["Bancroft"] },
-  { name: "My Kap-Hearst Now", urls: ["https://www.mykaphearstnow.com/feed/"], fallback: myBroadcastingApi("mykaphearstnow.com"), owner: "My Broadcasting Corporation", serves: ["Hearst", "Kapuskasing"] },
-  { name: "My West Nipissing Now", urls: ["https://www.mywestnipissingnow.com/feed/"], fallback: myBroadcastingApi("mywestnipissingnow.com"), owner: "My Broadcasting Corporation", serves: ["West Nipissing"] },
-  { name: "My Kemptville Now", urls: ["https://www.mykemptvillenow.com/feed/"], fallback: myBroadcastingApi("mykemptvillenow.com"), owner: "My Broadcasting Corporation", serves: ["North Grenville"] },
-  { name: "My Parry Sound Now", urls: ["https://www.myparrysoundnow.com/feed/"], fallback: myBroadcastingApi("myparrysoundnow.com"), owner: "My Broadcasting Corporation", serves: ["Parry Sound"] },
-  { name: "My Stratford Now", urls: ["https://www.mystratfordnow.com/feed/"], fallback: myBroadcastingApi("mystratfordnow.com"), owner: "My Broadcasting Corporation", home: "Stratford", area: "Stratford and Perth County", serves: ["Perth East", "Perth South", "St. Marys", "Stratford", "West Perth"] },
+  { name: "My Bancroft Now", urls: ["https://www.mybancroftnow.com/feed/"], fallback: vistaApi("mybancroftnow.com"), owner: "Vista Radio", serves: ["Bancroft"] },
+  { name: "My Kap-Hearst Now", urls: ["https://www.mykaphearstnow.com/feed/"], fallback: vistaApi("mykaphearstnow.com"), owner: "Vista Radio", serves: ["Hearst", "Kapuskasing"] },
+  { name: "My West Nipissing Now", urls: ["https://www.mywestnipissingnow.com/feed/"], fallback: vistaApi("mywestnipissingnow.com"), owner: "Vista Radio", serves: ["West Nipissing"] },
+  { name: "My Kemptville Now", urls: ["https://www.mykemptvillenow.com/feed/"], fallback: vistaApi("mykemptvillenow.com"), owner: "Vista Radio", serves: ["North Grenville"] },
+  { name: "My Parry Sound Now", urls: ["https://www.myparrysoundnow.com/feed/"], fallback: vistaApi("myparrysoundnow.com"), owner: "Vista Radio", serves: ["Parry Sound"] },
+  { name: "My Stratford Now", urls: ["https://www.mystratfordnow.com/feed/"], fallback: vistaApi("mystratfordnow.com"), owner: "Vista Radio", home: "Stratford", area: "Stratford and Perth County", serves: ["Perth East", "Perth South", "St. Marys", "Stratford", "West Perth"] },
   /* Grant Haven publishes its papers through one shared feed of its latest
      20 stories and labels each with its paper. Its sister West Northumberland
      Independent is labelled plain "West Northumberland", so each paper's
@@ -234,11 +235,11 @@ export const PUBLISHERS = [
   { name: "Welland Tribune", blox: "wellandtribune.ca", sections: dailySections("niagara-region"), owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Welland"] },
   { name: "Waterloo Region Record", blox: "therecord.com", sections: dailySections("waterloo-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "Kitchener", area: "Waterloo Region", serves: ["Cambridge", "Kitchener", "North Dumfries", "Waterloo", "Wellesley", "Wilmot", "Woolwich"] },
   { name: "Peterborough Examiner", blox: "thepeterboroughexaminer.com", sections: dailySections("peterborough-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "Peterborough", area: "Peterborough and the Kawarthas", serves: ["Asphodel-Norwood", "Cavan Monaghan", "Douro-Dummer", "Havelock-Belmont-Methuen", "Kawartha Lakes", "North Kawartha", "Otonabee-South Monaghan", "Peterborough", "Selwyn", "Trent Lakes"] },
-  { name: "The Chronicle-Journal", blox: "chroniclejournal.com", sections: ["news/local", "business/local_business"], serves: ["Thunder Bay"] },
+  { name: "The Chronicle-Journal", blox: "chroniclejournal.com", sections: ["news/local", "business/local_business"], owner: "Continental Newspapers", serves: ["Thunder Bay"] },
   { name: "ParrySound.com", blox: "parrysound.com", owner: "Metroland Media (Torstar)", home: "Parry Sound", area: "Parry Sound District", serves: ["Armour", "Carling", "Joly", "Kearney", "Machar", "McDougall", "McKellar", "McMurrich/Monteith", "Parry Sound", "Perry", "Powassan", "Ryerson", "Seguin", "South River", "Strong", "Sundridge", "The Archipelago", "Whitestone"] },
   // Behind a "checking your browser" screen. If Vercel can't get through,
   // these towns simply stay without a local tab, which is where they are now.
-  { name: "The Review", wp: { api: "https://thereview.ca", categoryId: 17, category: "news" }, ownName: true, home: "Hawkesbury", area: "Prescott and Russell", serves: ["Alfred and Plantagenet","Casselman","Champlain","Clarence-Rockland","East Hawkesbury","Hawkesbury","Russell"] },
+  { name: "The Review", wp: { api: "https://thereview.ca", categoryId: 17, category: "news" }, ownName: true, home: "Hawkesbury", area: "Prescott and Russell", ownedBy: "James Morgan and Stephen Yantzi", serves: ["Alfred and Plantagenet","Casselman","Champlain","Clarence-Rockland","East Hawkesbury","Hawkesbury","Russell"] },
 
   /* ---- Added 2 Dec 2026 ----
      Each feed answered from Vercel on 24 Nov 2026 (/api/verify-feeds,
@@ -258,7 +259,7 @@ export const PUBLISHERS = [
   // once took longer than 8 seconds to arrive
   { name: "Peterborough Currents", urls: ["https://peterboroughcurrents.ca/feed"], slow: true, owner: "Peterborough Association for Local News", note: "non-profit, reader-funded", serves: ["Peterborough"] },
   // Joey Coleman's reader-funded coverage of Hamilton city hall, since 2014.
-  { name: "The Public Record", urls: ["https://www.thepublicrecord.ca/feed"], note: "independent, reader-funded", serves: ["Hamilton"] },
+  { name: "The Public Record", urls: ["https://www.thepublicrecord.ca/feed"], ownedBy: "Joey Coleman", note: "reader-funded, owned by Joey Coleman", serves: ["Hamilton"] },
   // Free weekly from Six Nations of the Grand River, owned by its publisher.
   // Six Nations isn't a municipality, so it reaches readers in the three
   // that border it.

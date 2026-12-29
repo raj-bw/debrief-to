@@ -1,9 +1,9 @@
 # Who owns the local newsrooms
 
-Looked up December 29, 2026, for the 39 that show no owner on the About page.
-Nothing here is on the site yet: Raj sees it first. The sources were found by
-web search; most of the papers' own pages can't be opened from the build
-environment, so open the link before relying on a line marked "to confirm".
+Looked up December 29, 2026, for the 39 local newsrooms that showed no owner on
+the About page. Raj approved the 32 confirmed ones that day (`owner` and
+`ownedBy` in app/lib/publishers.js); the 7 to confirm still show nothing. The
+sources were found by web search, not by opening each page.
 
 ## The source says who owns it (32)
 
@@ -48,13 +48,12 @@ environment, so open the link before relying on a line marked "to confirm".
 | Countylive | Sue Capon, editor and publisher | [the site](https://www.countylive.ca/about/) |
 | Kawartha411 | Pamela VanMeer, president | [the site](https://www.kawartha411.ca/about-us/) |
 
-## Wrong on the site today
+## Corrected the same day
 
 My Bancroft Now, My Kap-Hearst Now, My Kemptville Now, My Parry Sound Now, My
-Stratford Now and My West Nipissing Now are credited to My Broadcasting
-Corporation. They are **Vista Radio**'s (Moose FM and Juice FM stations;
-Vista belongs to Westerkirk Capital): [Vista](https://en.wikipedia.org/wiki/Vista_Radio),
+Stratford Now and My West Nipissing Now were credited to My Broadcasting
+Corporation. They are **Vista Radio**'s (Moose FM and Juice FM stations; Vista
+belongs to Westerkirk Capital): [Vista](https://en.wikipedia.org/wiki/Vista_Radio),
 [My Stratford Now](https://www.mystratfordnow.com/129430/vista-radio-becomes-one-of-canadas-largest-media-companies),
-[Parry Sound's station](https://en.wikipedia.org/wiki/CKLP-FM). Kap-Hearst's is
-the one no source names directly; it's in the same family of sites. When this is
-corrected, the contest rule in `app/lib/filters.js` goes by the owner's name too.
+[Parry Sound's station](https://en.wikipedia.org/wiki/CKLP-FM),
+[Kapuskasing's](https://radio-locator.com/info/CKAP-FM), which lists mykaphearstnow.com.

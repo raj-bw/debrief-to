@@ -21,7 +21,7 @@ Last updated December 29, 2026.
 
 ## Ready when Raj says go
 
-- **Owners for the 39 local newsrooms without one**, looked up December 29: [docs/newsroom-owners.md](docs/newsroom-owners.md). 32 have a source that says who owns them, 7 only who runs them. It also found six sites credited to the wrong company (the "My ... Now" ones are Vista Radio's, not My Broadcasting's). Nothing goes on the site until Raj has seen the list.
+- **Owners still to confirm (7)**: Countylive, Kawartha411, The Highlander, The Meaford Independent, The Temiskaming Speaker, Wellington Advertiser, West Nipissing This Week. The sources found on December 29 name who runs them, not who owns them ([docs/newsroom-owners.md](docs/newsroom-owners.md)), so the About page says nothing. Asking each by email would settle it.
 - **Tillsonburg's own paper.** The Tillsonburg Post is in the Grant Haven feed we already read; Tillsonburg's tab shows the Simcoe Reformer. One line in `app/lib/publishers.js`.
 - **Test every town again** in an ordinary week. `/api/health?towncheck=1&offset=0`, 25 towns at a time, two minutes apart. The first run is below, under "Known".
 
