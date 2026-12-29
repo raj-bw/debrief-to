@@ -131,6 +131,170 @@ async function run({ name, width, height, phone }) {
     await page.getByLabel("Search articles").waitFor({ timeout: 5000 });
   });
 
+  /* The header, clicked through the way a reader does. `at` opens a view by
+     its own header button; the feed is where every view closes to. */
+  const head = page.locator("header");
+  const viewButton = { saved: /^Saved/, about: "Open About", picks: "Editor's Picks" };
+  const at = async (view) => {
+    await head.getByRole("button", { name: viewButton[view], exact: view === "picks" }).click();
+    await page.waitForURL(new RegExp(`view=${view}$`), { timeout: 5000 });
+  };
+  const onFeed = () => page.waitForURL((u) => !u.searchParams.has("view"), { timeout: 5000 });
+  // On a phone "This Week" reads "Week"
+  const timeButton = (time) => head.getByRole("button", { name: new RegExp(`^(This )?${time.replace("This ", "")}$`) });
+  const pressed = (time) => timeButton(time).getAttribute("aria-pressed");
+
+  await check("the header is the same on Saved, About and Editor's Picks, and nothing in it moves", async () => {
+    await page.evaluate(() => { localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_timeFilter", "This Week"); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 20000 });
+    const read = () => page.evaluate(() => {
+      const parts = [...document.querySelectorAll("header, header h1, header h1 span, header button, header input")];
+      return parts.map((e) => { const b = e.getBoundingClientRect(), c = getComputedStyle(e); return [e.textContent.trim().slice(0, 30), b.x, b.y, b.width, b.height, c.fontSize, c.fontFamily.slice(0, 20)].map((v) => (typeof v === "number" ? Math.round(v * 2) / 2 : v)).join(" "); });
+    });
+    const home = await read();
+    if (home.length < 12) return `only ${home.length} things in the header`;
+    for (const view of ["saved", "about", "picks"]) {
+      await at(view);
+      await sleep(250);   // the buttons' colours fade over 0.2 s
+      const there = await read();
+      const odd = home.findIndex((v, i) => v !== there[i]);
+      if (odd >= 0 || there.length !== home.length) return `on ${view}: "${home[odd]}" became "${there[odd]}"`;
+      await page.goBack();
+      await onFeed();
+    }
+  });
+
+  await check("every header button works from Saved, About and Editor's Picks", async () => {
+    for (const view of ["saved", "about", "picks"]) {
+      for (const time of ["Today", "This Month", "This Week"]) {
+        await at(view);
+        if ((await pressed(time)) !== "false") return `${time} looks picked on ${view}`;
+        await timeButton(time).click();
+        await onFeed();
+        if ((await pressed(time)) !== "true") return `${time} from ${view} isn't picked on the feed`;
+      }
+      // Sources opens and closes in place; a source opens the feed on it
+      await at(view);
+      const sources = head.getByRole("button", { name: "Sources", exact: true });
+      const open = async (want) => { if ((await sources.getAttribute("aria-expanded")) !== String(want)) await sources.click(); };
+      const was = await sources.getAttribute("aria-expanded");
+      await sources.click();
+      if ((await sources.getAttribute("aria-expanded")) === was) return `Sources does nothing on ${view}`;
+      await open(true);
+      if (!page.url().includes(`view=${view}`)) return `Sources left ${view}`;
+      await head.getByRole("button", { name: /^Canada/ }).first().click();
+      await onFeed();
+      await page.getByText(/· Canada$/).first().waitFor({ timeout: 5000 });
+      // Picked already: the feed on it, not without it
+      await at(view);
+      await head.locator(".cat-chip", { hasText: "Canada" }).click();
+      await onFeed();
+      await page.getByText(/· Canada$/).first().waitFor({ timeout: 5000 });
+      // Its x takes it off (on a phone the x shows once Sources is closed)
+      await open(false);
+      await at(view);
+      await head.getByRole("button", { name: "Remove the Canada filter" }).click();
+      await onFeed();
+      if (await head.locator(".active-pill").count()) return `the x on ${view} left the filter on`;
+      await open(was === "true");
+      // Dark, and the other views
+      await at(view);
+      const theme = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+      const before = await theme();
+      await head.getByRole("button", { name: /^(Dark|Light)$/ }).click();
+      if ((await theme()) === before) return `Dark does nothing on ${view}`;
+      await head.getByRole("button", { name: /^(Dark|Light)$/ }).click();
+      for (const next of ["saved", "about", "picks"].filter((v) => v !== view)) await at(next);
+      // An open view's own button closes it
+      await head.getByRole("button", { name: "Editor's Picks", exact: true }).click();
+      if (view === "picks") { await page.waitForURL(/view=picks$/); await head.getByRole("button", { name: "Editor's Picks", exact: true }).click(); }
+      await onFeed();
+    }
+    for (const [view, close] of [["saved", /^Saved.*close/], ["about", /^Close About/]]) {
+      await at(view);
+      await head.getByRole("button", { name: close }).click();
+      await onFeed();
+      // The search box searches the stories, and keeps the cursor on the way
+      await at(view);
+      await head.getByLabel("Search articles").pressSequentially("bike lanes", { delay: 20 });
+      await onFeed();
+      if ((await head.getByLabel("Search articles").inputValue()) !== "bike lanes") return `searching from ${view} lost letters: "${await head.getByLabel("Search articles").inputValue()}"`;
+      await page.locator("main").getByText(/bike lanes/i).first().waitFor({ timeout: 5000 });
+      await head.getByLabel("Search articles").fill("");
+    }
+    // A link straight to About has no feed behind it to go back to
+    await page.goto(BASE + "/?view=about", { waitUntil: "load" });
+    await page.getByRole("heading", { name: "About Debrief.TO" }).waitFor({ timeout: 10000 });
+    await timeButton("This Month").click();
+    await onFeed();
+    if ((await pressed("This Month")) !== "true") return "This Month, from a link to About, isn't picked";
+  });
+
+  await check("the logo goes to the front page with every filter cleared, on Today", async () => {
+    const mess = async (path) => {
+      await page.evaluate(() => { localStorage.setItem("cp_town", "newmarket"); localStorage.setItem("cp_categories", JSON.stringify(["Canada", "Environment"])); localStorage.setItem("cp_timeFilter", "This Month"); });
+      await page.goto(BASE + path, { waitUntil: "load" });
+      await page.waitForFunction(() => document.documentElement.hasAttribute("data-ready"), null, { timeout: 10000 });
+    };
+    const wrong = async (from) => {
+      await page.waitForURL(BASE + "/", { timeout: 10000 });
+      await page.locator(storySel).first().waitFor({ timeout: 15000 });
+      if (await head.locator(".active-pill").count()) return `from ${from}: a filter is still on`;
+      if ((await pressed("Today")) !== "true") return `from ${from}: not on Today`;
+      if (await head.getByLabel("Search articles").inputValue()) return `from ${from}: the search is still there`;
+      if (await page.evaluate(() => window.scrollY)) return `from ${from}: not at the top`;
+      const kept = await page.evaluate(() => [localStorage.getItem("cp_categories"), localStorage.getItem("cp_timeFilter"), localStorage.getItem("cp_town")].join(" "));
+      if (kept !== "[] Today newmarket") return `from ${from}: this browser remembers ${kept}`;
+    };
+    for (const path of ["/", "/?show=canada", "/?view=saved", "/?view=about", "/?view=picks", "/newmarket", "/newmarket?view=about"]) {
+      await mess(path);
+      if (path === "/") await head.getByLabel("Search articles").fill("made-up");
+      await head.getByRole("button", { name: /^Debrief\.TO.*Home page$/ }).click();
+      const problem = await wrong(path);
+      if (problem) return problem;
+    }
+    await mess("/privacy");
+    await page.getByRole("link", { name: "Debrief.TO, home page" }).click();
+    const problem = await wrong("/privacy");
+    await page.evaluate(() => localStorage.setItem("cp_timeFilter", "This Week"));
+    return problem;
+  });
+
+  await check("a longer range says it's loading, and says so if it doesn't come", async () => {
+    await page.evaluate(() => { localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_timeFilter", "This Week"); });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.locator(storySel).first().waitFor({ timeout: 20000 });
+    await page.getByText(/^Showing 24 of/).first().waitFor({ timeout: 10000 });
+    let answer = "slow";
+    const month = async (route) => { if (answer === "fail") return route.abort(); if (answer === "slow") await sleep(1200); return route.continue(); };
+    await page.route(/\/api\/feed\?.*range=month/, month);
+    const reset = async () => { await timeButton("This Week").click(); await page.goto(BASE + "/", { waitUntil: "load" }); await page.getByText(/^Showing 24 of/).first().waitFor({ timeout: 10000 }); };
+    await timeButton("This Month").click();
+    await page.getByText("Loading this month’s stories…").waitFor({ timeout: 1000 });
+    await page.getByText(/^Showing 24 of \d+ articles · this month$/).waitFor({ timeout: 10000 });
+    await reset();
+    answer = "fail";
+    const logged = consoleErrors.length;
+    await timeButton("This Month").click();
+    const notice = page.getByRole("alert").filter({ hasText: "this month’s stories are missing here" });
+    await notice.waitFor({ timeout: 5000 });
+    await sleep(100);
+    consoleErrors.length = logged;   // the failure asked for, not the site's
+    // Under the notice the page counts what it has, so the same line, with
+    // more in it, is what says the rest came
+    const line = page.getByText(/^Showing 24 of \d+ articles · this month$/);
+    const count = async () => Number((await line.innerText()).match(/of (\d+)/)[1]);
+    const some = await count();
+    answer = "ok";
+    await notice.getByRole("button", { name: "Try again" }).click();
+    await notice.waitFor({ state: "detached", timeout: 10000 });
+    await line.waitFor({ timeout: 10000 });
+    if ((await count()) <= some) return `still ${await count()} stories after trying again`;
+    await page.unroute(/\/api\/feed\?.*range=month/, month);
+    await reset();
+  });
+
   await check("Editor's Picks opens", async () => {
     // The header's button (the featured pick has an "All Editor's Picks" one)
     await page.getByRole("button", { name: "Editor's Picks", exact: true }).click();

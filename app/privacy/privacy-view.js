@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { clearSavedFilters } from "../lib/saved-filters";
 import { FEEDBACK_URL } from "../lib/links";
 
 /* The privacy page's screen (see page.js). A client component so it follows
@@ -37,7 +38,7 @@ export default function PrivacyView({ updated }) {
   return (
     <div style={{ minHeight: "100vh", background: c.bg, color: c.title }}>
       <header style={{ borderBottom: `1px solid ${c.rule}`, padding: "20px clamp(16px, 5vw, 120px) 16px" }}>
-        <a href="/" aria-label="Debrief.TO, back to the news" style={{ fontFamily: "'Georgia', serif", fontSize: 22, fontWeight: 700, letterSpacing: "-0.5px", textDecoration: "none" }}>
+        <a href="/" onClick={clearSavedFilters} aria-label="Debrief.TO, home page" style={{ fontFamily: "'Georgia', serif", fontSize: 22, fontWeight: 700, letterSpacing: "-0.5px", textDecoration: "none" }}>
           <span style={{ color: c.brand }}>Debrief</span><span style={{ color: c.title }}>.TO</span>
         </a>
       </header>
