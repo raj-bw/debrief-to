@@ -131,6 +131,29 @@ export async function GET(request) {
     }
   }
 
+  /* ?ownname=Walrus,Napanee Beaver asks up to six newsrooms once, under our
+     own name only: would one that turns away our first attempt, made as a
+     browser, answer a feed reader that says who it is? Read-only. */
+  const ownName = (searchParams.get("ownname") || "").toLowerCase().split(",").map((s) => s.trim()).filter((s) => s.length > 3).slice(0, 6);
+  if (ownName.length) {
+    if (!(await takeTurn("health", HEALTH_GAP_MS))) {
+      return Response.json({ ok: false, error: "A feed check ran in the last two minutes. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(HEALTH_GAP_MS / 1000), "Cache-Control": "no-store" } });
+    }
+    const all = [...SOURCES, ...publisherFeeds()];
+    const asked = await Promise.all(ownName.map(async (q) => {
+      const feed = all.find((f) => f.name.toLowerCase().includes(q));
+      if (!feed) return { asked: q, error: "No newsroom by that name." };
+      try {
+        const { items, url, via } = await fetchItems({ ...feed, ownName: true }, { fresh: true });
+        return { name: feed.name, answered: true, via, url, items: items.length, newest: items[0]?.isoDate || null, latest: items.slice(0, 3).map((it) => it.title) };
+      } catch (err) {
+        return { name: feed.name, answered: false, error: err?.message || "failed" };
+      }
+    }));
+    return Response.json({ ownName: asked }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   /* ?shelves=1 goes through the archive itself rather than the feeds:
      per newsroom, what's stored, what no reader can ever see, what looks
      like junk the filters should catch, and towns collected for nobody

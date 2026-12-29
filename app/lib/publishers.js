@@ -34,6 +34,8 @@
                newsrooms that can post more than 10 stories between two
                collector runs (the collector does; a reader's first visit
                reads page one)
+     ownName   asked only as "DebriefTO", never as a browser first (see
+               The Walrus in sources.js)
      slow      a server that takes longer than 8 seconds to answer: the
                background jobs give it 25 (readers are never kept waiting)
      onlyCategories / excludeCategories
@@ -64,7 +66,7 @@
    free stories. ---- */
 
 /* Kingstonist's RSS refuses servers (403 to both the browser name and the
-   honest one), the same pattern as The Walrus. Its WordPress API is a second
+   honest one, when the browser's comes first). Its WordPress API is a second
    way in to the same stories. */
 export const KINGSTONIST_API = { kind: "wpjson", api: "https://www.kingstonist.com", allPosts: true };
 
@@ -97,7 +99,7 @@ export const PUBLISHERS = [
   { name: "Arnprior Today", urls: ["https://arnpriortoday.ca/feed"], serves: ["Arnprior", "McNab/Braeside"] },
   { name: "Aylmer Express", urls: ["https://aylmerexpress.com/feed"], serves: ["Aylmer", "Malahide"] },
   { name: "Bancroft This Week", urls: ["https://www.bancroftthisweek.com/feed"], home: "Bancroft", area: "North Hastings", serves: ["Carlow/Mayo", "Faraday", "Hastings Highlands", "Limerick", "South Algonquin", "Tudor and Cashel", "Bancroft"] },
-  { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], serves: ["Northern Bruce Peninsula"] },
+  { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], ownName: true, serves: ["Northern Bruce Peninsula"] },
   { name: "Orangeville Citizen", urls: ["https://citizen.on.ca/feed"], pages: 3, area: "Dufferin County", serves: ["Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
   { name: "Shelburne Free Press", urls: ["https://shelburnefreepress.ca/feed"], serves: ["Shelburne"] },
   { name: "CK News Today", urls: ["https://cknewstoday.ca/feed"], owner: "Blackburn Media", serves: ["Chatham-Kent"] },
@@ -153,7 +155,7 @@ export const PUBLISHERS = [
   { name: "Wellington Advertiser", urls: ["https://www.wellingtonadvertiser.com/category/news/feed/", "https://www.wellingtonadvertiser.com/feed"], home: "Centre Wellington", area: "Wellington County", serves: ["Centre Wellington", "Erin", "Guelph", "Guelph/Eramosa", "Mapleton", "Minto", "Puslinch", "Wellington North"] },
   { name: "The Temiskaming Speaker", urls: ["https://northernontario.ca/feed", "https://northernontario.ca/rss"], home: "Temiskaming Shores", area: "Temiskaming", serves: ["Armstrong", "Brethour", "Casey", "Chamberlain", "Charlton and Dack", "Cobalt", "Englehart", "Evanturel", "Gauthier", "Harley", "Harris", "Hilliard", "Hudson", "James", "Kerns", "Kirkland Lake", "Larder Lake", "Latchford", "Matachewan", "McGarry", "Temiskaming Shores"] },
   { name: "Kingstonist", urls: ["https://www.kingstonist.com/feed", "https://www.kingstonist.com/rss"], fallback: KINGSTONIST_API, home: "Kingston", area: "Kingston and Frontenac", serves: ["Central Frontenac", "Frontenac Islands", "Kingston", "North Frontenac", "South Frontenac"] },
-  { name: "The Napanee Beaver", urls: ["https://napaneebeaver.ca/feed", "https://www.napaneebeaver.ca/feed"], home: "Greater Napanee", area: "Lennox and Addington", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
+  { name: "The Napanee Beaver", urls: ["https://napaneebeaver.ca/feed", "https://www.napaneebeaver.ca/feed"], ownName: true, home: "Greater Napanee", area: "Lennox and Addington", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
   { name: "Your Kenora", urls: ["https://yourkenora.ca/feed"], home: "Kenora", area: "Kenora District", serves: ["Dryden", "Ear Falls", "Ignace", "Kenora", "Machin", "Pickle Lake", "Red Lake", "Sioux Lookout", "Sioux Narrows-Nestor Falls"] },
   { name: "Bayshore Broadcasting", urls: ["https://www.bayshorebroadcasting.ca/feed"], pages: 3, owner: "Bayshore Broadcasting", home: "Owen Sound", area: "Grey-Bruce", serves: ["Arran-Elderslie", "Brockton", "Chatsworth", "Georgian Bluffs", "Hanover", "Kincardine", "Northern Bruce Peninsula", "Owen Sound", "Saugeen Shores", "South Bruce", "South Bruce Peninsula", "Southgate", "West Grey"] },
   { name: "My Bancroft Now", urls: ["https://www.mybancroftnow.com/feed/"], fallback: myBroadcastingApi("mybancroftnow.com"), owner: "My Broadcasting Corporation", serves: ["Bancroft"] },

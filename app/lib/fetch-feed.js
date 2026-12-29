@@ -126,8 +126,10 @@ async function politely(task, patient) {
   }
 }
 
-async function parseWithRetry(url, slow = false) {
+// ownName: ask under our own name only, never as a browser first
+async function parseWithRetry(url, slow = false, ownName = false) {
   const p = slow ? slowParsers : parsers;
+  if (ownName) return { feed: await p.honest.parseURL(url), via: "honest" };
   try {
     const feed = await p.chrome.parseURL(url);
     return { feed, via: "chrome" };
@@ -160,10 +162,10 @@ export async function itemsFromXml(src, xml) {
 
 const categoryCache = new Map();   // "api|slug" -> id, lives as long as the instance
 
-async function getJson(url) {
-  let res = await fetch(url, { headers: { "User-Agent": CHROME_UA, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
-  let via = "chrome";
-  if (!res.ok && [401, 403, 406, 503].includes(res.status)) {
+async function getJson(url, ownName = false) {
+  let res = await fetch(url, { headers: { "User-Agent": ownName ? HONEST_UA : CHROME_UA, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+  let via = ownName ? "honest" : "chrome";
+  if (!ownName && !res.ok && [401, 403, 406, 503].includes(res.status)) {
     res = await fetch(url, { headers: { "User-Agent": HONEST_UA, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
     via = "honest";
   }
@@ -172,10 +174,10 @@ async function getJson(url) {
   return { data, via };
 }
 
-async function resolveCategory(api, slug) {
+async function resolveCategory(api, slug, ownName) {
   const key = `${api}|${slug}`;
   if (categoryCache.has(key)) return categoryCache.get(key);
-  const { data } = await getJson(`${api}/wp-json/wp/v2/categories?slug=${encodeURIComponent(slug)}&_fields=id`);
+  const { data } = await getJson(`${api}/wp-json/wp/v2/categories?slug=${encodeURIComponent(slug)}&_fields=id`, ownName);
   const id = Array.isArray(data) && data[0]?.id ? data[0].id : null;
   if (id) categoryCache.set(key, id);
   return id;
@@ -190,12 +192,10 @@ async function fetchWpJson(src) {
   const fields = "link,title,excerpt,date_gmt,jetpack_featured_media_url,featured_media_details";
   const postsFor = (id) => `${api}/wp-json/wp/v2/posts?per_page=20&categories=${id}&_fields=${fields}`;
 
-  /* A magazine rather than a newspaper: everything it publishes, minus one
-     category it names (The Walrus labels sponsored content "Paid Post"). */
+  // Everything the newsroom publishes, rather than one category of it
   if (src.allPosts) {
-    const skip = src.excludeCategory ? await resolveCategory(api, src.excludeCategory).catch(() => null) : null;
-    const url = `${api}/wp-json/wp/v2/posts?per_page=20${skip ? `&categories_exclude=${skip}` : ""}&_fields=${fields}`;
-    const result = await getJson(url);
+    const url = `${api}/wp-json/wp/v2/posts?per_page=20&_fields=${fields}`;
+    const result = await getJson(url, src.ownName);
     if (!Array.isArray(result.data)) throw new Error("WordPress API did not return a list");
     const home = hostOf(api);
     const items = result.data.filter((p) => hostOf(p.link) === home).map((p) => ({
@@ -212,15 +212,15 @@ async function fetchWpJson(src) {
   // only doubles what the publisher is objecting to, so it ends here.
   let id = src.categoryId || null;
   let result = id
-    ? await getJson(postsFor(id)).catch((err) => {
+    ? await getJson(postsFor(id), src.ownName).catch((err) => {
       if (/Status code (401|403|406|429|503)/.test(err?.message || "")) throw err;
       return null;
     })
     : null;
   if (!result || !Array.isArray(result.data) || result.data.length === 0) {
-    id = src.category ? await resolveCategory(api, src.category) : null;
+    id = src.category ? await resolveCategory(api, src.category, src.ownName) : null;
     if (!id) throw new Error(`no "${src.category}" category at ${api}`);
-    result = await getJson(postsFor(id));
+    result = await getJson(postsFor(id), src.ownName);
   }
   if (!Array.isArray(result.data)) throw new Error("WordPress API did not return a list");
 
@@ -308,7 +308,7 @@ async function fetchFresh(src, { patient = false } = {}) {
   const slow = patient && src.slow;
   for (const url of src.urls || []) {
     try {
-      const get = () => politely(() => parseWithRetry(url, slow), patient);
+      const get = () => politely(() => parseWithRetry(url, slow, src.ownName), patient);
       const { feed, via } = await (patient && isBloxUrl(url) ? inLine("blox", get) : get());
       let all = feed.items || [];
       if (all.length === 0) { empty ||= { items: all, url, via }; continue; }
@@ -322,7 +322,7 @@ async function fetchFresh(src, { patient = false } = {}) {
          the first time gets page one at once, and the archive the rest. */
       for (let page = 2; page <= (patient ? src.pages || 1 : 1); page++) {
         try {
-          const more = await politely(() => parseWithRetry(`${url}${url.includes("?") ? "&" : "?"}paged=${page}`, slow), patient);
+          const more = await politely(() => parseWithRetry(`${url}${url.includes("?") ? "&" : "?"}paged=${page}`, slow, src.ownName), patient);
           const seen = new Set(all.map((i) => i.link));
           all = all.concat((more.feed.items || []).filter((i) => !seen.has(i.link)));
         } catch { break; }
@@ -340,9 +340,9 @@ async function fetchFresh(src, { patient = false } = {}) {
   }
   if (empty) return empty;
   /* A second way in, for publishers whose RSS refuses servers but whose
-     WordPress API may not (see The Walrus in sources.js). */
+     WordPress API may not (see Kingstonist in publishers.js). */
   if (src.fallback) {
-    try { return await fetchFresh({ ...src.fallback, name: src.name, onlyCategories: src.onlyCategories }, { patient }); }
+    try { return await fetchFresh({ ...src.fallback, name: src.name, onlyCategories: src.onlyCategories, ownName: src.ownName }, { patient }); }
     catch (err) { lastErr = new Error(`${lastErr?.message || "RSS failed"}; API: ${err?.message}`); }
   }
   throw lastErr || new Error("all candidate URLs failed");

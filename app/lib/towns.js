@@ -301,6 +301,7 @@ function toFeed(p) {
     ...(p.fallback ? { fallback: p.fallback } : {}),
     ...(p.pages ? { pages: p.pages } : {}),
     ...(p.slow ? { slow: true } : {}),
+    ...(p.ownName ? { ownName: true } : {}),
     ...(p.desk ? { desk: p.desk } : {}),
   };
   if (p.village) return { ...villageMedia(p.name, p.village, base.color), ...base, kind: "village" };
