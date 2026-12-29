@@ -20,7 +20,10 @@ import { withinDailyLimit, withinCrimeLimit, tabLimit, RANGE_DAYS } from "./feed
    archiveOnly: read the archive and nothing else. No publisher is asked,
    no town joins collection, nothing is filed. For pages drawn on the
    server, which search engines fetch too: a crawl of every town's page
-   must never put every town into collection. ---- */
+   must never put every town into collection.
+
+   ask: how a publisher is asked, when one is. The town check
+   (app/lib/town-check.js) asks each once for all the towns it looks at. ---- */
 
 /* How many stories to take from each shelf. The standing sources share one
    shelf, so a month of them is a few thousand; the per-day caps below cut
@@ -101,7 +104,7 @@ function rehydrate(a, colorBySource) {
   };
 }
 
-export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false } = {}) {
+export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false, ask = fetchSource } = {}) {
   const days = RANGE_DAYS[rangeKey] || 1;
 
   // The reader's local tab: their town if it has a publisher, otherwise the
@@ -155,7 +158,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   const errors = [];
   const live = [];
   const fetchLive = async (sources) => {
-    const results = await Promise.all(sources.map((s) => fetchSource(s)));
+    const results = await Promise.all(sources.map((s) => ask(s)));
     for (const r of results) {
       if (Array.isArray(r)) live.push(...r);
       else if (r?.__error) errors.push({ source: r.__error, message: r.message });
