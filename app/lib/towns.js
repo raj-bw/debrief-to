@@ -71,18 +71,25 @@ function metroland(name, host, color, section, owner = "Metroland Media (Torstar
     kind: "metroland",
     ...(paywall ? { paywall: true } : {}),
   };
-  const scoped = section ? `${host}/search/?${q}&c=${encodeURIComponent(section)}*` : null;
   return {
     name,
     /* Always scoped to a section, never the bare search. The unscoped feed
        on DurhamRegion came back 24 volunteer listings and 19 GlobeNewswire
        press releases to 7 news stories — 86% of it not reporting at all.
        `c=` is a filter the publisher applies before sending, which beats any
-       rule we could write afterwards, so it is the only form we ask for. */
-    urls: [
-      scoped ? `https://www.${scoped}` : `https://www.${host}/search/?${q}&c=news*`,
-      `https://www.${host}/search/?${q}&c=news*`,
-    ].filter((u, i, a) => a.indexOf(u) === i),
+       rule we could write afterwards, so it is the only form we ask for.
+
+       A town's paper is its own section and nothing else. Until December
+       29, 2026 a refused request ("too many requests") was followed by one
+       for the region's news, filed as the town's: 381 stories a month in
+       Pickering's tab, 27 of them Pickering's. A refused hour is now just
+       missed (each section is answered 6 to 14 times a day), and a town with
+       nothing in the week shows its region's newsroom, under the region's
+       name. Sixty at a time also gives these a shelf of their own, clear of
+       the region's stories filed before. */
+    urls: [section
+      ? `https://www.${host}/search/?${q.replace("l=30", "l=60")}&c=${encodeURIComponent(section)}*`
+      : `https://www.${host}/search/?${q}&c=news*`],
     color,
     kind: "metroland",
     owner,

@@ -10,22 +10,6 @@ Last updated December 29, 2026.
   - Then submit `sitemap.xml`, which lists 416 pages.
   - Bing: use "Import from Google Search Console".
 - **Account security.** Two-factor login on Porkbun, GitHub, Vercel, the Redis host and the email behind them; auto-renew and Domain Lock on at Porkbun; a rule for `main` in GitHub (pull requests and passing checks required); Dependabot alerts on (still off on December 22).
-- **The newest Editor's Pick in the main feed.** Live since pull request #53 (December 21) as a preview: keep it, or take it off?
-- **Town tabs fed by a Metroland paper show the whole region.** Found December 29, 2026. To come back to with Raj, and decide whether changing it makes sense.
-  - What happens: these towns have a section of their own at their Metroland paper, but whenever that request is refused ("too many requests"), `metroland()` in `app/lib/towns.js` asks for the region's news instead and files it as the town's. Pickering's tab had 381 stories in the month to December 28; the paper filed 27 under Pickering, and one of those, the city's 2027 budget, was crowded out by the daily limit.
-  - Why it matters: the About page says a tab showing the region is named after the region. In these towns it's named after the town.
-  - The change: ask for the town's own section only. It's one line, and the sections we could measure are answered 6 to 14 times a day.
-  - The trade-off: a shorter tab, about the town. Measured in December, new stories a day: Stouffville 3.7, Ajax 3.5, Burlington 3.3, Kemptville 2.5, Milton 2.0, Whitby 1.8, Pickering 1.7, Richmond Hill 1.6, Oshawa and Georgina 1.3, East Gwillimbury and Oakville 1.2, St. Catharines 0.8. Gravenhurst, Huntsville, Orangeville and Alliston had next to none; with nothing in the week, a town's tab shows its region's newsroom, as it already does elsewhere.
-  - The 40 towns, by paper. An asterisk means another newsroom covers the town too, so its tab has more than this paper's stories (13 of them).
-    - DurhamRegion: Ajax, Brock, Clarington, Oshawa, Pickering, Scugog, Uxbridge, Whitby
-    - YorkRegion.com: Aurora*, East Gwillimbury, Georgina, King, Markham, Richmond Hill, Vaughan, Whitchurch-Stouffville
-    - Niagara This Week: Fort Erie*, Grimsby*, Niagara Falls*, Niagara-on-the-Lake*, Port Colborne, St. Catharines*, Welland*
-    - InsideOttawaValley: Arnprior*, Carleton Place, Mississippi Mills, North Grenville*, Renfrew*, Smiths Falls
-    - InsideHalton: Burlington*, Milton*, Oakville*
-    - MuskokaRegion: Bracebridge, Gravenhurst, Huntsville
-    - Simcoe.com: Clearview, New Tecumseth (Alliston), Wasaga Beach
-    - NorthumberlandNews: Brighton
-    - Orangeville.com: Orangeville
 - **Local stories among the Editor's Picks.** None of the 48 on December 29 came from a local newsroom. Raj asked what to add; examples given that day, no answer yet.
 - **Newsrooms that show nothing, or will soon.** For each, remove it, email it, or keep it listed?
   - The Walrus refuses the live site (403) under both names, though its robots.txt leaves the feed open to everyone and a preview of the site gets in under either. So it's not our name or a stated wish: Cloudflare turns away the address the live site shares with strangers. Asked once a day since December 29, in case the block lifts (Raj's choice). The refusal is Cloudflare's automatic robot check ("Just a moment...", `cf-mitigated: challenge`), not a ban; December 29's has the reference a7169f250ab44a0b. `/api/health?doors=walrus` shows the latest. If nothing changes in a few weeks: write to them with its reference number, or take it off the list. Not: asking from another address.
@@ -69,6 +53,8 @@ Last updated December 29, 2026.
 
 ## Decided, so it isn't asked again
 
+- **The newest Editor's Pick stays in the main feed** (December 29), after a trial since December 21.
+- **A Metroland town's tab shows the town's own section only** (December 29), not the region's news filed as the town's. 40 towns.
 - **Queen's Park Observer** isn't carried (December 29): 19 of its last 20 editions were for paying subscribers, at $56.50 a month.
 
 ## Later, not now

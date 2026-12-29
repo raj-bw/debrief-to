@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { fetchItems, fetcherForRun } from "../app/lib/fetch-feed.js";
 import { newestDate, bucketFor } from "../app/lib/archive.js";
 import { SOURCES } from "../app/lib/sources.js";
-import { publisherFeeds } from "../app/lib/towns.js";
+import { publisherFeeds, pickerOptions, resolveTown } from "../app/lib/towns.js";
 
 let server, base, sharedHits = 0;
 const rss = (n0, n1) => `<?xml version="1.0"?><rss version="2.0"><channel><title>T</title>${
@@ -108,6 +108,18 @@ test("a newsroom marked ownName is asked once, as DebriefTO, never as a browser"
     const other = await fetchItems({ name: "Other", urls }, { fresh: true });
     assert.deepEqual([other.items.length, other.via, asked], [1, "honest", ["browser", "DebriefTO"]]);
   } finally { server.close(); }
+});
+
+test("a Metroland town is its own section, never the region's news under the town's name", () => {
+  const sections = pickerOptions().map((o) => resolveTown(o.slug)).filter((t) => t.tier === "town")
+    .flatMap((t) => t.feeds.filter((f) => f.kind === "metroland" && !f.sections).map((f) => [t, f])).filter(([, f]) => /ontario-communities/.test(decodeURIComponent(f.urls.join(" "))));
+  assert.equal(sections.length, 40);
+  for (const [t, f] of sections) {
+    assert.equal(f.urls.length, 1, t.townName);
+    for (const r of t.regionFeeds) assert.notEqual(bucketFor(f), bucketFor(r), `${t.townName} shares its region's shelf`);
+    // Not the shelf that has the region's stories filed as the town's
+    assert.notEqual(bucketFor(f), bucketFor({ urls: [f.urls[0].replace("l=60", "l=30")] }), t.townName);
+  }
 });
 
 test("Seaway News is read by the feed its rules allow, onto the shelf it had", () => {
