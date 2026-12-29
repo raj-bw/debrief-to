@@ -6,8 +6,8 @@
 
    Read-only, and gentle: it reads as a search engine does, so no town joins
    collection and nothing is filed. A town already in collection is read from
-   the archive. For the others each publisher is asked once, not once per town,
-   and Metroland and Torstar's papers not at all: they turn the site away when
+   the archive. The others are shown as their first reader would see them, but
+   each publisher is asked once, not once per town, and Metroland and Torstar's papers not at all: they turn the site away when
    asked often, and the hourly collection needs that allowance (feed.js calls
    it an error, so those towns say "not asked"). ---- */
 
@@ -16,6 +16,7 @@ import { councilSource } from "./councils";
 import { buildArticles } from "./articles";
 import { fetcherForRun, lineOf } from "./fetch-feed";
 import { buildFeed } from "./feed";
+import { activeTowns } from "./archive";
 import { isBlotter } from "./filters";
 
 const NOT_ASKED = "not asked (Metroland/Torstar)";
@@ -43,6 +44,7 @@ export const townsToCheck = () => pickerOptions()
 export async function checkTowns({ offset = 0, limit = 25 } = {}) {
   const all = townsToCheck();
   const batch = all.slice(offset, offset + limit);
+  const active = new Set(await activeTowns().catch(() => []));
   const stories = [], at = new Map();          // each story once, however many towns show it
   const indexOf = (a) => {
     if (!at.has(a.link)) {
@@ -61,13 +63,13 @@ export async function checkTowns({ offset = 0, limit = 25 } = {}) {
       const town = resolveTown(slug);
       const council = councilSource(town.townName)?.system || null;
       try {
-        const { body, archiveOk } = await buildFeed({ townSlug: slug, rangeKey: "week", crawler: true, ask });
+        const { body, archiveOk } = await buildFeed({ townSlug: slug, rangeKey: "week", crawler: true, ask, firstVisit: !active.has(slug) });
         const tab = slug === "toronto" ? "Toronto" : body.town.label;
         const isLocal = (a) => a.sourcePlace === (slug === "toronto" ? "Toronto" : "home");
         towns[i] = {
           slug, name, region, tier: town.tier, council,
           newsrooms: town.feeds.map((f) => f.name),
-          tab, usingRegion: body.town.usingRegion,
+          tab, usingRegion: body.town.usingRegion, collected: active.has(slug),
           page: body.articles.length,
           // From the tab's own newsrooms, then those other newsrooms wrote about the place
           local: body.articles.filter(isLocal).map(indexOf),

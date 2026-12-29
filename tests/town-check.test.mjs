@@ -36,12 +36,15 @@ test("a collected town is read from its shelf; Metroland isn't asked; no town jo
   await r.zAdd("z:shared", [{ score: +now, value: standing }]);
   await r.hSet("h:shared", standing, JSON.stringify({ title: "Streetcar tracks renewed downtown", source: "CBC Toronto", sourcePlace: "Toronto", pubDate: now.toISOString() }));
 
+  await r.zAdd("archive:active", { score: +now, value: slug });       // in collection, so read from its shelf alone
   const one = await checkTowns({ offset: where(slug), limit: 1 });
   assert.equal(one.towns[0].slug, slug);
   assert.deepEqual(one.towns[0].local.map((i) => one.stories[i].link).sort(), rows.map((s) => s.link));
 
   const ajax = await checkTowns({ offset: where("ajax"), limit: 1 });      // its own section and its region's, both Metroland's
   assert.deepEqual(ajax.towns[0].errors.map((e) => e.message), Array(2).fill("not asked (Metroland/Torstar)"));
-  assert.equal(await r.zScore("archive:active", slug), null);
+  assert.deepEqual([one.towns[0].collected, ajax.towns[0].collected], [true, false]);
+  assert.equal(await r.zScore("archive:active", slug), +now, "its place in the line is as it was");
+  await r.zRem("archive:active", slug);
   assert.equal(await r.zScore("archive:active", "ajax"), null);
 });

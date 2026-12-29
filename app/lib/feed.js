@@ -22,8 +22,9 @@ import { withinDailyLimit, withinCrimeLimit, tabLimit, RANGE_DAYS } from "./feed
    server, which search engines fetch too: a crawl of every town's page
    must never put every town into collection.
 
-   ask: how a publisher is asked, when one is. The town check
-   (app/lib/town-check.js) asks each once for all the towns it looks at. ---- */
+   ask, firstVisit: for the town check (app/lib/town-check.js), which asks each
+   publisher once for all the towns it looks at, and shows what a town's first
+   reader would get without putting the town into collection. ---- */
 
 /* How many stories to take from each shelf. The standing sources share one
    shelf, so a month of them is a few thousand; the per-day caps below cut
@@ -104,7 +105,7 @@ function rehydrate(a, colorBySource) {
   };
 }
 
-export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false, ask = fetchSource } = {}) {
+export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false, ask = fetchSource, firstVisit = false } = {}) {
   const days = RANGE_DAYS[rangeKey] || 1;
 
   // The reader's local tab: their town if it has a publisher, otherwise the
@@ -174,7 +175,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
     // a page for every town in the sitemap, one crawl would otherwise put
     // all 414 into collection. What it was shown isn't filed either.
     // archiveOnly (a page drawn on the server) never does either.
-    const isNew = town.label && townSources.length && !crawler && !archiveOnly ? await activateTown(town.slug) : false;
+    const isNew = town.label && townSources.length && !archiveOnly ? (crawler ? firstVisit : await activateTown(town.slug)) : false;
     const storedHome = stored.articles.some((a) => townBuckets.includes(a.bucket));
     let neverCollected = false;
     if (!isNew && townSources.length && !storedHome) {
