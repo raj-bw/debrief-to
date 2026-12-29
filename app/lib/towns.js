@@ -318,7 +318,7 @@ function toFeed(p) {
   if (p.village) return { ...villageMedia(p.name, p.village, base.color), ...base, kind: "village" };
   if (p.blox) return { ...metroland(p.name, p.blox, base.color, null, p.owner, p.paywall, p.sections), ...base };
   if (p.wp) return { ...base, kind: "wpjson", api: p.wp.api, categoryId: p.wp.categoryId, category: p.wp.category };
-  return { ...base, urls: p.urls, ...(p.kind ? { kind: p.kind } : {}) };
+  return { ...base, urls: p.urls, ...(p.kind ? { kind: p.kind } : {}), ...(p.shelfAs ? { shelfAs: p.shelfAs } : {}) };
 }
 
 // Two records are the same feed if they would fetch the same thing.

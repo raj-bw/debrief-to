@@ -9,6 +9,7 @@ import { creditedToAgency } from "../../lib/agency";
 import { buildArticles } from "../../lib/articles";
 import { auditArchive, limitsReport } from "../../lib/audit";
 import { checkPictures } from "../../lib/picture-check";
+import { checkDoors } from "../../lib/door-check";
 
 // "Kingston (Kingstonist)" is Kingstonist, as far as the filters are concerned
 const asSource = (feed) => ({ ...feed, name: feed.name.replace(/^.*\((.*)\)$/, "$1") });
@@ -162,6 +163,23 @@ export async function GET(request) {
       }
     }));
     return Response.json({ ownName: asked }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  /* ?doors=walrus,seaway shows what up to four newsrooms answer when asked
+     under our own name (&browser=1: then as a browser too; &browser=first: in
+     the other order), refusal page and all, and what their robots.txt says (door-check.js). Read-only. */
+  const doors = (searchParams.get("doors") || "").toLowerCase().split(",").map((s) => s.trim()).filter((s) => s.length > 3).slice(0, 4);
+  if (doors.length) {
+    if (!(await takeTurn("health", HEALTH_GAP_MS))) {
+      return Response.json({ ok: false, error: "A feed check ran in the last two minutes. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(HEALTH_GAP_MS / 1000), "Cache-Control": "no-store" } });
+    }
+    const known = [...SOURCES, ...publisherFeeds()];
+    const answers = await Promise.all(doors.map((q) => {
+      const feed = known.find((f) => f.name.toLowerCase().includes(q));
+      return feed ? checkDoors(feed, { browser: searchParams.get("browser") }) : { asked: q, error: "No newsroom by that name." };
+    }));
+    return Response.json({ doors: answers }, { headers: { "Cache-Control": "no-store" } });
   }
 
   /* ?shelves=1 goes through the archive itself rather than the feeds:

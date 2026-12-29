@@ -6,7 +6,7 @@ import { tidyArchive } from "../../lib/tidy";
 import {
   archiveEnabled, archiveBackend, storeArticles,
   trimAll, makeRoom, getState, setState, torontoDay, RETENTION_DAYS,
-  newestDate, recordFeedAnswers, shelfNewest, readArticles, removeStories,
+  newestDate, recordFeedAnswers, shelfNewest, readArticles, removeStories, takeTurn,
 } from "../../lib/archive";
 
 /* ---- The collector ----
@@ -38,6 +38,9 @@ export const maxDuration = 300;
 const BUDGET_MS = 240 * 1000;         // stop starting new work after four minutes
 const CONCURRENCY = 6;
 const MIN_GAP_WITHOUT_SECRET_MS = 20 * 60 * 1000;
+// A newsroom asked once a day (`onceADay`, see The Walrus in sources.js): just
+// under a day, so it falls to the same hourly run each time
+const ONCE_A_DAY_MS = 23.5 * 60 * 60 * 1000;
 
 
 async function collectOne(job, fetchOnce, originals) {
@@ -90,7 +93,9 @@ export async function GET(request) {
   // would always be turned away: there, a run is always everything.
   const of = secret ? Number(url.searchParams.get("of")) || 1 : 1;
   const part = Number(url.searchParams.get("part")) || 1;
-  const { jobs, towns } = await buildJobs({ part, of });
+  const { jobs: all, towns } = await buildJobs({ part, of });
+  const jobs = [];
+  for (const j of all) if (!j.src.onceADay || (await takeTurn(`daily:${j.src.name}`, ONCE_A_DAY_MS))) jobs.push(j);
   const results = [];
   const notReached = [];
   const fetchOnce = fetcherForRun();

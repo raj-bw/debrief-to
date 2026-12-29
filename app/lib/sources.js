@@ -36,13 +36,15 @@ const STANDING = [
   // Academics write, journalists edit; a not-for-profit.
   // Canadaland was removed in Oct 2026: no new story on its feed in 105 days.
   /* The Walrus refused every hourly request for a month (830 of 830, "403"),
-     though each one tried our own name after the browser's. On December 29,
-     2026, asked under our own name only, it answered a preview of this site
-     every time and the live site not once, in the same minutes: it turns away
-     the address the live site asks from. That's not to be worked around by
-     asking from another; see BACKLOG.md. The Napanee Beaver and the Bruce
-     Peninsula Press do answer the live site under our name. */
-  { name: "The Walrus",      urls: ["https://thewalrus.ca/feed/"], color: "#D4872C", place: "Canada", ownName: true, excludeCategories: ["Paid Post"] },
+     though each one tried our own name after the browser's. It isn't the name:
+     on December 29, 2026 a preview of this site was let in under either, in
+     either order, while the live site was refused under both. Cloudflare,
+     which guards its site, judges the address a request comes from, and ours
+     are shared with strangers. Its robots.txt leaves the feed open to all. So
+     it's asked once a day, not every hour, in case the block lifts. Not to be
+     worked around by asking from another address; see BACKLOG.md, and
+     /api/health?doors=walrus for what the refusal says. */
+  { name: "The Walrus",      urls: ["https://thewalrus.ca/feed/"], color: "#D4872C", place: "Canada", ownName: true, onceADay: true, excludeCategories: ["Paid Post"] },
 ];
 
 // `shared` puts every standing source on one archive shelf: every reader's
