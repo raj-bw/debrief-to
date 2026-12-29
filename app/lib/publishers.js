@@ -121,7 +121,9 @@ export const PUBLISHERS = [
   { name: "Bancroft This Week", urls: ["https://www.bancroftthisweek.com/feed"], home: "Bancroft", area: "North Hastings", serves: ["Carlow/Mayo", "Faraday", "Hastings Highlands", "Limerick", "South Algonquin", "Tudor and Cashel", "Bancroft"] },
   { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], ownName: true, serves: ["Northern Bruce Peninsula"] },
   { name: "Orangeville Citizen", urls: ["https://citizen.on.ca/feed"], pages: 3, area: "Dufferin County", serves: ["Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
-  { name: "Shelburne Free Press", urls: ["https://shelburnefreepress.ca/feed"], serves: ["Shelburne"] },
+  // The county's news too: with the Citizen's feed gone (December 2026), the
+  // townships around Shelburne and Orangeville had an empty tab
+  { name: "Shelburne Free Press", urls: ["https://shelburnefreepress.ca/feed"], home: "Shelburne", area: "Dufferin County", serves: ["Shelburne", "Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
   { name: "CK News Today", urls: ["https://cknewstoday.ca/feed"], owner: "Blackburn Media", serves: ["Chatham-Kent"] },
   { name: "Windsor News Today", urls: ["https://windsornewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Windsor", area: "Windsor-Essex", serves: ["Amherstburg", "Essex", "Kingsville", "Lakeshore", "LaSalle", "Leamington", "Pelee", "Tecumseh", "Windsor"] },
   { name: "Sarnia News Today", urls: ["https://sarnianewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Sarnia", area: "Sarnia-Lambton", serves: ["Brooke-Alvinston", "Dawn-Euphemia", "Enniskillen", "Lambton Shores", "Oil Springs", "Petrolia", "Plympton-Wyoming", "Point Edward", "Sarnia", "St. Clair", "Warwick"] },
@@ -129,7 +131,7 @@ export const PUBLISHERS = [
   { name: "Seaway News", urls: ["https://www.cornwallseawaynews.com/category/local/feed/"], shelfAs: "https://www.cornwallseawaynews.com#19", home: "Cornwall", area: "Stormont, Dundas and Glengarry", serves: ["Cornwall", "North Dundas", "North Glengarry", "North Stormont", "South Dundas", "South Glengarry", "South Stormont"] },
   { name: "Countylive", urls: ["https://www.countylive.ca/feed"], serves: ["Prince Edward"] },
   { name: "Eganville Leader", urls: ["https://www.eganvilleleader.ca/feed"], serves: ["Bonnechere Valley", "Killaloe, Hagarty, Richards", "North Algona Wilberforce"] },
-  { name: "Exeter Lakeshore Times", urls: ["https://www.exetertoday.ca/feed"], serves: ["South Huron"] },
+  { name: "Exeter Today", urls: ["https://www.exetertoday.ca/feed"], serves: ["South Huron"] },
   { name: "Fort Frances Times", urls: ["https://fftimes.com/feed"], home: "Fort Frances", area: "Rainy River District", serves: ["Alberton", "Atikokan", "Chapple", "Dawson", "Emo", "Fort Frances", "La Vallee", "Lake of the Woods", "Morley", "Rainy River"] },
   { name: "The Highlander", urls: ["https://thehighlander.ca/feed"], serves: ["Algonquin Highlands", "Haliburton", "Minden Hills"] },
   { name: "Kawartha411", urls: ["https://www.kawartha411.ca/feed"], serves: ["Kawartha Lakes"] },

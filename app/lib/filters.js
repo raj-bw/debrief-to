@@ -217,6 +217,12 @@ const SKIP_TITLES = {
   // Its daily round-up of its own stories: "News of the day: Last butcher
   // standing, rainy Christmas may loom and more..." (14 in December 2026)
   "London Free Press": [/^news of the day:/i],
+  // Recordings of its newscasts ("Grey Bruce Morning News", "Daily News",
+  // "News Podcast") and each day's scores and game times: 20 of its 62 posts
+  // in the week to December 28
+  "Bayshore Broadcasting": [/^grey bruce (?:(?:morning|midday|noon|afternoon|evening|daily|weekend) news|news podcast)\s*(?:for\b|[–—-])/i, /^sports (?:schedule|scoreboard)\s*[–—-]/i, /^(?:scores from|schedule for) [a-z]+day, [a-z]+ \d/i],
+  // A list of the day's scores ("Scoreboard, Dec. 28")
+  "CK News Today": [/^scoreboard,/i],
   // The weekly e-edition is a link to the whole paper, not a story
   "NewsNow": [/^newsnow e-edition\b/i],
   // Likewise its twice-weekly e-editions, for members only ("The Speaker –

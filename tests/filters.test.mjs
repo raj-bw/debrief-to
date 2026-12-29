@@ -104,6 +104,16 @@ test("daily morning posts, events lists and contest entries are left out, from e
   assert.equal(skip(plain, "https://example.ca/x/", "Good Morning America host visits Barrie"), false);
 });
 
+test("newscast recordings and daily score lists are left out, the news beside them stays (found by the town check, December 2026)", () => {
+  const bayshore = { name: "Bayshore Broadcasting" }, at = "https://www.bayshorebroadcasting.ca/2026/12/28/x/";
+  for (const t of ["Grey Bruce Daily News For Monday, December 28", "Grey Bruce Morning News – Wednesday, December 23", "Grey Bruce Evening News For Tuesday, December 22", "Grey Bruce News Podcast – Thursday, December 24",
+    "Sports Schedule – Monday, December 28", "Sports Scoreboard – Thursday, December 24", "Scores From Tuesday, December 22", "Schedule For Wednesday, December 23rd"]) assert.equal(skip(bayshore, at, t), true, t);
+  for (const t of ["Grey Bruce Daily News Reporter Wins Award", "Attack Clip Colts In Shootout", "Schedule For Monday Council Meeting Changes", "Heavy Rain & Snow Squalls In The Holiday Forecast"]) assert.equal(skip(bayshore, at, t), false, t);
+  const ck = { name: "CK News Today" };
+  assert.equal(skip(ck, "https://cknewstoday.ca/chatham/sports/2026/12/28/scoreboard-dec-145", "Scoreboard, Dec 28"), true);
+  assert.equal(skip(ck, "https://cknewstoday.ca/chatham/sports/2026/12/22/x", "Maroons headed to the GOHL Prospect's Challenge"), false);
+});
+
 test("The Temiskaming Speaker's e-editions and My Broadcasting's station contests are left out (December 2026)", () => {
   const speaker = { name: "The Temiskaming Speaker" };
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-speaker-december-16-2026/", "The Speaker – December 16, 2026"), true);

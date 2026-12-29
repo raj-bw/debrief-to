@@ -139,3 +139,12 @@ test("the newsrooms that refuse the browser's name every hour carry ownName", ()
   const marked = new Set([...SOURCES, ...publisherFeeds()].filter((f) => f.ownName).map((f) => f.name.match(/\(([^)]*)\)$/)?.[1] ?? f.name));
   assert.deepEqual([...marked].sort(), ["Bruce Peninsula Press", "Kingstonist", "The Napanee Beaver", "The Review", "The Walrus"]);
 });
+
+test("Dufferin's townships have a newsroom that answers, beside the Citizen whose feed is gone", () => {
+  for (const slug of ["amaranth", "east-garafraxa", "grand-valley", "melancthon", "mono", "mulmur"]) {
+    const t = resolveTown(slug);
+    assert.equal(t.label, "Dufferin County", slug);
+    assert.ok(t.feeds.some((f) => f.name === "Shelburne Free Press"), slug);
+  }
+  assert.equal(resolveTown("shelburne").feeds[0].name, "Shelburne Free Press");
+});
