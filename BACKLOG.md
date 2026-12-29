@@ -10,38 +10,20 @@ Last updated December 29, 2026.
   - Then submit `sitemap.xml`, which lists 416 pages.
   - Bing: use "Import from Google Search Console".
 - **Account security.** Two-factor login on Porkbun, GitHub, Vercel, the Redis host and the email behind them; auto-renew and Domain Lock on at Porkbun; a rule for `main` in GitHub (pull requests and passing checks required); Dependabot alerts on (still off on December 22).
-- **The newest Editor's Pick in the main feed.** Live since pull request #53 (December 21) as a preview: keep it, or take it off?
-- **Town tabs fed by a Metroland paper show the whole region.** Found December 29, 2026. To come back to with Raj, and decide whether changing it makes sense.
-  - What happens: these towns have a section of their own at their Metroland paper, but whenever that request is refused ("too many requests"), `metroland()` in `app/lib/towns.js` asks for the region's news instead and files it as the town's. Pickering's tab had 381 stories in the month to December 28; the paper filed 27 under Pickering, and one of those, the city's 2027 budget, was crowded out by the daily limit.
-  - Why it matters: the About page says a tab showing the region is named after the region. In these towns it's named after the town.
-  - The change: ask for the town's own section only. It's one line, and the sections we could measure are answered 6 to 14 times a day.
-  - The trade-off: a shorter tab, about the town. Measured in December, new stories a day: Stouffville 3.7, Ajax 3.5, Burlington 3.3, Kemptville 2.5, Milton 2.0, Whitby 1.8, Pickering 1.7, Richmond Hill 1.6, Oshawa and Georgina 1.3, East Gwillimbury and Oakville 1.2, St. Catharines 0.8. Gravenhurst, Huntsville, Orangeville and Alliston had next to none; with nothing in the week, a town's tab shows its region's newsroom, as it already does elsewhere.
-  - The 40 towns, by paper. An asterisk means another newsroom covers the town too, so its tab has more than this paper's stories (13 of them).
-    - DurhamRegion: Ajax, Brock, Clarington, Oshawa, Pickering, Scugog, Uxbridge, Whitby
-    - YorkRegion.com: Aurora*, East Gwillimbury, Georgina, King, Markham, Richmond Hill, Vaughan, Whitchurch-Stouffville
-    - Niagara This Week: Fort Erie*, Grimsby*, Niagara Falls*, Niagara-on-the-Lake*, Port Colborne, St. Catharines*, Welland*
-    - InsideOttawaValley: Arnprior*, Carleton Place, Mississippi Mills, North Grenville*, Renfrew*, Smiths Falls
-    - InsideHalton: Burlington*, Milton*, Oakville*
-    - MuskokaRegion: Bracebridge, Gravenhurst, Huntsville
-    - Simcoe.com: Clearview, New Tecumseth (Alliston), Wasaga Beach
-    - NorthumberlandNews: Brighton
-    - Orangeville.com: Orangeville
 - **Local stories among the Editor's Picks.** None of the 48 on December 29 came from a local newsroom. Raj asked what to add; examples given that day, no answer yet.
 - **Newsrooms that show nothing, or will soon.** For each, remove it, email it, or keep it listed?
-  - The Walrus refuses the live site (403) under both names, though its robots.txt leaves the feed open to everyone and a preview of the site gets in under either. So it's not our name or a stated wish: Cloudflare turns away the address the live site shares with strangers. Asked once a day since December 29, in case the block lifts (Raj's choice). `/api/health?doors=walrus` shows what the refusal says. If nothing changes in a few weeks: write to them with its reference number, or take it off the list. Not: asking from another address.
+  - The Walrus refuses the live site (403) under both names, though its robots.txt leaves the feed open to everyone and a preview of the site gets in under either. So it's not our name or a stated wish: Cloudflare turns away the address the live site shares with strangers. Asked once a day since December 29, in case the block lifts (Raj's choice). The refusal is Cloudflare's automatic robot check ("Just a moment...", `cf-mitigated: challenge`), not a ban; December 29's has the reference a7169f250ab44a0b. `/api/health?doors=walrus` shows the latest. If nothing changes in a few weeks: write to them with its reference number, or take it off the list. Not: asking from another address.
   - The Ottawa Citizen sends a block page instead of its feed, since December 5, and since December 22 often refuses us outright (403).
   - The Orangeville Citizen: every feed address is "not found", December 17. Its new feed address is unknown.
   - Two Row Times: nothing new since November 18, on its website too.
+- **YorkRegion.com's stories in Chinese**, about five a month, most of them also there in English. They show in the York Region towns' tabs, Markham's most of all. APTN's French reports are left out because the site is in English; the same here, or keep them for the readers who'd want them?
 - **The cron-job.org token** needs renewing by November 2, 2027 (GitHub → Settings → Developer settings → Fine-grained tokens), and paste the new one into the cron-job.org job's Authorization header.
 
 ## Ready when Raj says go
 
-- **Test every town, 25 at a time, and find the missing owners.** Not started; Raj will say when.
-  - A read-only check of what readers see in each of the 414 towns this week, on a preview copy, without signing towns up for collection or asking Metroland's papers directly. About 20 minutes to build, then 17 batches of 1 to 2 minutes. Per town:
-    - stories this week, and how many come from the town's own newsroom rather than the region's
-    - errors, and the council box
-    - quality: junk of the kinds the archive audit flags (`/api/health?shelves=1`), the same story twice on the page, and how old the newest story is
-  - **Owners for the 39 local newsrooms without one**, done in the same pass, since each batch already has each town's newsrooms in front of us. The About page shows who owns or funds each newsroom; these show nothing until a source confirms the owner (the newsroom's About page, masthead or company records). Raj sees the list with its sources before anything goes on the site. On December 21: CityNews Kitchener, The Public Record, Wellington Advertiser, The Chronicle-Journal, Arnprior Today, Aylmer Express, Bancroft This Week, Bruce Peninsula Press, Shelburne Free Press, Seaway News, Countylive, Eganville Leader, Exeter Lakeshore Times, Fort Frances Times, The Highlander, Kawartha411, The Morrisburg Leader, Niagara-on-the-Lake Local, Oakville News, Woolwich Observer, The Independent, Haldimand Press, River Town Times, Southpoint Sun, NewsNow, The Meaford Independent, West Nipissing This Week, kawarthaNOW, Pembroke Today, Napanee Today, The Napanee Beaver, Strathroy Today, Renfrew Today, The Temiskaming Speaker, Kingstonist, Your Kenora, The Review, Orangeville Citizen, Manitoulin Expositor.
+- **Owners still to confirm (7)**: Countylive, Kawartha411, The Highlander, The Meaford Independent, The Temiskaming Speaker, Wellington Advertiser, West Nipissing This Week. The sources found on December 29 name who runs them, not who owns them ([docs/newsroom-owners.md](docs/newsroom-owners.md)), so the About page says nothing. Asking each by email would settle it.
+- **Tillsonburg's own paper.** The Tillsonburg Post is in the Grant Haven feed we already read; Tillsonburg's tab shows the Simcoe Reformer. One line in `app/lib/publishers.js`.
+- **Test every town again** in an ordinary week. `/api/health?towncheck=1&offset=0`, 25 towns at a time, two minutes apart. The first run is below, under "Known".
 
 ## Website work, most useful first
 
@@ -61,7 +43,8 @@ Last updated December 29, 2026.
   - Since December 23, a daily tidy (app/lib/tidy.js) removes a newsroom's shelf a week after its towns leave collection, and stories over two weeks old that take more than 15 presses of "Show more" to reach in every tab (`MONTH_PRESSES`). `/api/health?tidy=1` says what it would remove now; `lastTidy` in the health report, what it last did.
   - The archive audit (`/api/health?shelves=1`) shows the effect: totals, and each newsroom's space.
 - **Toronto's council box** says the new council's schedule isn't published as open data yet. It fills on its own once the City publishes the 2026–2030 file.
-- **Quiet newsrooms.** On December 22 the Wiarton Echo and West Nipissing This Week had posted nothing for 10 days. Their feeds still answer; if they stay quiet, they join the list of newsrooms that show nothing.
+- **Quiet newsrooms.** On December 29, on a Christmas break by the look of it: The Highlander, the Fort Frances Times and the St. Thomas Times-Journal (last stories December 17), Bruce Peninsula Press (December 15) and West Nipissing This Week (December 11). Their feeds still answer. If they're silent in mid-January, they join the list of newsrooms that show nothing.
+- **West Northumberland** (Cobourg, Port Hope, Hamilton Township): none of its stories are in Grant Haven's shared feed, which held only Tillsonburg's 20 newest on December 29. Those towns then depend on NorthumberlandNews.
 
 ## Long-term plan
 
@@ -69,6 +52,11 @@ Last updated December 29, 2026.
 
 ## Decided, so it isn't asked again
 
+- **The newest Editor's Pick stays in the main feed** (December 29), after a trial since December 21.
+- **A Metroland town's tab shows the town's own section only** (December 29), not the region's news filed as the town's. 40 towns. All 40 sections checked that day (they answer with their newest 60 stories each; 7% of the stories are filed under more than one town, being about the whole region):
+  - Most have several stories a week; Clarington, Oshawa and Burlington one or two a day.
+  - 7 had nothing in the last seven days (Bracebridge, Brighton, Clearview, Fort Erie, King, North Grenville, Orangeville). Unless another newsroom covers the town, its tab then shows the region's newsroom under the region's name.
+  - 9 had five or fewer in 30 days: Clearview none, New Tecumseth and Orangeville 2, Bracebridge, Brighton and North Grenville 3, Arnprior 4, Gravenhurst and Welland 5.
 - **Queen's Park Observer** isn't carried (December 29): 19 of its last 20 editions were for paying subscribers, at $56.50 a month.
 
 ## Later, not now
@@ -78,5 +66,14 @@ Last updated December 29, 2026.
 - **The same story on two shelves.** A Metroland town (Whitby, Oshawa...) is collected from both its own section and the whole region's feed, which repeat each other: about 3,400 stories stored twice on December 2.
 
 ## Known, leave for now
+
+- **Every town, tested December 29, 2026** (what a first reader sees this week; a holiday week). 414 towns, no page failed to build:
+  - 118 show news from their own newsroom, 21 of those only one to three stories. 255 show their region's.
+  - 19 had an empty tab because the only newsroom covering them was on a break: Elgin County (6), Haliburton County (4), Rainy River District (9). They now show its last six stories and say there's nothing new.
+  - Dufferin County's 6 townships had an empty tab since the Orangeville Citizen's feed went (December 17). The Shelburne Free Press now covers them too.
+  - 2 (Northern Bruce Peninsula, West Nipissing) got an empty tab on a first visit where their region's newsroom should have stood in. Fixed.
+  - 20 depend on a Metroland or Torstar paper that isn't in collection and wasn't asked, so they weren't tested: Orangeville, Muskoka (6), Northumberland (7), Peel (3), and North Dumfries, Wellesley and Wilmot.
+  - 205 have a council box, Toronto one of its own, 208 none.
+  - Left out from now on: Bayshore's newscast recordings and score lists, CK News Today's scoreboards, TBNewsWatch's video reports, Kawartha411's "Feature Home Of The Day!" and daily forecast, gas prices in Renfrew, Arnprior and Exeter, job ads, contents lists, and a story run a second time under "MUST READ:" and the like.
 
 - **"`url.parse()` is deprecated" in the server logs.** It comes from `rss-parser`, unmaintained since 2023. It's harmless: Node still supports it. Replacing the library would touch every feed fetch.

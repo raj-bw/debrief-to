@@ -10,6 +10,7 @@ import { buildArticles } from "../../lib/articles";
 import { auditArchive, limitsReport } from "../../lib/audit";
 import { checkPictures } from "../../lib/picture-check";
 import { checkDoors } from "../../lib/door-check";
+import { checkTowns } from "../../lib/town-check";
 
 // "Kingston (Kingstonist)" is Kingstonist, as far as the filters are concerned
 const asSource = (feed) => ({ ...feed, name: feed.name.replace(/^.*\((.*)\)$/, "$1") });
@@ -213,6 +214,17 @@ export async function GET(request) {
     } catch (err) {
       return Response.json({ ok: false, error: err?.message || "check failed" }, { status: 500, headers: { "Cache-Control": "no-store" } });
     }
+  }
+
+  /* ?towncheck=1 shows what the readers of 25 towns see on their own tab this
+     week (town-check.js); &offset=25 for the next ones. Opens no town. */
+  if (searchParams.get("towncheck") === "1") {
+    if (!(await takeTurn("health", HEALTH_GAP_MS))) {
+      return Response.json({ ok: false, error: "A check ran in the last two minutes. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(HEALTH_GAP_MS / 1000), "Cache-Control": "no-store" } });
+    }
+    const whole = (k, or) => Math.max(0, Math.floor(Number(searchParams.get(k) ?? or)) || 0);
+    return Response.json(await checkTowns({ offset: whole("offset", 0), limit: Math.min(25, whole("limit", 25) || 25) }), { headers: { "Cache-Control": "no-store" } });
   }
 
   /* ?pictures=1 asks each picture server for its newest few, and says what

@@ -11,8 +11,8 @@
 import { storedAgencyCopy } from "./agency";
 
 // Village Media pipes Canadian Press wire copy through every one of its local
-// feeds, so this applies to all of them, in whatever town, and to the two
-// independents on its system (Oakville News, Niagara-on-the-Lake Local).
+// feeds, so this applies to all of them, in whatever town, and to the two it
+// bought (Oakville News, Niagara-on-the-Lake Local).
 const WIRE_PATHS = [
   "/beyond-local/", "/national-news/", "/world-news/", "/canada-news/",
   "/ontario-news/", "/national/", "/world/", "/canada/", "/sports-news/",
@@ -128,12 +128,13 @@ const POSTMEDIA_SKIP_PATHS = [
 // "WARMINGTON: ...", "LILLEY: ..." — the house style for a syndicated column.
 const COLUMN_TITLE = /^[A-Z][A-Z'’.\-]{2,}(?:\s+[A-Z][A-Z'’.\-]{2,})?\s*:/;
 
-/* My Broadcasting's radio stations ("My Stratford Now" and the rest) post
-   their own on-air contests in the news feed, named in title case and
+/* The radio groups' stations (Vista's "My Stratford Now" and the rest, My
+   Broadcasting's "Pembroke Today" and the rest) post their own on-air contests in the news feed, named in title case and
    ending in "Contest" ("Secret Santa Word of the Day Contest"). Their news
    is written in sentence case, so a story about a contest ("...top a strong
    field in tree decorating contest") keeps its small c and stays. Their
    giveaways ("...Giftcard Giveaway!") are caught for every newsroom below. */
+const RADIO_GROUPS = ["Vista Radio", "My Broadcasting Corporation"];
 const STATION_CONTEST_TITLE = /\bContest!?\s*$/;
 
 /* Words that mean the same thing on any platform. A WordPress independent
@@ -209,7 +210,8 @@ const SKIP_TITLES = {
   // the Star gets on the page.
   "Toronto Star": [/forecast:/i, /^weather:/i, /^toronto highway closures for planned roadwork\b/i, /^where .+ were reported this week\b/i],
   // The daily video newscast
-  "TBNewsWatch": [/^tbt newshour\b/i],
+  // ...and its reports, one video to a page ("VIDEO: Region hit with major winter storm")
+  "TBNewsWatch": [/^tbt newshour\b/i, /^video:/i],
   // Its French-language daily newscast
   "APTN News": [/^aptn nouvelles\b/i],
   // Ads for its own subscriber events
@@ -217,11 +219,24 @@ const SKIP_TITLES = {
   // Its daily round-up of its own stories: "News of the day: Last butcher
   // standing, rainy Christmas may loom and more..." (14 in December 2026)
   "London Free Press": [/^news of the day:/i],
+  // Recordings of its newscasts ("Grey Bruce Morning News", "Daily News",
+  // "News Podcast") and each day's scores and game times: 20 of its 62 posts
+  // in the week to December 28
+  "Bayshore Broadcasting": [/^grey bruce (?:(?:morning|midday|noon|afternoon|evening|daily|weekend) news|news podcast)\s*(?:for\b|[–—-])/i, /^sports (?:schedule|scoreboard)\s*[–—-]/i, /^(?:scores from|schedule for) [a-z]+day, [a-z]+ \d/i],
+  // A list of the day's scores ("Scoreboard, Dec. 28")
+  "CK News Today": [/^scoreboard,/i],
   // The weekly e-edition is a link to the whole paper, not a story
   "NewsNow": [/^newsnow e-edition\b/i],
   // Likewise its twice-weekly e-editions, for members only ("The Speaker –
   // December 16, 2026", "The Weekender – December 18, 2026")
-  "The Temiskaming Speaker": [/^the (speaker|weekender)\s*[–—-]\s*[a-z]+\.? \d{1,2},? \d{4}\s*$/i],
+  // (sometimes without the dash)
+  "The Temiskaming Speaker": [/^the (speaker|weekender)\s*(?:[–—-]\s*)?[a-z]+\.? \d{1,2},? \d{4}\s*$/i],
+  // What's in this week's paper, a list of its other headlines
+  "The Morrisburg Leader": [/^this week[’']s headlines in the leader\b/i],
+  // A realtor's listing on most weekdays, and the day's forecast
+  "Kawartha411": [/\bfeature home of the day\b/i, /^(?:[a-z]+ )?weather forecast for the city of kawartha lakes\b/i],
+  // Job ads, one page kept at the top
+  "Countylive": [/^help wanted\b/i],
   // Event round-ups, and the county's paid "Local Advantage" series
   "kawarthaNOW": [/^(encore|nightlife)NOW\b/i, /^the local advantage\b/i],
   // Daily gas price posts, should one ever be filed as news (their daily
@@ -229,6 +244,9 @@ const SKIP_TITLES = {
   "Pembroke Today": [/^looking for the cheapest gas/i],
   "Napanee Today": [/^looking for the cheapest gas/i],
   "Strathroy Today": [/^looking for the cheapest gas/i],
+  "Renfrew Today": [/^looking for the cheapest gas/i],
+  "Arnprior Today": [/^looking for the cheapest gas/i],
+  "Exeter Today": [/^looking for the cheapest gas/i],
 };
 
 /* Which individual articles actually need a subscription.
@@ -275,7 +293,7 @@ export function shouldSkip(src, article) {
   if (storedAgencyCopy(src, article)) return true;
   if (src.owner === "Postmedia" && POSTMEDIA_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (src.owner === "Postmedia" && COLUMN_TITLE.test(article.title || "")) return true;
-  if (src.owner === "My Broadcasting Corporation" && STATION_CONTEST_TITLE.test(article.title || "")) return true;
+  if (RADIO_GROUPS.includes(src.owner) && STATION_CONTEST_TITLE.test(article.title || "")) return true;
   if (UNIVERSAL_SKIP_PATHS.some((p) => path.includes(p))) return true;
   if (UNIVERSAL_SKIP_PATH_PATTERNS.some((re) => re.test(path))) return true;
   /* A local CBC station keeps only its own desk's stories. Its feed also

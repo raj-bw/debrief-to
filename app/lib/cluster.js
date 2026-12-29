@@ -397,12 +397,15 @@ function sameSummary(a, b) {
 /* One newsroom, one headline. Some posts recur under the same headline: the
    Star's weekly "Where North York home break-ins were reported this week",
    one per neighbourhood, every week, came up three or four times in a month.
+   Village Media's sites also run a story again days later under a label
+   ("MUST READ: Surfing Santa braves choppy waters..."), so the label doesn't count.
    Given stories newest first, keeps each newsroom's newest edition of a
    headline. Different newsrooms' matching headlines are clusterStories'. */
+const RERUN_LABEL = /^\s*(?:must read|beyond local|(?:holiday )?replay|updated?)\s*:\s*/i;
 export function newestPerHeadline(articles) {
   const seen = new Set();
   return (articles || []).filter((a) => {
-    const words = String(a.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const words = String(a.title || "").replace(RERUN_LABEL, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     if (!words) return true;
     const key = `${a.source}|${words}`;
     if (seen.has(key)) return false;

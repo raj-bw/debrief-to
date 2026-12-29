@@ -124,7 +124,7 @@ export const NEWSROOM_REGION = {
   "CKNX News Today": "Southwestern Ontario",
   "Clinton News-Record": "Southwestern Ontario",
   "EloraFergus Today": "Southwestern Ontario",
-  "Exeter Lakeshore Times": "Southwestern Ontario",
+  "Exeter Today": "Southwestern Ontario",
   "Goderich Signal-Star": "Southwestern Ontario",
   "Guelph Today": "Southwestern Ontario",
   "Hanover Post": "Southwestern Ontario",

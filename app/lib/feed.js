@@ -20,7 +20,11 @@ import { withinDailyLimit, withinCrimeLimit, tabLimit, RANGE_DAYS } from "./feed
    archiveOnly: read the archive and nothing else. No publisher is asked,
    no town joins collection, nothing is filed. For pages drawn on the
    server, which search engines fetch too: a crawl of every town's page
-   must never put every town into collection. ---- */
+   must never put every town into collection.
+
+   ask, firstVisit: for the town check (app/lib/town-check.js), which asks each
+   publisher once for all the towns it looks at, and shows what a town's first
+   reader would get without putting the town into collection. ---- */
 
 /* How many stories to take from each shelf. The standing sources share one
    shelf, so a month of them is a few thousand; the per-day caps below cut
@@ -34,6 +38,9 @@ const SHELF_LIMITS = { shared: 4000, default: 800 };
    Balance between newsrooms is kept later, by the per-day cap and fairShare,
    which see the dates; this cut can't. */
 const PER_SOURCE_LIMIT = 40;
+
+// How many of a quiet newsroom's last stories stand in for an empty tab
+const LAST_STORIES = 6;
 
 // The standing source list lives in app/lib/sources.js, shared with the collector.
 
@@ -101,7 +108,7 @@ function rehydrate(a, colorBySource) {
   };
 }
 
-export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false } = {}) {
+export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", crawler = false, archiveOnly = false, ask = fetchSource, firstVisit = false } = {}) {
   const days = RANGE_DAYS[rangeKey] || 1;
 
   // The reader's local tab: their town if it has a publisher, otherwise the
@@ -155,7 +162,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
   const errors = [];
   const live = [];
   const fetchLive = async (sources) => {
-    const results = await Promise.all(sources.map((s) => fetchSource(s)));
+    const results = await Promise.all(sources.map((s) => ask(s)));
     for (const r of results) {
       if (Array.isArray(r)) live.push(...r);
       else if (r?.__error) errors.push({ source: r.__error, message: r.message });
@@ -171,7 +178,7 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
     // a page for every town in the sitemap, one crawl would otherwise put
     // all 414 into collection. What it was shown isn't filed either.
     // archiveOnly (a page drawn on the server) never does either.
-    const isNew = town.label && townSources.length && !crawler && !archiveOnly ? await activateTown(town.slug) : false;
+    const isNew = town.label && townSources.length && !archiveOnly ? (crawler ? firstVisit : await activateTown(town.slug)) : false;
     const storedHome = stored.articles.some((a) => townBuckets.includes(a.bucket));
     let neverCollected = false;
     if (!isNew && townSources.length && !storedHome) {
@@ -228,7 +235,8 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
      is what the reader is actually getting. (A town with no publisher of its
      own is already set up this way by resolveTown.) */
   const inWindowAt = (a) => { const t = new Date(a.pubDate).getTime(); return !Number.isFinite(t) || t >= windowStart; };
-  const hasHome = () => live.some((a) => a.sourcePlace === "home") || older.some((a) => a.sourcePlace === "home" && inWindowAt(a));
+  // (On a first visit the paper's last stories arrive with their dates, however old)
+  const hasHome = () => [...live, ...older].some((a) => a.sourcePlace === "home" && inWindowAt(a));
   if (townSources.length && !usingRegion && !hasHome() && regionSources.length) {
     const fromShelf = stored.articles.filter((a) => regionSet.has(a.bucket)).filter(stillWanted).map(retag);
     if (fromShelf.length) older = older.concat(fromShelf);
@@ -266,7 +274,25 @@ export async function buildFeed({ townSlug = DEFAULT_TOWN, rangeKey = "today", c
     const t = new Date(a.pubDate).getTime();
     return Number.isFinite(t) ? t >= windowStart : true;   // undated: keep
   };
+  const beyond = articles.filter((a) => !inWindow(a));
   articles = articles.filter(inWindow);
+
+  /* Nothing on the reader's own tab in this window, not even from the region:
+     a small paper between issues, or on its Christmas break (19 towns in the
+     week of December 29, 2026). Its last few stories go along, and the page
+     shows them, saying there's nothing new, instead of an empty tab
+     (showingFallback in app/home.js). In every other view the page's own
+     time filter leaves them out. */
+  if (homePlace && days < RANGE_DAYS.month && !articles.some((a) => a.sourcePlace === "home")) {
+    const newest = (list) => list.filter((a) => a.sourcePlace === "home").sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate)).slice(0, LAST_STORIES);
+    let last = newest(beyond);
+    if (!last.length && archiveOk && townBuckets.length) {
+      const back = await readArticles(townBuckets, Date.now() - (RANGE_DAYS.month + 1) * 86400000, SHELF_LIMITS);
+      last = newest(back.articles.filter(stillWanted).map(retag));
+      for (const a of last) a.places = placesFor(a, a.sourcePlace, homePlace);
+    }
+    articles = articles.concat(last);
+  }
 
   {
     const ts = new Map(articles.map((a) => [a, new Date(a.pubDate).getTime()]));

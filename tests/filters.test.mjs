@@ -104,15 +104,41 @@ test("daily morning posts, events lists and contest entries are left out, from e
   assert.equal(skip(plain, "https://example.ca/x/", "Good Morning America host visits Barrie"), false);
 });
 
-test("The Temiskaming Speaker's e-editions and My Broadcasting's station contests are left out (December 2026)", () => {
+test("newscast recordings and daily score lists are left out, the news beside them stays (found by the town check, December 2026)", () => {
+  const bayshore = { name: "Bayshore Broadcasting" }, at = "https://www.bayshorebroadcasting.ca/2026/12/28/x/";
+  for (const t of ["Grey Bruce Daily News For Monday, December 28", "Grey Bruce Morning News – Wednesday, December 23", "Grey Bruce Evening News For Tuesday, December 22", "Grey Bruce News Podcast – Thursday, December 24",
+    "Sports Schedule – Monday, December 28", "Sports Scoreboard – Thursday, December 24", "Scores From Tuesday, December 22", "Schedule For Wednesday, December 23rd"]) assert.equal(skip(bayshore, at, t), true, t);
+  for (const t of ["Grey Bruce Daily News Reporter Wins Award", "Attack Clip Colts In Shootout", "Schedule For Monday Council Meeting Changes", "Heavy Rain & Snow Squalls In The Holiday Forecast"]) assert.equal(skip(bayshore, at, t), false, t);
+  const ck = { name: "CK News Today" };
+  assert.equal(skip(ck, "https://cknewstoday.ca/chatham/sports/2026/12/28/scoreboard-dec-145", "Scoreboard, Dec 28"), true);
+  assert.equal(skip(ck, "https://cknewstoday.ca/chatham/sports/2026/12/22/x", "Maroons headed to the GOHL Prospect's Challenge"), false);
+});
+
+test("regular posts that aren't stories are left out (found by the town check, December 2026)", () => {
+  const at = "https://example.ca/2026/12/24/x/";
+  for (const [name, out, stays] of [
+    ["TBNewsWatch", "VIDEO: Region hit with major winter storm", "Region hit with major winter storm"],
+    ["The Morrisburg Leader", "This week’s headlines in The Leader — December 23, 2026", "This week’s storm closes roads"],
+    ["Kawartha411", "Thursday’s Feature Home Of The Day!", "Assault Charges Laid After Disturbance In Lindsay"],
+    ["Kawartha411", "Christmas Weather Forecast For The City Of Kawartha Lakes", "Weather Warning Issued For The City Of Kawartha Lakes"],
+    ["Countylive", "HELP WANTED – career, volunteer & employment", "Donors help kickstart outdoor education at South Shore Nature Centre"],
+    ["Renfrew Today", "Looking for the cheapest gas? Here’s where Renfrew drivers can find the lowest prices", "Gas line break closes Renfrew street"],
+    ["The Temiskaming Speaker", "The Speaker December 23, 2026", "The Speaker, December’s guest at the legion"],
+  ]) {
+    assert.equal(skip({ name }, at, out), true, out);
+    assert.equal(skip({ name }, at, stays), false, stays);
+  }
+});
+
+test("The Temiskaming Speaker's e-editions and radio stations' own contests are left out (December 2026)", () => {
   const speaker = { name: "The Temiskaming Speaker" };
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-speaker-december-16-2026/", "The Speaker – December 16, 2026"), true);
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/the-weekender-december-18-2026/", "The Weekender – December 18, 2026"), true);
   // Its stories stay, and so does anything else called "The Speaker"
   assert.equal(skip(speaker, "https://speaker.northernontario.ca/upgrades-to-aging-arena-a-can-of-worms/", "Upgrades to aging arena a ‘can of worms’"), false);
   assert.equal(skip(plain, "https://example.ca/x/", "The Speaker – December 16, 2026"), false);
-  const stratford = { name: "My Stratford Now", owner: "My Broadcasting Corporation" };
-  const bancroft = { name: "My Bancroft Now", owner: "My Broadcasting Corporation" };
+  const stratford = { name: "My Stratford Now", owner: "Vista Radio" };
+  const bancroft = { name: "My Bancroft Now", owner: "Vista Radio" };
   // The station's own contest, named in title case
   assert.equal(skip(stratford, "https://www.mystratfordnow.com/121330/secret-santa-word-of-the-day-contest/", "Secret Santa Word of the Day Contest"), true);
   // Stories about contests, written as headlines, stay
