@@ -58,7 +58,7 @@ const firstVisit = async (slug, rangeKey, own, region) => {
     source: src.name, sourcePlace: "home", description: "", topics: [], pubDate: new Date(Date.now() - daysAgo * 86400000 - i * 3600000).toISOString() }));
   const ask = async (src) => (mine.has(src.name) ? made(src, own, 9) : made(src, region, 3));
   const { body } = await buildFeed({ townSlug: slug, rangeKey, crawler: true, firstVisit: true, ask });
-  return { town: body.town, home: body.articles.filter((a) => a.sourcePlace === "home"), mine };
+  return { town: body.town, home: body.articles.filter((a) => a.link.startsWith("https://made-up.example/")), mine };   // tests/seed.mjs has some of its own
 };
 
 test("on a first visit too, a paper with nothing this week gives way to its region's newsroom", { skip }, async () => {
