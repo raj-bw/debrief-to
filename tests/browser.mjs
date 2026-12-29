@@ -262,6 +262,7 @@ async function run({ name, width, height, phone }) {
   });
 
   await check("a longer range says it's loading, and says so if it doesn't come", async () => {
+    await page.evaluate(() => { localStorage.setItem("cp_categories", "[]"); localStorage.setItem("cp_timeFilter", "This Week"); });
     await page.goto(BASE + "/", { waitUntil: "load" });
     await page.locator(storySel).first().waitFor({ timeout: 20000 });
     await page.getByText(/^Showing 24 of/).first().waitFor({ timeout: 10000 });
@@ -280,10 +281,16 @@ async function run({ name, width, height, phone }) {
     await notice.waitFor({ timeout: 5000 });
     await sleep(100);
     consoleErrors.length = logged;   // the failure asked for, not the site's
+    // Under the notice the page counts what it has, so the same line, with
+    // more in it, is what says the rest came
+    const line = page.getByText(/^Showing 24 of \d+ articles · this month$/);
+    const count = async () => Number((await line.innerText()).match(/of (\d+)/)[1]);
+    const some = await count();
     answer = "ok";
     await notice.getByRole("button", { name: "Try again" }).click();
-    await page.getByText(/^Showing 24 of \d+ articles · this month$/).waitFor({ timeout: 10000 });
-    if (await notice.count()) return "the notice stayed after the stories came";
+    await notice.waitFor({ state: "detached", timeout: 10000 });
+    await line.waitFor({ timeout: 10000 });
+    if ((await count()) <= some) return `still ${await count()} stories after trying again`;
     await page.unroute(/\/api\/feed\?.*range=month/, month);
     await reset();
   });
