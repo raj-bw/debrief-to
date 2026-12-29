@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { fetchItems, fetcherForRun } from "../app/lib/fetch-feed.js";
-import { newestDate } from "../app/lib/archive.js";
+import { newestDate, bucketFor } from "../app/lib/archive.js";
 import { SOURCES } from "../app/lib/sources.js";
 import { publisherFeeds } from "../app/lib/towns.js";
 
@@ -108,6 +108,19 @@ test("a newsroom marked ownName is asked once, as DebriefTO, never as a browser"
     const other = await fetchItems({ name: "Other", urls }, { fresh: true });
     assert.deepEqual([other.items.length, other.via, asked], [1, "honest", ["browser", "DebriefTO"]]);
   } finally { server.close(); }
+});
+
+test("Seaway News is read by the feed its rules allow, onto the shelf it had", () => {
+  const seaway = publisherFeeds().filter((f) => f.name.includes("(Seaway News)"));
+  assert.ok(seaway.length > 0);
+  for (const f of seaway) {
+    assert.ok(!f.api && f.urls.every((u) => !u.includes("/wp-json/")), "its robots.txt disallows /wp-json/");
+    assert.equal(bucketFor(f), bucketFor({ kind: "wpjson", api: "https://www.cornwallseawaynews.com", categoryId: 19 }), "a month of stories would be orphaned");
+  }
+});
+
+test("The Walrus, which turns our address away, is the only one asked once a day", () => {
+  assert.deepEqual([...SOURCES, ...publisherFeeds()].filter((f) => f.onceADay).map((f) => f.name), ["The Walrus"]);
 });
 
 test("the newsrooms that refuse the browser's name every hour carry ownName", () => {

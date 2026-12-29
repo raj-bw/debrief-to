@@ -15,7 +15,7 @@ import Parser from "rss-parser";
    Whatever comes back is shaped like an rss-parser item, so everything
    downstream (filters, topics, places) treats every publisher the same. */
 
-const CHROME_UA =
+export const CHROME_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 /* An honest name, tried when a site refuses the first attempt.
@@ -29,9 +29,9 @@ const CHROME_UA =
 
    It is a second attempt rather than the first so nothing that works today
    changes. /api/health reports which of the two each feed needed. */
-const HONEST_UA = "DebriefTO/1.0 (+https://debrief.to; free local news reader)";
+export const HONEST_UA = "DebriefTO/1.0 (+https://debrief.to; free local news reader)";
 
-const ACCEPT_XML = "application/rss+xml, application/atom+xml, application/xml, text/xml, */*";
+export const ACCEPT_XML = "application/rss+xml, application/atom+xml, application/xml, text/xml, */*";
 
 const itemFields = {
   item: [
