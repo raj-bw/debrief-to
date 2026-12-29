@@ -53,6 +53,12 @@ test("listings, round-ups and e-editions from the October 2026 additions are lef
   assert.equal(skip({ name: "Pembroke Today" }, "https://www.pembroketoday.ca/2026/10/05/3/", "City of Pembroke looking for feedback with services"), false);
 });
 
+test("the London Free Press's daily round-up is left out, its news about news isn't", () => {
+  const lfp = { name: "London Free Press", owner: "Postmedia" }, at = "https://lfpress.com/news/x";
+  assert.equal(skip(lfp, at, "News of the day: Last butcher standing, rainy Christmas may loom and more . . ."), true);
+  assert.equal(skip(lfp, at, "London news site of the day closes after 20 years"), false);
+});
+
 test("letters are labelled Opinion, by headline or by the paper's own category", () => {
   assert.equal(isOpinion({ link: "https://haldimandpress.com/x/", title: "Letter: Get out and vote" }), true);
   assert.equal(isOpinion({ link: "https://www.rivertowntimes.com/post/x", title: "Reader puts forth items" }, ["Letters to the Editor", "All News"]), true);
