@@ -19,7 +19,7 @@ Local news is spread across hundreds of websites, and on social media it compete
 - **Your town's news.** Covers all 414 of Ontario's towns and cities through 142 local newsrooms, plus six in Toronto. Type your town, community or hamlet: Kanata finds Ottawa, and Grand Bend finds Lambton Shores. If your town has no newsroom on our list, you get the one covering your region. Every town has its own page, like [debrief.to/kingston](https://debrief.to/kingston).
 - **Toronto, Ontario and Canada.** A fixed set of city, provincial and national newsrooms that every reader sees.
 - **Topics.** Environment, Investigative, National Politics, and Urbanism & Transit, assigned story by story.
-- **Today, This Week, This Month.** Stories are kept for 31 days in every town someone reads, so the longer views stay complete after stories drop out of a newsroom's own feed.
+- **Today, This Week, This Month.** Stories are kept for 31 days in every town someone reads, so the longer views still have stories that have dropped out of a newsroom's own feed, within the daily limits. Stories no reader could reach (past the limits, or more than 20 "Show more" clicks down) are deleted after 14 days.
 - **Editor's Picks.** Stories chosen by hand for strong reporting or importance to Ontarians. Each stays at the top for 60 days, then moves to Past picks.
 - **Council meetings.** Upcoming council and committee meetings, with agenda links, for 205 towns and the City of Toronto. Kept apart from the news.
 - **Clear labels.**

@@ -72,6 +72,7 @@ async function probe(candidate) {
         scope: candidate.scope,
         servesCount: candidate.servesCount,
         ok: true,
+        tried,
         feedUrl: url,
         items: items.length,
         newest,
@@ -146,7 +147,7 @@ export async function GET(request) {
       : null,
     summary: `${good.length} good, ${stale.length} stale, ${failed.length} no feed found`,
     // Ready to paste into the source list
-    good: good.map((r) => ({ name: r.name, feedUrl: r.feedUrl, items: r.items, scope: r.scope, serves: r.servesCount })),
+    good: good.map((r) => ({ name: r.name, feedUrl: r.feedUrl, items: r.items, lastWeek: r.lastWeek, latest: r.latest, scope: r.scope, serves: r.servesCount, ...(r.tried.length ? { tried: r.tried } : {}) })),
     stale: stale.map((r) => ({ name: r.name, feedUrl: r.feedUrl, daysSinceNewest: r.daysSinceNewest })),
     failed: failed.map((r) => ({ name: r.name, domain: r.domain, tried: r.tried })),
   }, { headers: { "Cache-Control": "no-store" } });

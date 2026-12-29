@@ -7,6 +7,7 @@
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import { pastPicks, featuredPick } from "../app/lib/picks.js";
+import { HOME_PER_DAY, TORONTO_PER_DAY, PER_SOURCE_PER_DAY, PER_SOURCE_PER_DAY_IN_TAB, BLOTTER_PER_DAY } from "../app/lib/feed-caps.js";
 
 const BASE = process.env.BASE || "http://localhost:3000";
 const PHOTO = readFileSync(new URL("../public/icons/apple-touch-icon.png", import.meta.url));
@@ -229,6 +230,16 @@ async function run({ name, width, height, phone }) {
     await timeButton("This Month").click();
     await onFeed();
     if ((await pressed("This Month")) !== "true") return "This Month, from a link to About, isn't picked";
+  });
+
+  // The site promises to say how it chooses what to show. The limits decide
+  // that too, and until December 29, 2026 no page mentioned them.
+  await check("About states the daily limits the feed really uses", async () => {
+    await page.goto(BASE + "/?view=about", { waitUntil: "load" });
+    const text = (await page.locator("main p", { hasText: "Daily limits." }).first().innerText()).replace(/\s+/g, " ");
+    for (const part of [`up to ${HOME_PER_DAY} from`, `${TORONTO_PER_DAY} from a Toronto newsroom`, `${PER_SOURCE_PER_DAY} from an Ontario or Canada newsroom (${PER_SOURCE_PER_DAY_IN_TAB} when`, `${BLOTTER_PER_DAY} a day from your town`]) {
+      if (!text.includes(part)) return `doesn't say "${part}": ${text}`;
+    }
   });
 
   await check("the logo goes to the front page with every filter cleared, on Today", async () => {

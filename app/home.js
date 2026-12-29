@@ -10,6 +10,7 @@ import { TORONTO_PORTAL } from "./lib/toronto-council";
 import { FEEDBACK_URL } from "./lib/links";
 import { storyId, viewPath, storyPath, shownTabs, STORY_ID } from "./lib/share";
 import { clearSavedFilters, HOME_TIME } from "./lib/saved-filters";
+import { HOME_PER_DAY, TORONTO_PER_DAY, PER_SOURCE_PER_DAY, PER_SOURCE_PER_DAY_IN_TAB, BLOTTER_PER_DAY } from "./lib/feed-caps";
 
 /* The newsrooms Debrief.TO carries. This list is the credit roll on the About
    page — it is no longer what drives the filters, because categories now
@@ -661,8 +662,19 @@ function AboutPage({ darkMode, homeLabel, localFeeds = [] }) {
             newsrooms. It is published in full at the bottom of this page.
           </P>
           <P>
-            <Strong>The order.</Strong> Stories are listed newest first. Nothing is ranked by popularity or personalized.
-            New stories are collected several times a day.
+            <Strong>The order.</Strong> Stories are listed newest first. The one exception is the newest Editor&apos;s Pick,
+            which can sit after the first few stories, labelled as a pick, for its first week. Nothing is ranked by
+            popularity or personalized.
+            New stories are collected about once an hour and kept for up to 31 days.
+          </P>
+          {/* The numbers come from the rules themselves (feed-caps.js), so
+              this can't fall behind them. */}
+          <P>
+            <Strong>Daily limits.</Strong> So that no newsroom fills the page, each one shows only its newest stories of the
+            day: up to {HOME_PER_DAY} from a newsroom covering your town, {TORONTO_PER_DAY} from a Toronto newsroom, and{" "}
+            {PER_SOURCE_PER_DAY} from an Ontario or Canada newsroom ({PER_SOURCE_PER_DAY_IN_TAB} when you pick the Ontario or
+            Canada filter). Police and crime items have a limit of their own: {BLOTTER_PER_DAY} a day from your town&apos;s
+            newsrooms and {BLOTTER_PER_DAY} from all the others. A story several newsrooms covered stays, whatever the limit.
           </P>
           <P>
             <Strong>Filters.</Strong> Each story is filed under the places it concerns: your town, Toronto, Ontario or
@@ -717,7 +729,7 @@ function AboutPage({ darkMode, homeLabel, localFeeds = [] }) {
           <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 15.5, lineHeight: 1.75, color: c.body }}>
             <li>news agency stories (such as The Canadian Press) that aren&apos;t about Ontario</li>
             <li>stories a local CBC station carries from other CBC newsrooms</li>
-            <li>sports, entertainment and weather</li>
+            <li>stories newsrooms file under sports or entertainment, and daily weather posts</li>
             <li>obituaries and other notices, such as cards of thanks</li>
             <li>press releases, sponsored content and contests</li>
             <li>event listings, round-ups and daily morning posts</li>
@@ -726,7 +738,10 @@ function AboutPage({ darkMode, homeLabel, localFeeds = [] }) {
             <li>lottery results</li>
             <li>columns that run in many papers at once</li>
           </ul>
-          <P>We filter by the kind of item, never by what a story is about or which side it takes.</P>
+          <P>
+            We filter by the kind of item, never by which side a story takes. Crime is the one subject with a daily limit
+            of its own (see Daily limits, above).
+          </P>
         </section>
 
         <Divider />
