@@ -6,11 +6,7 @@ import { lineOf } from "./fetch-feed";
 /* ---- What the collector visits ----
    The standing sources, plus every publication — own and regional — of
    every town anyone has ever picked. Newmarket always. Each job is one
-   publication and the archive shelf its stories go on.
-
-   Shared by /api/collect, which fetches them, and /api/deliver, which files
-   what the second network (GitHub) fetched for the same papers, so both put
-   a paper's stories on the same shelf under the same name. */
+   publication and the archive shelf its stories go on. */
 /* ---- One run in parts ----
    A run has four minutes. With 57 towns (92 publications) that was no
    longer enough: each run left 7 to 9 publications unvisited. So the

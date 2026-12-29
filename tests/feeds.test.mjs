@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { fetchItems, fetcherForRun } from "../app/lib/fetch-feed.js";
 import { newestDate } from "../app/lib/archive.js";
+import { SOURCES } from "../app/lib/sources.js";
+import { publisherFeeds } from "../app/lib/towns.js";
 
 let server, base, sharedHits = 0;
 const rss = (n0, n1) => `<?xml version="1.0"?><rss version="2.0"><channel><title>T</title>${
@@ -86,4 +88,29 @@ test("collector: papers sharing a feed each keep their own stories, from one req
 test("excludeCategories drops a section, even when the feed writes & as &amp;", async () => {
   const { items } = await fetchItems({ name: "Chain", urls: [`${base}/shared`], excludeCategories: ["Paris"] }, { fresh: true });
   assert.deepEqual(items.map((i) => i.title), ["Cobourg story 2"]);
+});
+
+test("a newsroom marked ownName is asked once, as DebriefTO, never as a browser", async () => {
+  // Turns away anything calling itself a browser, as The Walrus does
+  const asked = [];
+  const rss = `<rss version="2.0"><channel><title>x</title><item><title>A story</title><link>https://x.test/1</link></item></channel></rss>`;
+  const server = createServer((req, res) => {
+    const as = /Chrome/.test(req.headers["user-agent"]) ? "browser" : /^DebriefTO\//.test(req.headers["user-agent"]) ? "DebriefTO" : "?";
+    asked.push(as);
+    res.writeHead(as === "browser" ? 403 : 200, { "Content-Type": "application/rss+xml" }).end(as === "browser" ? "" : rss);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const urls = [`http://127.0.0.1:${server.address().port}/feed`];
+  try {
+    const own = await fetchItems({ name: "Own", urls, ownName: true }, { fresh: true });
+    assert.deepEqual([own.items.length, own.via, asked], [1, "honest", ["DebriefTO"]]);
+    asked.length = 0;
+    const other = await fetchItems({ name: "Other", urls }, { fresh: true });
+    assert.deepEqual([other.items.length, other.via, asked], [1, "honest", ["browser", "DebriefTO"]]);
+  } finally { server.close(); }
+});
+
+test("the newsrooms that refuse the browser's name every hour carry ownName", () => {
+  const marked = new Set([...SOURCES, ...publisherFeeds()].filter((f) => f.ownName).map((f) => f.name.match(/\(([^)]*)\)$/)?.[1] ?? f.name));
+  assert.deepEqual([...marked].sort(), ["Bruce Peninsula Press", "Kingstonist", "Seaway News", "The Napanee Beaver", "The Review", "The Walrus"]);
 });

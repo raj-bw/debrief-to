@@ -28,12 +28,15 @@
                Seaway News is here too: since 5 Sept 2026 its RSS leaves out
                every news story (the section feeds are empty, and the main one
                holds only its sponsored posts), while its API serves them.
-     blox      Metroland and Torstar's platform, asked for its news section
+     blox      Metroland and Torstar's platform, asked for its news section,
+               or for the sections in `sections`
    and, for plain RSS:
      pages     also read the feed's page 2, 3... (WordPress ?paged=), for
                newsrooms that can post more than 10 stories between two
                collector runs (the collector does; a reader's first visit
                reads page one)
+     ownName   asked only as "DebriefTO", never as a browser first (see
+               The Walrus in sources.js)
      slow      a server that takes longer than 8 seconds to answer: the
                background jobs give it 25 (readers are never kept waiting)
      onlyCategories / excludeCategories
@@ -63,16 +66,26 @@
    labelled every Postmedia and Torstar title Sub, which put the label on
    free stories. ---- */
 
-/* Kingstonist's RSS refuses servers (403 to both the browser name and the
-   honest one), the same pattern as The Walrus. Its WordPress API is a second
-   way in to the same stories. */
+/* Kingstonist turned the browser's name away every hour (403), and let ours
+   in straight after, so since December 29, 2026 it's asked under ours only
+   (ownName). The same goes for Seaway News and The Review. Its WordPress API
+   is a second way in to the same stories, should its RSS fail. */
 export const KINGSTONIST_API = { kind: "wpjson", api: "https://www.kingstonist.com", allPosts: true };
 
-/* My Broadcasting's sites run WordPress too. My Kemptville Now's RSS
-   refuses Vercel under both names, as Kingstonist's did, so it gets the same
-   second way in. Its sisters have it as well: it is only tried if their RSS
-   fails, and they already need the honest name to be let in. */
+/* My Broadcasting's sites run WordPress too. My Kemptville Now's RSS once
+   refused Vercel under both names, so it gets the same second way in, only
+   tried if its RSS fails. Its sisters have it as well. */
 const myBroadcastingApi = (host) => ({ kind: "wpjson", api: `https://www.${host}`, allPosts: true });
+
+/* What a Torstar daily is asked for: its own region's sections, council and
+   crime. Asked for "news", as Metroland's weeklies are, these answer with the
+   chain's whole agency feed, and six stories in a hundred were local (see
+   agency.js). Nor for "news/ontario": it is the sister papers' Toronto and
+   Hamilton news, seven a day, which would be half of the town's local tab,
+   and everyone gets the Star's and CBC's anyway. */
+export const dailySections = (region) => [
+  `news/${region}`, "news/council", "news/crime", `business/${region}`, `life/${region}`,
+];
 
 export const PUBLISHERS = [
   { name: "Aurora Today", village: "auroratoday.ca", owner: "Village Media", serves: ["Aurora"] },
@@ -97,14 +110,14 @@ export const PUBLISHERS = [
   { name: "Arnprior Today", urls: ["https://arnpriortoday.ca/feed"], serves: ["Arnprior", "McNab/Braeside"] },
   { name: "Aylmer Express", urls: ["https://aylmerexpress.com/feed"], serves: ["Aylmer", "Malahide"] },
   { name: "Bancroft This Week", urls: ["https://www.bancroftthisweek.com/feed"], home: "Bancroft", area: "North Hastings", serves: ["Carlow/Mayo", "Faraday", "Hastings Highlands", "Limerick", "South Algonquin", "Tudor and Cashel", "Bancroft"] },
-  { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], serves: ["Northern Bruce Peninsula"] },
+  { name: "Bruce Peninsula Press", urls: ["https://brucepeninsulapress.com/feed"], ownName: true, serves: ["Northern Bruce Peninsula"] },
   { name: "Orangeville Citizen", urls: ["https://citizen.on.ca/feed"], pages: 3, area: "Dufferin County", serves: ["Amaranth", "East Garafraxa", "Grand Valley", "Melancthon", "Mono", "Mulmur"] },
   { name: "Shelburne Free Press", urls: ["https://shelburnefreepress.ca/feed"], serves: ["Shelburne"] },
   { name: "CK News Today", urls: ["https://cknewstoday.ca/feed"], owner: "Blackburn Media", serves: ["Chatham-Kent"] },
   { name: "Windsor News Today", urls: ["https://windsornewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Windsor", area: "Windsor-Essex", serves: ["Amherstburg", "Essex", "Kingsville", "Lakeshore", "LaSalle", "Leamington", "Pelee", "Tecumseh", "Windsor"] },
   { name: "Sarnia News Today", urls: ["https://sarnianewstoday.ca/feed"], excludeCategories: ["Sports"], owner: "Blackburn Media", home: "Sarnia", area: "Sarnia-Lambton", serves: ["Brooke-Alvinston", "Dawn-Euphemia", "Enniskillen", "Lambton Shores", "Oil Springs", "Petrolia", "Plympton-Wyoming", "Point Edward", "Sarnia", "St. Clair", "Warwick"] },
   { name: "CKNX News Today", urls: ["https://cknxnewstoday.ca/feed"], owner: "Blackburn Media", area: "Huron County", serves: ["Ashfield-Colborne-Wawanosh", "Bluewater", "Goderich", "Howick", "Huron East", "Huron-Kinloss", "North Huron", "South Huron"] },
-  { name: "Seaway News", wp: { api: "https://www.cornwallseawaynews.com", categoryId: 19, category: "local" }, home: "Cornwall", area: "Stormont, Dundas and Glengarry", serves: ["Cornwall", "North Dundas", "North Glengarry", "North Stormont", "South Dundas", "South Glengarry", "South Stormont"] },
+  { name: "Seaway News", wp: { api: "https://www.cornwallseawaynews.com", categoryId: 19, category: "local" }, ownName: true, home: "Cornwall", area: "Stormont, Dundas and Glengarry", serves: ["Cornwall", "North Dundas", "North Glengarry", "North Stormont", "South Dundas", "South Glengarry", "South Stormont"] },
   { name: "Countylive", urls: ["https://www.countylive.ca/feed"], serves: ["Prince Edward"] },
   { name: "Eganville Leader", urls: ["https://www.eganvilleleader.ca/feed"], serves: ["Bonnechere Valley", "Killaloe, Hagarty, Richards", "North Algona Wilberforce"] },
   { name: "Exeter Lakeshore Times", urls: ["https://www.exetertoday.ca/feed"], serves: ["South Huron"] },
@@ -121,8 +134,11 @@ export const PUBLISHERS = [
   { name: "Walkerton Herald-Times", urls: ["https://midwesternnewspapers.com/category/walkerton-herald-times/feed/"], pages: 3, slow: true, excludeCategories: ["Sports"], owner: "Midwestern Newspapers", serves: ["Brockton"] },
   { name: "Mildmay Town Crier", urls: ["https://midwesternnewspapers.com/category/mildmay-town-crier/feed/"], pages: 2, slow: true, excludeCategories: ["Sports"], owner: "Midwestern Newspapers", serves: ["South Bruce"] },
   { name: "The Morrisburg Leader", urls: ["https://www.morrisburgleader.ca/feed"], serves: ["South Dundas"] },
-  { name: "Niagara-on-the-Lake Local", urls: ["https://www.notllocal.com/rss"], serves: ["Niagara-on-the-Lake"] },
-  { name: "Oakville News", urls: ["https://www.oakvillenews.org/rss"], serves: ["Oakville"] },
+  /* Independents on Village Media's system (kind: "village"), which puts the
+     same agency sections into their feeds: on December 28, 2026, 12 of the 20
+     newest stories in each were The Canadian Press's or The Associated Press's. */
+  { name: "Niagara-on-the-Lake Local", urls: ["https://www.notllocal.com/rss"], kind: "village", serves: ["Niagara-on-the-Lake"] },
+  { name: "Oakville News", urls: ["https://www.oakvillenews.org/rss"], kind: "village", serves: ["Oakville"] },
   { name: "Woolwich Observer", urls: ["https://observerxtra.com/feed"], serves: ["Woolwich"] },
   { name: "The Independent", urls: ["https://petrolialambtonindependent.ca/feed"], serves: ["Petrolia", "Plympton-Wyoming", "Warwick"] },
   // A week's issue (about 30 stories) goes up at once on Thursday
@@ -152,8 +168,8 @@ export const PUBLISHERS = [
   // main feed as the fallback.
   { name: "Wellington Advertiser", urls: ["https://www.wellingtonadvertiser.com/category/news/feed/", "https://www.wellingtonadvertiser.com/feed"], home: "Centre Wellington", area: "Wellington County", serves: ["Centre Wellington", "Erin", "Guelph", "Guelph/Eramosa", "Mapleton", "Minto", "Puslinch", "Wellington North"] },
   { name: "The Temiskaming Speaker", urls: ["https://northernontario.ca/feed", "https://northernontario.ca/rss"], home: "Temiskaming Shores", area: "Temiskaming", serves: ["Armstrong", "Brethour", "Casey", "Chamberlain", "Charlton and Dack", "Cobalt", "Englehart", "Evanturel", "Gauthier", "Harley", "Harris", "Hilliard", "Hudson", "James", "Kerns", "Kirkland Lake", "Larder Lake", "Latchford", "Matachewan", "McGarry", "Temiskaming Shores"] },
-  { name: "Kingstonist", urls: ["https://www.kingstonist.com/feed", "https://www.kingstonist.com/rss"], fallback: KINGSTONIST_API, home: "Kingston", area: "Kingston and Frontenac", serves: ["Central Frontenac", "Frontenac Islands", "Kingston", "North Frontenac", "South Frontenac"] },
-  { name: "The Napanee Beaver", urls: ["https://napaneebeaver.ca/feed", "https://www.napaneebeaver.ca/feed"], home: "Greater Napanee", area: "Lennox and Addington", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
+  { name: "Kingstonist", urls: ["https://www.kingstonist.com/feed"], fallback: KINGSTONIST_API, ownName: true, home: "Kingston", area: "Kingston and Frontenac", serves: ["Central Frontenac", "Frontenac Islands", "Kingston", "North Frontenac", "South Frontenac"] },
+  { name: "The Napanee Beaver", urls: ["https://napaneebeaver.ca/feed", "https://www.napaneebeaver.ca/feed"], ownName: true, home: "Greater Napanee", area: "Lennox and Addington", serves: ["Addington Highlands", "Deseronto", "Greater Napanee", "Loyalist", "Stone Mills", "Tyendinaga"] },
   { name: "Your Kenora", urls: ["https://yourkenora.ca/feed"], home: "Kenora", area: "Kenora District", serves: ["Dryden", "Ear Falls", "Ignace", "Kenora", "Machin", "Pickle Lake", "Red Lake", "Sioux Lookout", "Sioux Narrows-Nestor Falls"] },
   { name: "Bayshore Broadcasting", urls: ["https://www.bayshorebroadcasting.ca/feed"], pages: 3, owner: "Bayshore Broadcasting", home: "Owen Sound", area: "Grey-Bruce", serves: ["Arran-Elderslie", "Brockton", "Chatsworth", "Georgian Bluffs", "Hanover", "Kincardine", "Northern Bruce Peninsula", "Owen Sound", "Saugeen Shores", "South Bruce", "South Bruce Peninsula", "Southgate", "West Grey"] },
   { name: "My Bancroft Now", urls: ["https://www.mybancroftnow.com/feed/"], fallback: myBroadcastingApi("mybancroftnow.com"), owner: "My Broadcasting Corporation", serves: ["Bancroft"] },
@@ -202,16 +218,16 @@ export const PUBLISHERS = [
   { name: "Brockville Recorder and Times", wp: { api: "https://www.recorder.ca", categoryId: 3, category: "news" }, owner: "Postmedia", home: "Brockville", area: "Brockville and area", serves: ["Athens", "Augusta", "Brockville", "Front of Yonge", "Prescott", "Rideau Lakes"] },
   { name: "Gananoque Reporter", wp: { api: "https://www.recorder.ca", categoryId: 4774, category: "gananoque" }, owner: "Postmedia", serves: ["Gananoque", "Leeds and the Thousand Islands"] },
   { name: "Pembroke Observer", wp: { api: "https://www.pembrokeobserver.com", categoryId: 9, category: "news" }, owner: "Postmedia", home: "Pembroke", area: "Upper Ottawa Valley", serves: ["Admaston/Bromley", "Bonnechere Valley", "Brudenell, Lyndoch and Raglan", "Deep River", "Greater Madawaska", "Head, Clara and Maria", "Horton", "Killaloe, Hagarty, Richards", "Laurentian Hills", "Laurentian Valley", "Madawaska Valley", "McNab/Braeside", "North Algona Wilberforce", "Pembroke", "Petawawa", "Renfrew"] },
-  { name: "Niagara Falls Review", blox: "niagarafallsreview.ca", owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Fort Erie", "Niagara Falls", "Wainfleet"] },
-  { name: "St. Catharines Standard", blox: "stcatharinesstandard.ca", owner: "Torstar (NordStar Capital)", paywall: true, home: "St. Catharines", area: "Niagara Region", serves: ["Grimsby", "Lincoln", "Port Colborne", "St. Catharines", "West Lincoln"] },
-  { name: "Welland Tribune", blox: "wellandtribune.ca", owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Welland"] },
-  { name: "Waterloo Region Record", blox: "therecord.com", owner: "Torstar (NordStar Capital)", paywall: true, home: "Kitchener", area: "Waterloo Region", serves: ["Cambridge", "Kitchener", "North Dumfries", "Waterloo", "Wellesley", "Wilmot", "Woolwich"] },
-  { name: "Peterborough Examiner", blox: "thepeterboroughexaminer.com", owner: "Torstar (NordStar Capital)", paywall: true, home: "Peterborough", area: "Peterborough and the Kawarthas", serves: ["Asphodel-Norwood", "Cavan Monaghan", "Douro-Dummer", "Havelock-Belmont-Methuen", "Kawartha Lakes", "North Kawartha", "Otonabee-South Monaghan", "Peterborough", "Selwyn", "Trent Lakes"] },
-  { name: "The Chronicle-Journal", blox: "chroniclejournal.com", serves: ["Thunder Bay"] },
+  { name: "Niagara Falls Review", blox: "niagarafallsreview.ca", sections: dailySections("niagara-region"), owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Fort Erie", "Niagara Falls", "Wainfleet"] },
+  { name: "St. Catharines Standard", blox: "stcatharinesstandard.ca", sections: dailySections("niagara-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "St. Catharines", area: "Niagara Region", serves: ["Grimsby", "Lincoln", "Port Colborne", "St. Catharines", "West Lincoln"] },
+  { name: "Welland Tribune", blox: "wellandtribune.ca", sections: dailySections("niagara-region"), owner: "Torstar (NordStar Capital)", paywall: true, serves: ["Welland"] },
+  { name: "Waterloo Region Record", blox: "therecord.com", sections: dailySections("waterloo-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "Kitchener", area: "Waterloo Region", serves: ["Cambridge", "Kitchener", "North Dumfries", "Waterloo", "Wellesley", "Wilmot", "Woolwich"] },
+  { name: "Peterborough Examiner", blox: "thepeterboroughexaminer.com", sections: dailySections("peterborough-region"), owner: "Torstar (NordStar Capital)", paywall: true, home: "Peterborough", area: "Peterborough and the Kawarthas", serves: ["Asphodel-Norwood", "Cavan Monaghan", "Douro-Dummer", "Havelock-Belmont-Methuen", "Kawartha Lakes", "North Kawartha", "Otonabee-South Monaghan", "Peterborough", "Selwyn", "Trent Lakes"] },
+  { name: "The Chronicle-Journal", blox: "chroniclejournal.com", sections: ["news/local", "business/local_business"], serves: ["Thunder Bay"] },
   { name: "ParrySound.com", blox: "parrysound.com", owner: "Metroland Media (Torstar)", home: "Parry Sound", area: "Parry Sound District", serves: ["Armour", "Carling", "Joly", "Kearney", "Machar", "McDougall", "McKellar", "McMurrich/Monteith", "Parry Sound", "Perry", "Powassan", "Ryerson", "Seguin", "South River", "Strong", "Sundridge", "The Archipelago", "Whitestone"] },
   // Behind a "checking your browser" screen. If Vercel can't get through,
   // these towns simply stay without a local tab, which is where they are now.
-  { name: "The Review", wp: { api: "https://thereview.ca", categoryId: 17, category: "news" }, home: "Hawkesbury", area: "Prescott and Russell", serves: ["Alfred and Plantagenet","Casselman","Champlain","Clarence-Rockland","East Hawkesbury","Hawkesbury","Russell"] },
+  { name: "The Review", wp: { api: "https://thereview.ca", categoryId: 17, category: "news" }, ownName: true, home: "Hawkesbury", area: "Prescott and Russell", serves: ["Alfred and Plantagenet","Casselman","Champlain","Clarence-Rockland","East Hawkesbury","Hawkesbury","Russell"] },
 
   /* ---- Added 2 Dec 2026 ----
      Each feed answered from Vercel on 24 Nov 2026 (/api/verify-feeds,

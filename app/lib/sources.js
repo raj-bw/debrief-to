@@ -18,7 +18,7 @@ const STANDING = [
   { name: "The Trillium",    urls: ["https://www.thetrillium.ca/rss/news", "https://www.thetrillium.ca/rss"], color: "#7B2D8E", place: "Ontario" },
   { name: "The Narwhal",     urls: ["https://thenarwhal.ca/feed/"], color: "#2D6A4F", place: "Ontario" },
   // --- Canada-wide reporting (the "Canada" place chip) ---
-  { name: "National Observer", urls: ["https://www.nationalobserver.com/front/rss", "https://www.nationalobserver.com/rss.xml"], color: "#0B7285", place: "Canada" },
+  { name: "National Observer", urls: ["https://www.nationalobserver.com/front/rss", "https://www.nationalobserver.com/rss.xml"], color: "#0B7285", place: "Canada", agencyHasNoSummary: true },
   { name: "The Breach",      urls: ["https://breachmedia.ca/feed/"], color: "#1565C0", place: "Canada" },
   { name: "IJF",             urls: ["https://theijf.org/rss.xml", "https://theijf.org/feed", "https://theijf.org/rss"], color: "#8B5E00", place: "Canada" },
   { name: "Ricochet",        urls: ["https://ricochet.media/feed/", "https://ricochet.media/en/feed"], color: "#B3261E", place: "Canada" },
@@ -35,14 +35,12 @@ const STANDING = [
   { name: "Xtra",            urls: ["https://xtramagazine.com/feed/"], color: "#7A2E8E", place: "Canada" },
   // Academics write, journalists edit; a not-for-profit.
   // Canadaland was removed in Oct 2026: no new story on its feed in 105 days.
-  /* The Walrus serves its RSS to browsers and refuses servers (403 from
-     Vercel on every attempt, though the same feed opens normally at home).
-     Its WordPress API is a separate door that may be screened differently,
-     so it is tried next, minus the magazine's sponsored "Paid Post" items.
-     /api/health?scope=standing reports which door answered. */
-  { name: "The Walrus",      urls: ["https://thewalrus.ca/feed/", "https://thewalrus.ca/feed/?type=rss2"], color: "#D4872C", place: "Canada",
-    excludeCategories: ["Paid Post"],
-    fallback: { kind: "wpjson", api: "https://thewalrus.ca", allPosts: true, excludeCategory: "paid-post" } },
+  /* The Walrus refused every hourly request for a month (830 of 830, "403"),
+     though each one tried our own name after the browser's. On December 29,
+     2026 it answered at once when asked under our own name only, and so did
+     the Bruce Peninsula Press and The Napanee Beaver: it was the first try,
+     as a browser, that got us turned away. */
+  { name: "The Walrus",      urls: ["https://thewalrus.ca/feed/"], color: "#D4872C", place: "Canada", ownName: true, excludeCategories: ["Paid Post"] },
 ];
 
 // `shared` puts every standing source on one archive shelf: every reader's

@@ -14,10 +14,6 @@
 #      secret → name CRON_SECRET, same value.
 # Without the secret the collector still runs, but at most every 20 minutes.
 #
-# After the collector, a second step asks the Metroland/Torstar papers that
-# turned Vercel away ("too many requests") once more from GitHub's own
-# network, and hands what it gets to the site (scripts/second-network.mjs).
-#
 # GitHub pauses scheduled workflows in a repository with no activity for 60
 # days. The last step prevents that, using only GitHub's own API. If it ever
 # pauses anyway, Vercel's daily run still keeps the archive going.
@@ -38,14 +34,14 @@ concurrency:
 
 permissions:
   actions: write              # only for the keepalive step
-  contents: read              # to check out the second network's script
+  contents: read              # to check out the collector's script
 
 jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Only the second network's script is needed from the repository.
+      # Only the collector's script is needed from the repository.
       - uses: actions/checkout@v5
         with:
           sparse-checkout: scripts
@@ -65,15 +61,6 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash scripts/collect-part.sh 2 out2.json
-
-      # Never fails the run: a second chance, not the main road.
-      - name: Ask refused Metroland/Torstar papers again, from GitHub's network
-        if: always()
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          node scripts/second-network.mjs out1.json || echo "second network skipped (part 1)"
-          node scripts/second-network.mjs out2.json || echo "second network skipped (part 2)"
 
       # limit=0 asks no publisher at all, only the archive, so this report
       # neither knocks on every newsroom at once (the burst that trips

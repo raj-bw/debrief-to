@@ -175,7 +175,7 @@ function hash(str, seed) {
 
 export function bucketFor(src) {
   if (src.shared) return "shared";
-  const where = src.kind === "wpjson" ? `${src.api}#${src.categoryId}` : (src.urls || [])[0] || src.name;
+  const where = src.kind === "wpjson" ? `${src.api}#${src.categoryId}` : src.shelfAs || (src.urls || [])[0] || src.name;
   let key = `${where}|${(src.onlyCategories || []).join(",")}`;
   // Papers that share a feed and keep their own categories (Grant Haven's)
   // were filed with each other's stories until October 2026 (see
@@ -206,6 +206,7 @@ function slim(a) {
     tv: TOPIC_RULES_VERSION,          // which version of the topic rules tagged it
     paywall: a.paywall || undefined,
     opinion: a.opinion || undefined,
+    own: a.own || undefined,          // could pass for a news agency's, but stays (agency.js)
     republishedFrom: a.republishedFrom || undefined,
     republishedLink: a.republishedLink || undefined,
     image: a.image || undefined,
@@ -735,8 +736,6 @@ export async function archiveStats() {
     for (let i = 0; i < (state || []).length; i += 2) st[state[i]] = state[i + 1];
     let lastRun = null;
     try { lastRun = st.lastRun ? JSON.parse(st.lastRun) : null; } catch { lastRun = st.lastRun; }
-    let secondNetwork = null;
-    try { secondNetwork = st.secondNetwork ? JSON.parse(st.secondNetwork) : null; } catch { secondNetwork = null; }
     const qrScans = await recentScans().catch(() => null);
     const feeds = await feedWatch().catch((err) => ({ error: err?.message }));
     return {
@@ -750,8 +749,6 @@ export async function archiveStats() {
       memory: memory ? { ...memory, ...(details || {}), warning: memory.percent >= FULL ? "nearly full — oldest days are being trimmed early" : undefined } : null,
       retentionInForce: Number(st.retentionInForce) || RETENTION_DAYS,
       lastCollectorRun: lastRun,
-      // Metroland/Torstar papers last filed via GitHub's network (/api/deliver).
-      secondNetwork,
       // Printed QR codes used in the last 7 Toronto days: { day: { code: count } }.
       qrScans,
       // Newsrooms the collector visits that have stopped answering or gone quiet.

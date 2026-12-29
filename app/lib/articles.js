@@ -8,6 +8,7 @@
 import { isPaywalled, shouldSkip, isOpinion, isNoticeCategory } from "./filters";
 import { topicsFor } from "./topics";
 import { republishedFrom } from "./republished";
+import { agencyReader } from "./agency";
 
 export function stripHtml(html) {
   if (!html) return "";
@@ -56,9 +57,12 @@ export function extractImage(item) {
    window is applied — see PER_SOURCE_LIMIT in the feed route. A story with
    no date at all gets `undatedAs` (the time we first saw it), never "now":
    stamping it "now" on every load kept undated stories permanently at the
-   top of Today. */
-export function buildArticles(src, items, { limit = 40, undatedAs } = {}) {
+   top of Today. `agencyCopies`, if given, is filled with the addresses of
+   the news agency stories left out, for the collector to take back any it
+   filed before it knew. */
+export function buildArticles(src, items, { limit = 40, undatedAs, agencyCopies } = {}) {
   const articles = [];
+  const agency = agencyReader(src, items);
   for (const item of (items || []).slice(0, Math.max(limit, 40))) {
     const raw = item.contentSnippet || item.content || item.description || "";
     const base = {
@@ -77,6 +81,10 @@ export function buildArticles(src, items, { limit = 40, undatedAs } = {}) {
     const from = republishedFrom(src, item);
     if (from) base.republishedFrom = from;
     if (!base.link || !base.title) continue;
+    // The Canadian Press's or another news agency's, and not about Ontario
+    const whose = agency(item, base);
+    if (whose === "copy") { agencyCopies?.push(base.link); continue; }
+    if (whose === "own") base.own = true;
     if (shouldSkip(src, base)) continue;
     // Filed by the newsroom itself as a notice: obituaries, paid posts, contests
     if (isNoticeCategory(item.categories)) continue;

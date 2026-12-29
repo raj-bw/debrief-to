@@ -1,4 +1,4 @@
-import { fetcherForRun, lineOf, isBloxUrl } from "../../lib/fetch-feed";
+import { fetcherForRun, lineOf } from "../../lib/fetch-feed";
 import { buildArticles } from "../../lib/articles";
 import { originalsIndex, markCopies } from "../../lib/cluster";
 import { buildJobs } from "../../lib/collect-jobs";
@@ -6,7 +6,7 @@ import { tidyArchive } from "../../lib/tidy";
 import {
   archiveEnabled, archiveBackend, storeArticles,
   trimAll, makeRoom, getState, setState, torontoDay, RETENTION_DAYS,
-  newestDate, recordFeedAnswers, shelfNewest, readArticles,
+  newestDate, recordFeedAnswers, shelfNewest, readArticles, removeStories,
 } from "../../lib/archive";
 
 /* ---- The collector ----
@@ -43,7 +43,10 @@ const MIN_GAP_WITHOUT_SECRET_MS = 20 * 60 * 1000;
 async function collectOne(job, fetchOnce, originals) {
   try {
     const got = await fetchOnce(job.src);
-    const articles = buildArticles(job.src, got.items, { limit: 60 });
+    const agencyCopies = [];
+    const articles = buildArticles(job.src, got.items, { limit: 60, agencyCopies });
+    // Any of those filed before the rule for them (or before the byline said so)
+    if (agencyCopies.length) await removeStories(job.bucket, agencyCopies).catch(() => null);
     // A copy of a standing newsroom's story, in a town paper or in another
     // standing newsroom: TorontoToday carries Be Giant's (see markCopies)
     markCopies(articles, await originals);
@@ -54,29 +57,8 @@ async function collectOne(job, fetchOnce, originals) {
     const newest = newestDate(got.items) ?? (shared ? await shelfNewest(job.bucket).catch(() => null) : null);
     return { name: job.src.name, ok: true, items: articles.length, added, via: got.via, newest, shared };
   } catch (err) {
-    return { name: job.src.name, ok: false, error: String(err?.message || err).slice(0, 120), job };
+    return { name: job.src.name, ok: false, error: String(err?.message || err).slice(0, 120) };
   }
-}
-
-/* ---- The second network ----
-   Metroland and Torstar's platform turns requests away with a 429 when the
-   address they come from has used up its allowance, and Vercel's addresses
-   are shared with thousands of other sites. From GitHub's network, a
-   different crowd, some of those papers answer (YorkRegion.com did, though
-   Vercel never got it). So the GitHub Action that calls this collector is
-   handed the feeds that were turned away as "too many requests", or that
-   the run ran out of time for, asks each of them once more from there, and
-   files what it gets through /api/deliver.
-
-   Only 429s. A 403 is a publisher refusing servers, and asking from another
-   network would be working around their decision rather than their load. */
-function forTheSecondNetwork(jobs) {
-  const urls = new Set();
-  for (const job of jobs) {
-    const url = (job.src.urls || []).find(isBloxUrl);
-    if (url) urls.add(url);
-  }
-  return [...urls];
 }
 
 export async function GET(request) {
@@ -188,10 +170,5 @@ export async function GET(request) {
     trimmed,
     failures: failed.map((r) => `${r.name}: ${r.error}`),
     neededHonestName: results.filter((r) => r.via === "honest").map((r) => r.name),
-    // Read by the GitHub Action: feeds to ask again from its own network.
-    retryElsewhere: forTheSecondNetwork([
-      ...failed.filter((r) => /Status code 429/.test(r.error)).map((r) => r.job),
-      ...notReached,
-    ]),
   }, { headers: { "Cache-Control": "no-store" } });
 }
